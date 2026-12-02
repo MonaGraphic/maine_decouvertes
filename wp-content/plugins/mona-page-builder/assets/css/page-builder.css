@@ -20,6 +20,7 @@
 .page-builder__text-image {
 	display: grid;
 	grid-template-columns: minmax(0, 4.5fr) minmax(0, 1fr) minmax(0, 4.5fr);
+	grid-template-areas: "content spacer media";
 	column-gap: 0;
 	align-items: center;
 
@@ -27,22 +28,19 @@
 }
 
 .page-builder__text-image-content {
-	grid-column: 1;
+	grid-area: content;
 	min-width: 0;
 }
 
 .page-builder__text-image-media {
-	grid-column: 3;
+	grid-area: media;
 	margin: 0;
 	min-width: 0;
 }
 
-.page-builder__text-image--left .page-builder__text-image-content {
-	grid-column: 3;
-}
-
-.page-builder__text-image--left .page-builder__text-image-media {
-	grid-column: 1;
+/* Inversion explicite de l'ordre des colonnes lorsque l'image est à gauche. */
+.page-builder__text-image--left {
+	grid-template-areas: "media spacer content";
 }
 
 .page-builder__text-image-image,
@@ -281,11 +279,11 @@
 		margin-block: 1rem;
 	}
 
-	.page-builder__text-image-content,
-	.page-builder__text-image--left .page-builder__text-image-content,
-	.page-builder__text-image-media,
-	.page-builder__text-image--left .page-builder__text-image-media {
-		grid-column: 1;
+	.page-builder__text-image,
+	.page-builder__text-image--left {
+		grid-template-areas:
+			"content"
+			"media";
 	}
 
 	.page-builder__gallery {
