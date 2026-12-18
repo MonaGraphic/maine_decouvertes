@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php endif; ?>
 		</h3>
 		<div class="frm-dashboard-license-options">
-			<a href="#" class="frm-with-icon frm-flex-center dropdown-toggle" id="dropdownMenuButton" data-toggle="dropdown">
+			<a href="#" class="frm-with-icon frm-flex-center dropdown-toggle" id="dropdownMenuButton" data-toggle="dropdown" aria-label="<?php esc_attr_e( 'More Options', 'formidable' ); ?>" aria-haspopup="true" aria-expanded="false">
 				<?php FrmAppHelper::icon_by_class( 'frmfont frm_thick_more_vert_icon' ); ?>
 			</a>
 			<ul class="dropdown-menu frm-dropdown-menu frm-on-top" role="menu" aria-labelledby="dropdownMenuButton">
@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</ul>
 		</div>
 	</div>
-	<span><?php echo esc_html( FrmProEddHelper::get_license_type_info() ); ?></span>
+	<span class="frm_license_type_info"><?php echo esc_html( FrmProEddHelper::get_license_type_info() ); ?></span>
 	<div class="frm-flex-box frm-gap-xs">
 		<?php FrmProEddHelper::show_connect_links(); ?>
 	</div>

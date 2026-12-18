@@ -14,6 +14,13 @@ if ( empty( $field['get_values_field'] ) ) {
 	return;
 }
 
+if ( ! empty( $field['options'] ) && ( FrmProChoiceImagesHelper::has_images( $field ) || FrmProImages::has_image_options( $field ) ) ) {
+	$field      = FrmProChoiceImagesHelper::prepare_field( $field );
+	$field_name = preg_replace( '/\[\]$/', '', $field_name );
+	require FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/front-end/image-options.php';
+	return;
+}
+
 // Lookup Field Dropdown
 if ( 'select' === $field['data_type'] ) {
 ?>
@@ -60,7 +67,7 @@ if ( 'select' === $field['data_type'] ) {
 			<input type="<?php echo esc_attr( $field['data_type'] ); ?>" name="<?php echo esc_attr( $field_name ); ?>"
 					value="<?php echo esc_attr( $opt_value ); ?>"<?php echo $checked; ?>/>
 			<label class="frm_ipe_field_option field_<?php echo esc_attr( $field['id'] ); ?>_option"
-					id="<?php echo esc_attr( $html_id . '-' . $opt_key ); ?>"><?php FrmAppHelper::kses_echo( $opt_label, 'all' ); ?></label>
+					id="<?php echo esc_attr( $html_id . '-' . $opt_key ); ?>"><?php FrmAppHelper::kses_echo( FrmProLookupFieldsController::sanitize_lookup_label( $opt_label, $opt_value, $field ), 'all' ); ?></label>
 			</li><?php
 		}
 		unset( $opt_key, $checked, $opt_value, $opt_label );

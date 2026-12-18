@@ -222,17 +222,17 @@ $thumb      .= 'color:' . esc_html( $settings['progress_active_color'] . $import
 
 /* Start Password field */
 .<?php echo esc_html( $settings['style_class'] ); ?> span.frm-pass-verified .frmsvg {
-	color:<?php echo esc_html( $settings['success_text_color'] . $important ); ?>;
+	color:<?php echo esc_html( FrmProStylesController::get_setting_css_var( $settings, 'success_text_color' ) . $important ); ?>;
 }
 
 .<?php echo esc_html( $settings['style_class'] ); ?> span.frm-pass-req .frmsvg {
-	color:<?php echo esc_html( $settings['error_text'] . $important ); ?>;
+	color:<?php echo esc_html( FrmProStylesController::get_setting_css_var( $settings, 'error_text' ) . $important ); ?>;
 }
 /* End Password field */
 
 /* Sections */
 .<?php echo esc_html( $settings['style_class'] ); ?> .frm-show-form  .frm_section_heading h3[class*="frm_pos_"]{
-	border<?php echo esc_html( $settings['section_border_loc'] ); ?>:<?php echo esc_html( $settings['section_border_width'] . ' ' . $settings['section_border_style'] . ' ' . $settings['section_border_color'] . $important ); ?>;
+	border<?php echo esc_html( $settings['section_border_loc'] ); ?>:<?php echo esc_html( FrmProStylesController::get_setting_css_var( $settings, 'section_border_width' ) . ' ' . FrmProStylesController::get_setting_css_var( $settings, 'section_border_style' ) . ' ' . FrmProStylesController::get_setting_css_var( $settings, 'section_border_color' ) . $important ); ?>;
 }
 
 .<?php echo esc_html( $settings['style_class'] ); ?> h3 .frm_<?php echo esc_html( $settings['collapse_pos'] ); ?>_collapse{
@@ -247,20 +247,20 @@ $thumb      .= 'color:' . esc_html( $settings['progress_active_color'] . $import
 }
 
 .<?php echo esc_html( $settings['style_class'] ); ?> .frm_section_heading{
-	margin-top:<?php echo esc_html( $settings['section_mar_top'] . $important ); ?>;
+	margin-top:<?php echo esc_html( FrmProStylesController::get_setting_css_var( $settings, 'section_mar_top' ) . $important ); ?>;
 }
 
 .<?php echo esc_html( $settings['style_class'] ); ?>  .frm-show-form .frm_section_heading .frm_section_spacing,
 .menu-edit #post-body-content .<?php echo esc_html( $settings['style_class'] ); ?>  .frm-show-form .frm_section_heading .frm_section_spacing{
-	margin-bottom:<?php echo esc_html( $settings['section_mar_bottom'] . $important ); ?>;
+	margin-bottom:<?php echo esc_html( FrmProStylesController::get_setting_css_var( $settings, 'section_mar_bottom' ) . $important ); ?>;
 }
 
 /* End Sections */
 
 .<?php echo esc_html( $settings['style_class'] ); ?> .frm_single_product_label,
 .<?php echo esc_html( $settings['style_class'] ); ?> .frm_total_formatted {
-	font-size:<?php echo esc_html( $settings['font_size'] ); ?>;
-	color:<?php echo esc_html( $settings['label_color'] . $important ); ?>;
+	font-size:<?php echo esc_html( FrmProStylesController::get_setting_css_var( $settings, 'font_size' ) ); ?>;
+	color:<?php echo esc_html( FrmProStylesController::get_setting_css_var( $settings, 'label_color' ) . $important ); ?>;
 }
 
 <?php if ( ! empty( $bg_image_url ) ) { ?>
@@ -289,6 +289,10 @@ $thumb      .= 'color:' . esc_html( $settings['progress_active_color'] . $import
 	border-color: var(--border-color-active)<?php echo esc_html( $important ); ?>;
 <?php if ( empty( $settings['remove_box_shadow_active'] ) ) { ?>
 	box-shadow: 0 0 5px 0 rgba(<?php echo esc_html( FrmStylesHelper::hex2rgb( $settings['border_color_active'] ) ); ?>, 0.6);
+	<?php
+	// The same glow from the CSS variable, so the styler preview can update it. Browsers without color-mix() keep the line above.
+	?>
+	box-shadow: 0 0 5px 0 color-mix(in srgb, var(--border-color-active) 60%, transparent);
 <?php } ?>
 }
 

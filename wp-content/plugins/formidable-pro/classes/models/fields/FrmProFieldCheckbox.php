@@ -57,11 +57,15 @@ class FrmProFieldCheckbox extends FrmFieldCheckbox {
 			array(
 				'limit_selections'        => '',
 				'min_selections'          => '',
+				'use_images_in_buttons'   => '',
+				'image_align'             => 'left',
+				'text_align'              => 'left',
 				'image_options'           => 0,
 				'hide_image_text'         => 0,
 				'image_size'              => '',
 				'set_choices_limit'       => false,
 				'show_remaining_quantity' => false,
+				'other_placeholder'       => array(),
 			)
 		);
 	}
@@ -70,7 +74,7 @@ class FrmProFieldCheckbox extends FrmFieldCheckbox {
 	 * @since 4.06
 	 */
 	protected function include_front_form_file() {
-		$has_images  = FrmField::get_option( $this->field, 'image_options' );
+		$has_images  = FrmProImages::should_show_images( (array) $this->field );
 		$is_post_cat = FrmField::get_option( $this->field, 'post_field' ) === 'post_category';
 
 		if ( $has_images && ! $is_post_cat ) {

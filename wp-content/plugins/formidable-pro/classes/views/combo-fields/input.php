@@ -7,7 +7,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 <legend class="frm_screen_reader frm_hidden">
 	<?php echo esc_html( $field['name'] ); ?>
 </legend>
-<div class="frm_combo_inputs_container">
+<?php
+$inputs_attrs = array( 'class' => 'frm_combo_inputs_container' );
+
+if ( FrmField::is_required( $field ) ) {
+	// JS validation shows this for the whole field when every required sub field is empty.
+	$inputs_attrs['data-reqmsg'] = FrmFieldsHelper::get_error_msg( $field, 'blank' );
+}
+?>
+<div <?php FrmAppHelper::array_to_html_params( $inputs_attrs, true ); ?>>
 <?php foreach ( $sub_fields as $key => $sub_field ) { ?>
 <div id="frm_field_<?php echo esc_attr( $field['id'] . '-' . $key ); ?>_container" class="frm_form_field form-field <?php
 	echo esc_attr( $sub_field['classes'] );
@@ -63,9 +71,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	$temp_id = ! empty( $atts['field_id'] ) ? $atts['field_id'] : $field['id'];
 
 	// Don't show individual field errors when there is a combo field error
-	if ( ! empty( $errors ) && isset( $errors[ 'field' . $temp_id . '-' . $key ] ) && ! isset( $errors[ 'field' . $field['id'] ] ) ) {
+	if ( ! empty( $errors ) && isset( $errors[ 'field' . $temp_id . '-' . $key ] ) && ! isset( $errors[ 'field' . $temp_id ] ) ) {
 	?>
-	<div class="frm_error" role="alert"><?php echo esc_html( $errors[ 'field' . $temp_id . '-' . $key ] ); ?></div>
+	<div class="frm_error" role="alert" id="frm_error_<?php echo esc_attr( $html_id . '_' . $key ); ?>"><?php echo esc_html( $errors[ 'field' . $temp_id . '-' . $key ] ); ?></div>
 	<?php } ?>
 </div>
 <?php } ?>

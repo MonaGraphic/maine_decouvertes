@@ -8,8 +8,9 @@ class FrmProPost {
 	public static function save_post( $action, $entry, $form ) {
 		if ( $entry->post_id ) {
 			$post = get_post( $entry->post_id, ARRAY_A );
-			unset( $post['post_content'] );
-			$new_post = self::setup_post( $action, $entry, $form );
+			// wp_insert_post() unslashes its data, so slash the saved content to keep its backslashes.
+			$post['post_content'] = wp_slash( $post['post_content'] );
+			$new_post             = self::setup_post( $action, $entry, $form );
 			self::insert_post( $entry, $new_post, $post, $form, $action );
 		} else {
 			self::create_post( $entry, $form, $action );
@@ -26,8 +27,7 @@ class FrmProPost {
 	 * @return int|null
 	 */
 	public static function create_post( $entry, $form, $action = false ) {
-		$entry_id = is_object( $entry ) ? $entry->id : $entry;
-		$form_id  = is_object( $form ) ? $form->id : $form;
+		$form_id = is_object( $form ) ? $form->id : $form;
 
 		if ( ! $action ) {
 			$action = FrmFormAction::get_action_for_form( $form_id, 'wppost', 1 );
@@ -47,18 +47,6 @@ class FrmProPost {
 
 		if ( ! $status && $action && in_array( $action->post_content['post_status'], array( 'pending', 'publish' ), true ) ) {
 			$post['post_status'] = $action->post_content['post_status'];
-		}
-
-		if ( ! empty( $action->post_content['display_id'] ) ) {
-			$post['post_custom']['frm_display_id'] = $action->post_content['display_id'];
-		} elseif ( ! is_numeric( $action->post_content['post_content'] ) ) {
-			// Do not set frm_display_id if the content is mapped to a single field
-			// check for auto view and set frm_display_id - for reverse compatibility
-			$display = FrmProDisplay::get_auto_custom_display( compact( 'form_id', 'entry_id' ) );
-
-			if ( $display ) {
-				$post['post_custom']['frm_display_id'] = $display->ID;
-			}
 		}
 
 		return self::insert_post( $entry, $post, array(), $form, $action );
@@ -97,7 +85,7 @@ class FrmProPost {
 		unset( $post_fields );
 
 		$dyn_content = '';
-		self::post_value_overrides( $post, $new_post, $editing, $form, $entry, $dyn_content );
+		self::post_value_overrides( $post, $new_post, $form, $entry, $dyn_content );
 
 		$post = apply_filters(
 			'frm_before_create_post',
@@ -169,10 +157,13 @@ class FrmProPost {
 			'post_category' => array(),
 		);
 
-		self::populate_post_author( $new_post );
+		self::populate_post_author( $new_post, $entry );
 		self::populate_post_fields( $action, $entry, $new_post );
 		self::populate_custom_fields( $action, $entry, $fields, $new_post );
 		self::populate_taxonomies( $action, $entry, $fields, $new_post );
+
+		// Always resolve this from the action so a post stops using a View as soon as the action stops pointing at one.
+		$new_post['post_custom']['frm_display_id'] = self::get_display_id_for_post( $action, $form->id, $entry->id );
 
 		if ( is_numeric( $action->post_content['post_content'] ) ) {
 			// When post content is created from a field value, do not allow shortcodes from user input.
@@ -187,16 +178,77 @@ class FrmProPost {
 	}
 
 	/**
-	 * @param array $post
+	 * Resolves the View that should be used to render a post's content.
+	 *
+	 * The create post action is the source of truth, so this is re-checked on every save.
+	 * An empty string means no View is in use, which clears any frm_display_id left over
+	 * from an earlier setting.
+	 *
+	 * @since 6.34
+	 *
+	 * @param false|object $action   The wppost form action.
+	 * @param int          $form_id
+	 * @param int          $entry_id
+	 *
+	 * @return int|string The View ID, or an empty string when the post does not use a View.
+	 */
+	public static function get_display_id_for_post( $action, $form_id, $entry_id = 0 ) {
+		if ( $action ) {
+			if ( ! empty( $action->post_content['display_id'] ) ) {
+				return $action->post_content['display_id'];
+			}
+
+			if ( is_numeric( $action->post_content['post_content'] ) ) {
+				// The content is mapped to a single field, so no View is used.
+				return '';
+			}
+		}
+
+		// Check for an auto view for reverse compatibility.
+		$display = FrmProDisplay::get_auto_custom_display( compact( 'form_id', 'entry_id' ) );
+
+		return $display ? $display->ID : '';
+	}
+
+	/**
+	 * Set the post author from the submitted entry owner.
+	 *
+	 * A submitted frm_user_id is only trusted from someone allowed to manage entries, or during an import.
+	 * Anyone else gets the entry's own owner, which Lite has already checked, so a public submission cannot
+	 * make another account the author.
+	 *
+	 * @param array    $post
+	 * @param stdClass $entry
 	 *
 	 * @return void
 	 */
-	private static function populate_post_author( &$post ) {
+	private static function populate_post_author( &$post, $entry ) {
 		$new_author = FrmAppHelper::get_post_param( 'frm_user_id', 0, 'absint' );
+
+		if ( $new_author && ! self::can_set_post_author_from_request() ) {
+			$new_author = isset( $entry->user_id ) ? absint( $entry->user_id ) : 0;
+		}
 
 		if ( ! isset( $post['post_author'] ) && $new_author ) {
 			$post['post_author'] = $new_author;
 		}
+	}
+
+	/**
+	 * Whether the current request may choose the post author with a submitted frm_user_id.
+	 *
+	 * Matches the check FrmEntry applies before it accepts a submitted entry owner.
+	 *
+	 * @since 7.1
+	 *
+	 * @return bool
+	 */
+	private static function can_set_post_author_from_request() {
+		if ( defined( 'WP_IMPORTING' ) && WP_IMPORTING ) {
+			return true;
+		}
+
+		return current_user_can( 'frm_edit_entries' ) || current_user_can( 'administrator' );
 	}
 
 	/**
@@ -461,24 +513,75 @@ class FrmProPost {
 	 *
 	 * @param array  $post
 	 * @param array  $new_post
-	 * @param bool   $editing
 	 * @param object $form
 	 * @param object $entry
 	 * @param string $dyn_content
 	 */
-	private static function post_value_overrides( &$post, $new_post, $editing, $form, $entry, &$dyn_content ) {
-		// If empty post content and auto display, then save compiled post content
-		$default_display = $new_post['post_custom']['frm_display_id'] ?? 0;
-		$display_id      = $editing ? get_post_meta( $post['ID'], 'frm_display_id', true ) : $default_display;
+	private static function post_value_overrides( &$post, $new_post, $form, $entry, &$dyn_content ) {
+		// If empty post content and auto display, then save compiled post content.
+		// This always comes from the action, never from the saved frm_display_id, so that
+		// editing an entry cannot regenerate the content from a View the action no longer uses.
+		$display_id = $new_post['post_custom']['frm_display_id'] ?? 0;
 
-		if ( ! isset( $post['post_content'] ) && $display_id ) {
-			self::update_post_content_if_view_exists( $post, $display_id, $form, $entry, $dyn_content );
+		if ( ! isset( $new_post['post_content'] ) ) {
+			self::set_unmapped_post_content( $post, $display_id, $form, $entry, $dyn_content );
 		}
 
 		if ( ! empty( $post['post_date'] ) ) {
 			// Set post date gmt if post date is set
 			$post['post_date_gmt'] = get_gmt_from_date( $post['post_date'] );
 		}
+	}
+
+	/**
+	 * Sets the post content when it is not mapped to a field. It is rebuilt from the View when
+	 * there is one. Otherwise the content that is already saved is kept, when editing.
+	 *
+	 * @since 7.1
+	 *
+	 * @param array      $post
+	 * @param int|string $display_id
+	 * @param object     $form
+	 * @param object     $entry
+	 * @param string     $dyn_content
+	 *
+	 * @return void
+	 */
+	private static function set_unmapped_post_content( &$post, $display_id, $form, $entry, &$dyn_content ) {
+		$saved_content = $post['post_content'] ?? null;
+		unset( $post['post_content'] );
+
+		if ( $display_id ) {
+			self::update_post_content_if_view_exists( $post, $display_id, $form, $entry, $dyn_content );
+		}
+
+		if ( isset( $post['post_content'] ) || ! isset( $saved_content ) || self::is_empty_without_content( $post ) ) {
+			// When wp_insert_post() would skip this update, keep skipping it so an empty title field cannot erase the saved title.
+			return;
+		}
+
+		// Without this, wp_insert_post() falls back to empty content and the saved content is lost.
+		$post['post_content'] = $saved_content;
+	}
+
+	/**
+	 * Checks if wp_insert_post() treats the post as empty when it has no content.
+	 * This matches the check in wp_insert_post().
+	 *
+	 * @since 7.1
+	 *
+	 * @param array $post
+	 *
+	 * @return bool
+	 */
+	private static function is_empty_without_content( $post ) {
+		$post_type = $post['post_type'] ?? 'post';
+
+		return 'attachment' !== $post_type
+			&& empty( $post['post_title'] ) && empty( $post['post_excerpt'] )
+			&& post_type_supports( $post_type, 'editor' )
+			&& post_type_supports( $post_type, 'title' )
+			&& post_type_supports( $post_type, 'excerpt' );
 	}
 
 	private static function update_post_content_if_view_exists( &$post, $display_id, $form, $entry, &$dyn_content ) {

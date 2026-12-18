@@ -17,13 +17,9 @@ class FrmProSettingsController {
 		$show_creds_form = self::show_license_form( $edd_update );
 		$errors          = array();
 
-		if ( ! empty( $edd_update->license ) ) {
-			if ( class_exists( 'FrmFormApi' ) ) {
-				$api    = new FrmFormApi( $edd_update->license );
-				$errors = $api->error_for_license();
-			} elseif ( is_callable( 'FrmProAddonsController::error_for_license' ) ) {
-				$errors = FrmProAddonsController::error_for_license( $edd_update->license );
-			}
+		if ( ! empty( $edd_update->license ) && class_exists( 'FrmFormApi' ) ) {
+			$api    = new FrmFormApi( $edd_update->license );
+			$errors = $api->error_for_license();
 		}
 
 		self::display_errors( $errors );
@@ -142,11 +138,39 @@ class FrmProSettingsController {
 	public static function more_settings( $frm_settings ) {
 		$frmpro_settings      = FrmProAppHelper::get_settings();
 		$datepicker_libraries = array(
-			'default'   => __( 'Default', 'formidable' ),
 			'jquery'    => 'jQuery',
-			'flatpickr' => 'Flatpickr (Beta)',
+			'flatpickr' => 'Flatpickr',
+		);
+		$rich_text_editors    = array(
+			'tiptap'    => __( 'Modern', 'formidable' ),
+			'wordpress' => __( 'Classic (WordPress)', 'formidable-pro' ),
 		);
 		require FrmProAppHelper::plugin_path() . '/classes/views/settings/form.php';
+	}
+
+	/**
+	 * Add-ons read action in their Global Settings routes, but Lite 7.0 only posts frm_action.
+	 *
+	 * @since 7.0.1
+	 *
+	 * @return void
+	 */
+	public static function add_missing_action_param() {
+		if ( 'formidable-settings' !== FrmAppHelper::simple_get( 'page', 'sanitize_text_field' )
+			|| ! FrmAppHelper::current_user_can( 'frm_change_settings' )
+			|| 'process-form' !== FrmAppHelper::get_post_param( 'frm_action', '', 'sanitize_text_field' ) ) {
+			return;
+		}
+
+		$nonce = FrmAppHelper::get_post_param( 'process_form', '', 'sanitize_text_field' );
+
+		if ( ! is_string( $nonce ) || ! wp_verify_nonce( $nonce, 'process_form_nonce' ) || isset( $_POST['action'] ) ) {
+			return;
+		}
+
+		// Settings routes still verify their own nonces and permissions before saving.
+		$_POST['action']    = 'process-form';
+		$_REQUEST['action'] = 'process-form';
 	}
 
 	/**
@@ -361,11 +385,16 @@ class FrmProSettingsController {
 	public static function enqueue_scripts() {
 		wp_enqueue_media();
 
-		wp_enqueue_style( 'wp-color-picker' );
+		$color_picker = FrmProAppHelper::use_lite_color_picker() ? 'formidable-color-picker' : 'wp-color-picker';
+		FrmProAppHelper::enqueue_color_picker_style();
+
+		if ( 'wp-color-picker' === $color_picker ) {
+			wp_enqueue_script( 'wp-color-picker-alpha', FrmProAppHelper::plugin_url() . '/js/admin/settings/wp-color-picker-alpha.js', array( 'wp-color-picker' ), '3.0.2', true );
+		}
+
 		wp_enqueue_style( 'formidable_pro_settings', FrmProAppHelper::plugin_url() . '/css/settings/global-settings.css', array(), FrmProDb::$plug_version );
 
-		wp_enqueue_script( 'wp-color-picker-alpha', FrmProAppHelper::plugin_url() . '/js/admin/settings/wp-color-picker-alpha.js', array( 'wp-color-picker' ), '3.0.2', true );
-		wp_enqueue_script( 'formidable_pro_settings', FrmProAppHelper::plugin_url() . '/js/admin/settings.js', array( 'wp-color-picker' ), FrmProDb::$plug_version, true );
+		wp_enqueue_script( 'formidable_pro_settings', FrmProAppHelper::plugin_url() . '/js/admin/settings.js', array( $color_picker, 'wp-i18n' ), FrmProDb::$plug_version, true );
 		wp_localize_script(
 			'formidable_pro_settings',
 			'frmProSettings',

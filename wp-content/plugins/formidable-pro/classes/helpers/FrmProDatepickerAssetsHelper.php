@@ -210,10 +210,14 @@ class FrmProDatepickerAssetsHelper {
 			true
 		);
 
-		wp_enqueue_style( 'flatpickr', FrmProAppHelper::plugin_url() . '/css/flatpickr.css', array(), FrmProDb::$plug_version );
+		// Keep a reference to this copy right after it loads. formidablepro.js does not depend on this handle,
+		// so another plugin's Flatpickr bundle can replace the global before formidablepro.js runs.
+		wp_add_inline_script( 'flatpickr', 'window.frmProFlatpickr = window.flatpickr;' );
+
+		wp_enqueue_style( 'frm-flatpickr', FrmProAppHelper::plugin_url() . '/css/flatpickr.css', array(), FrmProDb::$plug_version );
 
 		// Keep the style settings in their own stylesheet so flatpickr.css stays replaceable.
 		// The dependency is what guarantees these rules load after the ones they override.
-		wp_enqueue_style( 'frm-datepicker', FrmProAppHelper::plugin_url() . '/css/frm-datepicker.css', array( 'flatpickr' ), FrmProDb::$plug_version );
+		wp_enqueue_style( 'frm-datepicker', FrmProAppHelper::plugin_url() . '/css/frm-datepicker.css', array( 'frm-flatpickr' ), FrmProDb::$plug_version );
 	}
 }

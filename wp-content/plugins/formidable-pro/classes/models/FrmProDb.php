@@ -6,12 +6,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class FrmProDb {
 
-	public static $db_version = 84;
+	public static $db_version = 87;
 
 	/**
 	 * @since 3.0.02
 	 */
-	public static $plug_version = '6.35';
+	public static $plug_version = '7.2';
 
 	/**
 	 * @since 2.3
@@ -39,8 +39,14 @@ class FrmProDb {
 			return;
 		}
 
-		$db_version     = self::$db_version; // This is the version of the database we're moving to
-		$old_db_version = get_option( 'frmpro_db_version' );
+		$upload_sessions_installed = FrmProUploadSession::install();
+		$db_version                = self::$db_version; // This is the version of the database we're moving to
+		$old_db_version            = get_option( 'frmpro_db_version' );
+
+		if ( ! $upload_sessions_installed && self::$plug_version . '-' . min( $db_version, 86 ) === $old_db_version ) {
+			// Only the upload session table is missing. Everything below already ran for this version.
+			return;
+		}
 
 		if ( strpos( $old_db_version, '-' ) ) {
 			$last_upgrade   = explode( '-', $old_db_version );
@@ -58,8 +64,18 @@ class FrmProDb {
 		}
 
 		FrmProCopiesController::install();
+		FrmProMetaIndex::install();
+		// An upgrade may have moved to a database that supports named locks, so try them again.
+		delete_option( FrmProFormRelation::LOCK_FAILURES_OPTION );
+		FrmProFormRelation::install();
 
-		update_option( 'frmpro_db_version', self::$plug_version . '-' . self::$db_version );
+		if ( ! $upload_sessions_installed ) {
+			// Version 87 added the upload session table. Save the version before it so the next request
+			// tries to create the table again, without running the migrations above a second time.
+			$db_version = min( $db_version, 86 );
+		}
+
+		update_option( 'frmpro_db_version', self::$plug_version . '-' . $db_version );
 
 		FrmAppHelper::save_combined_js();
 	}
@@ -69,6 +85,13 @@ class FrmProDb {
 			$frm_settings = FrmAppHelper::get_settings();
 			wp_die( esc_html( $frm_settings->admin_permission ) );
 		}
+
+		FrmProMetaIndex::uninstall();
+		FrmProObjectStorage::uninstall();
+		FrmProFormRelation::uninstall();
+
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', FrmProUploadSession::table_name() ) );
 
 		delete_option( 'frmpro_options' );
 		delete_option( 'frmpro_db_version' );

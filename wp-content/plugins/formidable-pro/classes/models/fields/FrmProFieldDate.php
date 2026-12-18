@@ -48,10 +48,11 @@ class FrmProFieldDate extends FrmFieldType {
 
 	protected function extra_field_opts() {
 		return array(
-			'start_year' => '-10',
-			'end_year'   => '+10',
-			'locale'     => 'en',
-			'max'        => '10',
+			'start_year'   => '-10',
+			'end_year'     => '+10',
+			'locale'       => 'en',
+			'max'          => '10',
+			'allow_typing' => 1,
 		);
 	}
 
@@ -149,6 +150,7 @@ class FrmProFieldDate extends FrmFieldType {
 	public function show_primary_options( $args ) {
 		$field = $args['field'];
 		include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/back-end/calendar.php';
+		include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/back-end/allow-typing.php';
 
 		parent::show_primary_options( $args );
 	}
@@ -171,6 +173,12 @@ class FrmProFieldDate extends FrmFieldType {
 
 		if ( ! FrmField::is_read_only( $this->field ) ) {
 			$class = 'frm_date';
+		}
+
+		$allow_typing = FrmField::get_option( $this->field, 'allow_typing' );
+
+		if ( '' === $allow_typing || $allow_typing ) {
+			$class .= ' frm-date-allow-typing';
 		}
 
 		return $class . ( FrmField::get_option( $this->field, 'range_field' ) || FrmField::get_option( $this->field, 'is_range_end_field' ) ? ' frm_date_range' : '' );
@@ -214,8 +222,10 @@ class FrmProFieldDate extends FrmFieldType {
 			$frmpro_settings = FrmProAppHelper::get_settings();
 			$formatted_date  = FrmProAppHelper::convert_date( $value, $frmpro_settings->date_format, 'Y-m-d' );
 
-			// Check format before converting
-			if ( $value !== FrmProAppHelper::convert_date( $formatted_date, 'Y-m-d', $frmpro_settings->date_format ) ) {
+			// Check format before converting. Padding is ignored, so 1/1/1969 matches 01/01/1969.
+			$round_trip = FrmProAppHelper::convert_date( $formatted_date, 'Y-m-d', $frmpro_settings->date_format );
+
+			if ( $this->remove_leading_zeros( $value ) !== $this->remove_leading_zeros( $round_trip ) ) {
 				$allow_it = apply_filters(
 					'frm_allow_date_mismatch',
 					false,
@@ -245,6 +255,19 @@ class FrmProFieldDate extends FrmFieldType {
 		}
 
 		return $errors;
+	}
+
+	/**
+	 * Strips leading zeros from each run of digits, keeping at least one digit.
+	 *
+	 * @since 7.0
+	 *
+	 * @param false|string $date
+	 *
+	 * @return false|string
+	 */
+	private function remove_leading_zeros( $date ) {
+		return is_string( $date ) ? preg_replace( '/(?<!\d)0+(?=\d)/', '', $date ) : $date;
 	}
 
 	/**

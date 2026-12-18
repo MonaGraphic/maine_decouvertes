@@ -75,6 +75,14 @@ class FrmProFieldPassword extends FrmFieldType {
 
 		// Always display the show password button, then use CSS to hide it.
 		$this->maybe_add_show_password_html( $field, true );
+		$meter_class = 'frm-password-preview-meter';
+
+		if ( ! FrmField::get_option( $this->field, 'strength_meter' ) ) {
+			$meter_class .= ' frm_hidden';
+		}
+
+		$field .= '<div class="' . esc_attr( $meter_class ) . '">' .
+			$this->get_password_strength_html( $this->get_field_column( 'id' ) ) . '</div>';
 
 		return str_replace( '[input]', $field, $html );
 	}

@@ -49,7 +49,7 @@ class FrmProEntryMeta {
 			$updated = FrmEntryMeta::update_entry_meta( $atts['entry_id'], $field->id, null, $atts['value'] );
 
 			if ( ! $updated ) {
-				$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}frm_item_metas WHERE item_id = %d and field_id = %d", $atts['entry_id'], $field->id ) );
+				FrmEntryMeta::delete_entry_meta( $atts['entry_id'], $field->id );
 				$updated = FrmEntryMeta::add_entry_meta( $atts['entry_id'], $field->id, '', $atts['value'] );
 			}
 
@@ -146,6 +146,7 @@ class FrmProEntryMeta {
 
 		// Check uniqueness
 		self::validate_unique_field( $errors, $field, $value );
+		self::validate_email_entry_limit( $errors, $field, $value );
 		self::set_post_fields( $field, $value, $errors );
 
 		if ( $field_is_hidden || self::has_invisible_errors( $field ) ) {
@@ -362,12 +363,14 @@ class FrmProEntryMeta {
 	 * @return string
 	 */
 	private static function get_repeater_minimum_error_message( $field, $minimum, $submitted_count ) {
-		return sprintf(
+		return strval(
+			sprintf(
 			// translators: %1$s: Field name, %2$d: Minimum value, %3$d: The number submitted.
-			__( '%1$s requires a minimum of %2$d entries but only %3$d were submitted.', 'formidable-pro' ),
-			$field->name,
-			absint( $minimum ),
-			absint( $submitted_count )
+				__( '%1$s requires a minimum of %2$d entries but only %3$d were submitted.', 'formidable-pro' ),
+				$field->name,
+				absint( $minimum ),
+				absint( $submitted_count )
+			)
 		);
 	}
 
@@ -673,6 +676,40 @@ class FrmProEntryMeta {
 		}
 	}
 
+	/**
+	 * Check the "Limit number of entries" per email address setting for limits other than one entry forever.
+	 * The default limit is handled by flagging the email field as unique instead.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array        $errors
+	 * @param stdClass     $field
+	 * @param array|string $value
+	 *
+	 * @return void
+	 */
+	private static function validate_email_entry_limit( &$errors, $field, $value ) {
+		if ( ! $value || ! is_string( $value ) || 'email' !== $field->type || isset( $errors[ 'field' . $field->temp_id ] ) ) {
+			return;
+		}
+
+		$form = FrmForm::getOne( $field->form_id );
+
+		if ( ! $form || empty( $form->options['unique_email_id'] ) || (int) $form->options['unique_email_id'] !== (int) $field->id ) {
+			return;
+		}
+
+		if ( ! FrmProFormsHelper::check_single_entry_type( $form->options, 'email' ) || FrmProFormEntryLimitHelper::is_default_single_entry_limit( $form->options ) ) {
+			return;
+		}
+
+		if ( ! FrmProFormEntryLimitHelper::email_single_entry_limit_reached( $form, $field->id, $value, (int) self::get_validated_entry_id( $field ) ) ) {
+			return;
+		}
+
+		$errors[ 'field' . $field->temp_id ] = FrmProFormEntryLimitHelper::get_single_entry_limit_message( $form->options );
+	}
+
 	public static function get_validated_entry_id( $field ) {
 		// Get the child entry id for embedded or repeated fields
 		if ( isset( $field->temp_id ) ) {
@@ -810,6 +847,8 @@ class FrmProEntryMeta {
 	public static function get_all_metas_for_field( $field, $args = array() ) {
 		global $wpdb;
 
+		$include_entry_info = ! empty( $args['include_entry_info'] );
+
 		$where = array(
 			'e.form_id'  => $field->form_id,
 			'e.is_draft' => 0,
@@ -863,6 +902,17 @@ class FrmProEntryMeta {
 		self::add_to_where_query( $args, $where );
 		$query_args = self::setup_args_for_frmdb_query( $args );
 
+		if ( $include_entry_info ) {
+			$entry_columns = 'terms.term_id' === $get_field ? '0 AS id, 0 AS user_id, 0 AS updated_by' : 'e.id, e.user_id, e.updated_by';
+			$metas         = FrmDb::get_results( $get_table, $where, $entry_columns . ', ' . $get_field . ' AS meta_value', $query_args );
+
+			if ( isset( $entry_ids ) ) {
+				$metas = self::filter_db_data_for_entry_ids( $metas, $entry_ids, true );
+			}
+
+			return wp_unslash( $metas );
+		}
+
 		if ( isset( $entry_ids ) ) {
 			// Get the data with the entry ID so we can filter out the false positive matches.
 			// There is a risk of false positives because we are not querying for all entry IDs.
@@ -893,16 +943,17 @@ class FrmProEntryMeta {
 	 *
 	 * @param array $metas
 	 * @param array $entry_ids
+	 * @param bool  $include_entry_info Whether to retain source author and editor information.
 	 *
 	 * @return array
 	 */
-	private static function filter_db_data_for_entry_ids( $metas, $entry_ids ) {
+	private static function filter_db_data_for_entry_ids( $metas, $entry_ids, $include_entry_info = false ) {
 		$indexed_entry_ids = array_combine( $entry_ids, $entry_ids );
 		$filtered          = array();
 
 		foreach ( $metas as $meta ) {
 			if ( isset( $indexed_entry_ids[ $meta->id ] ) ) {
-				$filtered[] = $meta->meta_value;
+				$filtered[] = $include_entry_info ? $meta : $meta->meta_value;
 			}
 		}
 
@@ -1065,6 +1116,14 @@ class FrmProEntryMeta {
 	public static function get_entry_ids_for_field_and_value( $field, $value, $args = array() ) {
 		global $wpdb;
 
+		if ( $field ) {
+			$indexed_ids = FrmProMetaIndex::find_entry_ids( $field, $value, $args );
+
+			if ( false !== $indexed_ids ) {
+				return $indexed_ids;
+			}
+		}
+
 		$where = self::base_query( $field );
 
 		if ( empty( $where['e.form_id'] ) ) {
@@ -1086,19 +1145,21 @@ class FrmProEntryMeta {
 			$where['em.field_id']                 = 0;
 			$where[ 'em.meta_value' . $operator ] = $value;
 		} elseif ( ! FrmField::is_option_true( $field, 'post_field' ) ) {
+			// Name fields always resolve via unserialize-and-compare, with no dependency on the
+			// meta_value's exact serialized byte layout.
+			if ( '' === $operator && 'name' === $field->type ) {
+				return self::get_entry_ids_for_name_field( $field, $value, $args );
+			}
+
 			// If field is not a post field
 			$where['em.field_id'] = $field->id;
 
 			if ( '' === $operator ) {
-				if ( 'name' === $field->type ) {
-					$where[] = self::get_where_for_name_field( $value );
-				} else {
-					$where[] = array(
-						'or'                 => 1,
-						'em.meta_value'      => $value,
-						'em.meta_value LIKE' => ':"' . $value . '"',
-					);
-				}
+				$where[] = array(
+					'or'                 => 1,
+					'em.meta_value'      => $value,
+					'em.meta_value LIKE' => ':"' . $value . '"',
+				);
 			} else {
 				$where[ 'em.meta_value' . $operator ] = $value;
 			}
@@ -1131,79 +1192,68 @@ class FrmProEntryMeta {
 	}
 
 	/**
-	 * Unserialize a name field name with MySQL to do an exact match.
+	 * Get entry IDs for a name field lookup.
+	 *
+	 * LIKE search on first word to find candidates, then unserialize and compare display value.
+	 * Avoids depending on the meta_value's exact serialized byte layout, which a dropped
+	 * empty subfield (e.g. middle) would otherwise shift.
 	 *
 	 * @since 6.6
 	 *
-	 * @param string $value
+	 * @param object $field
+	 * @param string $value Name value (single or multi-word).
+	 * @param array  $args
 	 *
-	 * @return array
+	 * @return array Entry IDs.
 	 */
-	private static function get_where_for_name_field( $value ) {
-		return array(
-			'TRIM(
-				CONCAT(
-					SUBSTR(
-						REPLACE(
-							SUBSTRING_INDEX(
-								REPLACE(
-									SUBSTRING_INDEX(em.meta_value, \':\', 7 ),
-									SUBSTRING_INDEX(em.meta_value, \':\', 5 ),
-									""
-								),
-								":",
-								-1
-							),
-							\'";s\',
-							""
-						),
-						2
-					),
-					" ",
-					SUBSTR(
-					REPLACE(
-						REPLACE(
-							SUBSTRING_INDEX(
-								REPLACE(
-									SUBSTRING_INDEX(em.meta_value, \':\', 11 ),
-									SUBSTRING_INDEX(em.meta_value, \':\', 9 ),
-									""
-								),
-								":",
-								-1
-							),
-							\'";s\',
-							""
-						),
-						\'";}\',
-						""
-					),
-					2
-					),
-					" ",
-					SUBSTR(
-						REPLACE(
-							REPLACE(
-								SUBSTRING_INDEX(
-									REPLACE(
-										SUBSTRING_INDEX(em.meta_value, \':\', 15 ),
-										SUBSTRING_INDEX(em.meta_value, \':\', 13 ),
-										""
-									),
-									":",
-									-1
-								),
-								\'";s\',
-								""
-							),
-							\'";}\',
-							""
-						),
-						2
-					)
-				)
-			)' => $value,
-		);
+	private static function get_entry_ids_for_name_field( $field, $value, $args ) {
+		global $wpdb;
+
+		$value_words = array_filter( explode( ' ', $value ) );
+
+		if ( ! $value_words ) {
+			return array();
+		}
+
+		// LIKE search on first word to find candidates.
+		$first_word = reset( $value_words );
+
+		// FrmDb::build_where() already esc_like()s any *LIKE where-value, so pass the raw word
+		// here. Pre-escaping it would escape twice, silently zeroing candidates for names
+		// containing %, _, or \.
+		$where                       = self::base_query( $field );
+		$where['em.field_id']        = $field->id;
+		$where['em.meta_value LIKE'] = $first_word;
+
+		self::add_to_where_query( $args, $where );
+
+		$get_table = $wpdb->prefix . 'frm_item_metas em INNER JOIN ' . $wpdb->prefix . 'frm_items e ON (e.id=em.item_id)';
+		$rows      = FrmDb::get_results( $get_table, $where, 'em.item_id, em.meta_value' );
+
+		if ( ! $rows ) {
+			return array();
+		}
+
+		$entry_ids = array();
+		$field_obj = FrmFieldFactory::get_field_object( $field );
+
+		foreach ( $rows as $row ) {
+			FrmAppHelper::unserialize_or_decode( $row->meta_value );
+
+			if ( ! is_array( $row->meta_value ) ) {
+				continue;
+			}
+
+			// Case-insensitive compare. strcasecmp() folds ASCII only, so a multibyte
+			// character (e.g. an umlaut) needs mb_strtolower() to match correctly.
+			$display_val = $field_obj->get_display_value( $row->meta_value );
+
+			if ( mb_strtolower( $value, 'UTF-8' ) === mb_strtolower( $display_val, 'UTF-8' ) ) {
+				$entry_ids[] = $row->item_id;
+			}
+		}
+
+		return $entry_ids;
 	}
 
 	/**
@@ -1301,8 +1351,10 @@ class FrmProEntryMeta {
 			return;
 		}
 
-		if ( 'both' === $args['is_draft'] ) {
+		if ( 'all' === $args['is_draft'] ) {
 			unset( $where['e.is_draft'] );
+		} elseif ( 'both' === $args['is_draft'] ) {
+			$where['e.is_draft'] = array( '0', '1' );
 		} else {
 			$where['e.is_draft'] = $args['is_draft'];
 		}

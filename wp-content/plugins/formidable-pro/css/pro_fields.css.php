@@ -103,6 +103,24 @@ if ( ! empty( $vars ) ) {
 	background-color:var(--section-bg-color)<?php echo esc_html( $important ); ?>;
 }
 
+.with_frm_style .frm_section_heading > .frm_pos_none,
+.with_frm_style .frm_section_heading > .frm_pos_hidden {
+	display: block;
+	visibility: visible;
+}
+
+.with_frm_style .frm_section_heading > .frm_pos_none span{
+	display: none;
+}
+
+.with_frm_style .frm_section_heading > .frm_pos_hidden span {
+	visibility: hidden;
+}
+
+.with_frm_style .frm_section_heading .frm_trigger span{
+	float:none;
+}
+
 .with_frm_style .frm-show-form .frm_section_heading h3.frm_trigger:focus-visible {
 	outline: 1px solid var(--border-color-active)<?php echo esc_html( $important ); ?>;
 	outline-offset: 2px;
@@ -116,17 +134,17 @@ if ( ! empty( $vars ) ) {
 	margin: 0 2px;
 }
 
-.frm_trigger > svg.frmsvg:nth-child(1) {
+.frm_trigger > svg.frmsvg:nth-of-type(1) {
 	display:inline-block;
 }
-.frm_trigger > svg.frmsvg:nth-child(2) {
+.frm_trigger > svg.frmsvg:nth-of-type(2) {
 	display:none;
 }
 
-.frm_trigger.active > svg.frmsvg:nth-child(2) {
+.frm_trigger.active > svg.frmsvg:nth-of-type(2) {
 	display:inline-block;
 }
-.frm_trigger.active > svg.frmsvg:nth-child(1) {
+.frm_trigger.active > svg.frmsvg:nth-of-type(1) {
 	display:none;
 }
 
@@ -189,6 +207,11 @@ if ( ! empty( $vars ) ) {
 .frm_form_fields .frm_section_heading.frm_hidden {
 	display: none;
 }
+/* Keep the empty-state Add button hidden when custom styles lay out repeater buttons with flex. */
+.frm_form_fields .frm_repeat_buttons.frm_hidden {
+	display: none;
+}
+
 .frm_repeat_buttons a.frm_remove_form_row,
 .frm_repeat_buttons a.frm_add_form_row {
 	display: inline-flex;
@@ -407,7 +430,6 @@ if ( ! empty( $vars ) ) {
 	border-color: var(--border-color)<?php echo esc_html( $important ); ?>;
 }
 
-.flatpickr-calendar,
 #ui-datepicker-div {
 	background:white;
 	position: absolute;
@@ -559,10 +581,6 @@ $arrow_left       = FrmProStylesController::base64_encode_image( FrmProAppHelper
 .<?php echo esc_html( $datepicker_class ); ?>.frm-datepicker-custom-theme .flatpickr-prev-month:before,
 .<?php echo esc_html( $datepicker_class ); ?>.frm-datepicker-custom-theme .flatpickr-next-month:before {
 	background-color: #fff;
-}
-.<?php echo esc_html( $datepicker_class ); ?>.frm-date-no-month-select .flatpickr-prev-month,
-.<?php echo esc_html( $datepicker_class ); ?>.frm-date-no-month-select .flatpickr-next-month {
-	display: none;
 }
 /* Graphs */
 .google-visualization-tooltip-item-list,
@@ -811,7 +829,8 @@ ul.frm_pagination > li.active a{
 	vertical-align: middle;
 }
 
-.frm_switch_block input {
+.frm_switch_block input,
+.with_frm_style .frm_switch_block input {
 	display:none !important;
 }
 
@@ -886,6 +905,9 @@ $text_color  = '#ffffff' . $important;
 	border-radius: calc(var(--border-radius) / 2)<?php echo esc_html( $important ); ?>;
 	margin: 10px 0;
 	outline: none;
+	border: 0;
+	padding: 0;
+	box-shadow: none;
 
 	/* Add a default background, it will overwrite with JS */
 	background: var(--slider-bar-color);
@@ -1284,7 +1306,8 @@ div.frm-password-strength {
 	display: block;
 }
 
-.frm_show_password_wrapper button {
+.frm_show_password_wrapper button,
+.with_frm_style .frm_show_password_wrapper button {
 	position: absolute;
 	top: 50%;
 	height: 32px;
@@ -1301,7 +1324,8 @@ div.frm-password-strength {
 	align-items: center;
 }
 
-.frm_show_password_wrapper button:hover {
+.frm_show_password_wrapper button:hover,
+.with_frm_style .frm_show_password_wrapper button:hover {
 	color: #BFC3C8;
 	color: var(--border-color);
 	background: transparent !important;
@@ -1376,7 +1400,6 @@ button .frm-icon {
 }
 
 .frm-line-table th {
-	opacity: .7;
 	font-size: 1.1em;
 	font-weight: 500;
 }

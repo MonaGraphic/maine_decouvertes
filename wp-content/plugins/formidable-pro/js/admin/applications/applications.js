@@ -124,7 +124,9 @@
 	function changeViewApplicationModalContent( container, { data } = {}) {
 		const wrapper = container.querySelector( '.frm-application-image-wrapper' );
 		if ( wrapper ) {
-			wrapper.querySelector( 'img' ).src = data.icon;
+			const image = wrapper.querySelector( 'img' );
+			image.src = data.icon;
+			image.alt = data.name;
 		}
 
 		if ( ! data.url ) {

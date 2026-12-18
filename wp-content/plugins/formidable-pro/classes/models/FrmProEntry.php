@@ -43,7 +43,7 @@ class FrmProEntry {
 				require FrmAppHelper::plugin_path() . '/classes/views/frm-entries/new.php';
 				add_filter( 'frm_continue_to_create', '__return_false' );
 			}
-		} elseif ( $entry_id && $form->editable && FrmProFormsHelper::check_single_entry_type( $form->options, 'user' ) && ! FrmProFormsHelper::saving_draft() ) {
+		} elseif ( $entry_id && FrmProFormEntryLimitHelper::limits_to_one_editable_user_entry( $form ) && ! FrmProFormsHelper::saving_draft() ) {
 			$show_form = $form->options['show_form'] ?? true;
 
 			if ( $show_form ) {
@@ -545,13 +545,6 @@ class FrmProEntry {
 			$order_fields[ $o_key ] = is_numeric( $order_by_field ) ? FrmField::getOne( $order_by_field ) : $order_by_field;
 		}
 
-		// Get all post IDs for this form
-		$linked_posts = array();
-
-		foreach ( $args['posts'] as $post_meta ) {
-			$linked_posts[ $post_meta->post_id ] = $post_meta->id;
-		}
-
 		$first_order    = true;
 		$query['order'] = 'ORDER BY ';
 
@@ -637,6 +630,56 @@ class FrmProEntry {
 	public static function is_draft_status( $status ) {
 		$draft_status = defined( 'FrmEntriesHelper::DRAFT_ENTRY_STATUS' ) ? FrmEntriesHelper::DRAFT_ENTRY_STATUS : 1;
 		return $draft_status === (int) $status;
+	}
+
+	/**
+	 * Check if an entry has the spam status.
+	 *
+	 * @since 7.0
+	 *
+	 * @param int|object|string $entry An entry object, ID or key.
+	 *
+	 * @return bool
+	 */
+	public static function is_spam( $entry ) {
+		if ( ! class_exists( 'FrmSpamEntriesHelper' ) ) {
+			return false;
+		}
+
+		if ( ! is_object( $entry ) && $entry ) {
+			$entry = FrmEntry::getOne( $entry );
+		}
+
+		return FrmSpamEntriesHelper::is_spam( $entry );
+	}
+
+	/**
+	 * Exclude spam entries from an frm_items where query.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array  $where
+	 * @param string $prefix The frm_items table alias, including the dot. An empty string when there is no alias.
+	 *
+	 * @return array
+	 */
+	public static function exclude_spam( $where, $prefix = 'it.' ) {
+		if ( ! class_exists( 'FrmSpamEntriesHelper' ) ) {
+			return $where;
+		}
+
+		/** This filter is documented in FrmSpamEntriesHelper::exclude_spam(). */
+		if ( ! apply_filters( 'frm_exclude_spam_entries', true, $where ) ) {
+			return $where;
+		}
+
+		if ( ! empty( $where['or'] ) ) {
+			$where = array( $where );
+		}
+
+		$where[] = FrmSpamEntriesHelper::get_exclude_spam_where( $prefix );
+
+		return $where;
 	}
 
 	/**

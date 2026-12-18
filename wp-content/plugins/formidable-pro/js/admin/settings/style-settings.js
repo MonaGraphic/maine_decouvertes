@@ -782,6 +782,7 @@
 
 			flatpickr( element, {
 				dateFormat: 'Y-m-d',
+				allowInput: 'single' === mode && element.classList.contains( 'frm-date-allow-typing' ),
 				inline: isInline,
 				mode,
 				showMonths: getMonthCount( element, isInline, mode ),

@@ -11,7 +11,7 @@ class FrmProFieldEmail extends FrmFieldEmail {
 	use FrmProFieldAutocompleteField;
 
 	/**
-	 * @return array
+	 * @return array<bool>
 	 */
 	protected function field_settings_for_type() {
 		$settings = parent::field_settings_for_type();

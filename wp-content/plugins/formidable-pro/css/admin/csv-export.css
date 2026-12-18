@@ -1,0 +1,258 @@
+/* Sized like the Lite error modal, the other native dialog built on .frm-dialog. */
+#frm-csv-export {
+	--frm-csv-row-height: 36px;
+	width: min(560px, calc(100vw - var(--gap-sm) * 2));
+	max-height: calc(100vh - var(--gap-sm) * 2);
+	box-shadow: var(--box-shadow-xl);
+	overflow: hidden;
+}
+
+#frm-csv-export::backdrop {
+	background: var(--grey-500);
+	opacity: 0.5;
+}
+
+#frm-csv-export .postbox {
+	max-height: min(600px, calc(100vh - var(--gap-sm) * 2));
+}
+
+/* Same horizontal padding in the header, content and footer, so the title lines up with the content. */
+#frm-csv-export .frm_modal_top,
+#frm-csv-export .frm_modal_footer {
+	padding-right: var(--gap-md);
+	padding-left: var(--gap-md);
+}
+
+/* Matches the close links in the other Formidable modals. */
+#frm-csv-export .frm_modal_top .dismiss {
+	display: flex;
+	padding: 0;
+	color: var(--grey-500);
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+#frm-csv-export .frm_modal_top .dismiss:hover {
+	color: var(--grey-700);
+}
+
+/* Outranks WP's .postbox .inside padding (0 12px 12px). */
+#frm-csv-export .frm_modal_content > .inside {
+	padding: var(--gap-md);
+}
+
+/* The column list takes the space left between the header and the footer, and scrolls. */
+#frm-csv-export .frm_modal_content,
+#frm-csv-export .frm_modal_content > .inside {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+#frm-csv-export .frm_modal_footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--gap-xs);
+}
+
+#frm-csv-export .frm_modal_footer .button {
+	margin: 0;
+}
+
+/* Search */
+
+#frm-csv-export .frm-csv-search {
+	float: none;
+	margin: 0 0 var(--gap-sm);
+}
+
+#frm-csv-export .frm-csv-search[hidden] {
+	display: none;
+}
+
+/* Toolbar */
+
+#frm-csv-export .frm-csv-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--gap-sm);
+	padding: 0 0 var(--gap-xs);
+	border-bottom: 1px solid var(--grey-200);
+}
+
+#frm-csv-export .frm-csv-toggle-all {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-xs);
+	margin: 0;
+	font-size: var(--text-sm);
+	font-weight: 500;
+	color: var(--grey-600);
+	cursor: pointer;
+}
+
+#frm-csv-export .frm-csv-toggle-wrap {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-xs);
+}
+
+#frm-csv-export .frm-csv-count {
+	font-size: var(--text-sm);
+	font-weight: 400;
+	color: var(--grey-500);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Buttons set their own display, which outranks the hidden attribute. */
+#frm-csv-export .js-frm-csv-reset[hidden] {
+	display: none;
+}
+
+#frm-csv-export.frm-csv-loading .frm-csv-toolbar input,
+#frm-csv-export.frm-csv-loading .js-frm-csv-reset {
+	visibility: hidden;
+}
+
+/* Column list */
+
+/* Rows bleed past the content edge so the checkboxes line up with the toolbar. */
+#frm-csv-export .frm-csv-columns {
+	flex: 1;
+	min-height: 120px;
+	margin: 0 calc(var(--gap-xs) * -1);
+	padding: 6px 0 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+#frm-csv-export .frm-csv-columns li {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-height: var(--frm-csv-row-height);
+	margin: 0;
+	border-radius: var(--small-radius);
+	background: #fff; /* Keeps the drag image opaque. No white token exists. */
+}
+
+#frm-csv-export .frm-csv-columns li[hidden] {
+	display: none;
+}
+
+#frm-csv-export .frm-csv-columns li:hover {
+	background: var(--grey-50);
+}
+
+#frm-csv-export .frm-csv-columns li.frm-csv-dragging {
+	opacity: 0.4;
+}
+
+/* Drop indicator */
+#frm-csv-export .frm-csv-columns li.frm-csv-drop-before::before,
+#frm-csv-export .frm-csv-columns li.frm-csv-drop-after::before {
+	content: "";
+	position: absolute;
+	right: var(--gap-xs);
+	left: var(--gap-xs);
+	z-index: 1;
+	height: 2px;
+	border-radius: 2px;
+	background: var(--primary-500);
+	pointer-events: none;
+}
+
+#frm-csv-export .frm-csv-columns li.frm-csv-drop-before::before {
+	top: -1px;
+}
+
+#frm-csv-export .frm-csv-columns li.frm-csv-drop-after::before {
+	bottom: -1px;
+}
+
+#frm-csv-export .frm-csv-handle {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 24px;
+	height: var(--frm-csv-row-height);
+	margin-right: var(--gap-2xs);
+	color: var(--grey-500); /* Same as the drag handle on field choices in the builder. */
+	cursor: grab;
+	opacity: 0;
+	transition: opacity 0.15s ease;
+}
+
+#frm-csv-export .frm-csv-handle svg {
+	width: 20px;
+	height: 20px;
+}
+
+#frm-csv-export .frm-csv-columns li:hover .frm-csv-handle,
+#frm-csv-export .frm-csv-columns li:focus-within .frm-csv-handle {
+	opacity: 1;
+}
+
+#frm-csv-export .frm-csv-searching .frm-csv-handle {
+	visibility: hidden;
+}
+
+#frm-csv-export .frm-csv-columns label {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: var(--gap-xs);
+	min-width: 0;
+	min-height: var(--frm-csv-row-height);
+	margin: 0;
+	padding: 0 var(--gap-xs);
+	font-size: var(--text-sm);
+	color: var(--grey-900);
+	cursor: pointer;
+}
+
+#frm-csv-export .frm-csv-column-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	transition: color 0.15s ease;
+}
+
+#frm-csv-export .frm-csv-columns input:not(:checked) + .frm-csv-column-label {
+	color: var(--grey-500);
+}
+
+/* Some, not all, columns are selected. */
+#frm-csv-export .frm-csv-toggle-all input:indeterminate {
+	border-color: var(--primary-500) !important;
+	background: var(--primary-500) linear-gradient(#fff, #fff) center / 8px 2px no-repeat !important;
+}
+
+#frm-csv-export .frm-csv-columns input,
+#frm-csv-export .frm-csv-toggle-all input {
+	flex: none;
+	margin: 0;
+}
+
+#frm-csv-export .frm-csv-empty {
+	margin: 0;
+	padding: var(--gap-sm) 0;
+	font-size: var(--text-sm);
+	color: var(--grey-500);
+	text-align: center;
+}
+
+#frm-csv-export .frm-csv-empty[hidden] {
+	display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	#frm-csv-export .frm-csv-handle,
+	#frm-csv-export .frm-csv-column-label {
+		transition: none;
+	}
+}

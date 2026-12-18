@@ -4,6 +4,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $step_unit = FrmProTimeFieldsController::get_step_unit( $field );
+// A Time field in a repeater can link to a Date field in the parent form, so list the top level form's fields.
+$linked_form_id = FrmProFieldsHelper::get_parent_form_id( (object) array( 'form_id' => $field['form_id'] ) );
 ?>
 <p id="frm_linked_date_field_<?php echo absint( $field['id'] ); ?>" class="frm_form_field<?php echo esc_attr( ! empty( $field['unique'] ) ? '' : ' frm_hidden' ); ?>">
 	<label class="frm-h-stack-xs">
@@ -11,7 +13,7 @@ $step_unit = FrmProTimeFieldsController::get_step_unit( $field );
 		<?php FrmAppHelper::tooltip_icon( __( 'Link a date field to this time field. Times already chosen on the same day won\'t be available.', 'formidable-pro' ), array( 'class' => 'frm-flex' ) ); ?>
 	</label>
 	<select class="frm-time-field-linked-date-field" name="field_options[linked_date_field_<?php echo absint( $field['id'] ); ?>]">
-		<?php foreach ( FrmProTimeOptions::get_linked_date_field_options() as $option ) : ?>
+		<?php foreach ( FrmProTimeOptions::get_linked_date_field_options( $linked_form_id ) as $option ) : ?>
 			<option value="<?php echo esc_attr( $option['value'] ); ?>" <?php selected( $field['linked_date_field'], $option['value'] ); ?>>
 				ID <?php echo esc_html( $option['value'] ); ?>
 			</option>

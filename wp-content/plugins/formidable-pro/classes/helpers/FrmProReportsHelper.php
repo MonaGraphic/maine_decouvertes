@@ -495,8 +495,8 @@ class FrmProReportsHelper {
 	 * @return void
 	 */
 	private static function maybe_remove_extra_statuses( $form_id, &$statuses ) {
-		if ( count( $statuses ) < 4 ) {
-			// Bail early if there are only 3 statuses.
+		if ( ! class_exists( 'FrmAbandonmentAppHelper' ) ) {
+			// The abandonment statuses only exist when the add-on is active.
 			return;
 		}
 
@@ -664,6 +664,8 @@ class FrmProReportsHelper {
 
 		if ( is_numeric( $args['drafts'] ) ) {
 			$args['is_draft'] = $args['drafts'];
+		} else {
+			$args = FrmProEntry::exclude_spam( $args, '' );
 		}
 		unset( $args['drafts'] );
 

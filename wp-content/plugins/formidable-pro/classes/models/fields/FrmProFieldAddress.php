@@ -158,7 +158,40 @@ class FrmProFieldAddress extends FrmFieldType {
 		return $labels;
 	}
 
+	/**
+	 * Gets ALL subfields, keyed the same way Lite's newer combo-field Address type
+	 * (FrmFieldAddress) registers them, so a conditional logic trigger can target one of them
+	 * (e.g. "{field_id}_state").
+	 *
+	 * This class predates FrmFieldCombo and doesn't extend it (and deliberately doesn't set
+	 * `is_combo_field`, since that property also drives CSV export column splitting elsewhere
+	 * and this method exists only to support conditional logic sub field targeting). Callers
+	 * that need to know whether a field supports this should check
+	 * `method_exists( $field_type_obj, 'get_sub_fields' )` directly rather than
+	 * FrmField::is_combo_field().
+	 *
+	 * @since 7.0
+	 *
+	 * @return array
+	 */
+	public function get_sub_fields() {
+		$sub_fields = array();
+
+		foreach ( $this->all_default_labels() as $key => $label ) {
+			$sub_fields[ $key ] = array( 'label' => $label );
+		}
+
+		return $sub_fields;
+	}
+
 	public function show_on_form_builder( $name = '' ) {
+		// Lite's preview skips frm_address_sub_fields, so customized sub fields keep the Pro preview.
+		if ( class_exists( 'FrmFieldAddress' ) && ! has_filter( 'frm_address_sub_fields' ) ) {
+			$preview_obj = new FrmFieldAddress( $this->field );
+			$preview_obj->show_on_form_builder( $name );
+			return;
+		}
+
 		$field    = FrmFieldsHelper::setup_edit_vars( $this->field );
 		$defaults = $this->empty_value_array();
 		$this->fill_values( $field['default_value'], $defaults );
@@ -418,27 +451,108 @@ class FrmProFieldAddress extends FrmFieldType {
 			$values = FrmProAddressesController::empty_value_array();
 		}
 
-		$blank_msg = FrmFieldsHelper::get_error_msg( $this->field, 'blank' );
-
 		$field_array          = (array) $this->field;
 		$field_array['value'] = $this->field->default_value;
 		$field_array          = array_merge( (array) $this->field->field_options, $field_array );
 		$sub_fields           = FrmProAddressesController::get_sub_fields( $field_array );
+		$required_count       = 0;
+		$missing              = array();
+
+		// A sub field left out of the posted value, like a tampered request, is still validated as empty.
+		$values = array_merge( array_fill_keys( array_keys( $sub_fields ), '' ), is_array( $values ) ? $values : array() );
 
 		foreach ( $values as $key => $value ) {
-			if ( $value ) {
-				continue;
-			}
-
 			$subfield_is_required = ! array_key_exists( $key, $sub_fields ) || empty( $sub_fields[ $key ]['optional'] );
 
 			if ( ! $subfield_is_required ) {
 				continue;
 			}
 
-			$errors[ 'field' . $args['id'] . '-' . $key ] = '';
-			$errors[ 'field' . $args['id'] ]              = $blank_msg;
+			++$required_count;
+
+			if ( ! $value ) {
+				$missing[] = $key;
+			}
 		}
+
+		if ( ! $missing ) {
+			return;
+		}
+
+		if ( count( $missing ) === $required_count ) {
+			// Nothing was filled in, so show one error for the whole field. The empty sub field
+			// errors flag each required input without repeating the message under every one.
+			foreach ( $missing as $key ) {
+				$errors[ 'field' . $args['id'] . '-' . $key ] = '';
+			}
+
+			$errors[ 'field' . $args['id'] ] = FrmFieldsHelper::get_error_msg( $this->field, 'blank' );
+			return;
+		}
+
+		// Only some sub fields are missing, so name each one in its own error.
+		foreach ( $missing as $key ) {
+			$errors[ 'field' . $args['id'] . '-' . $key ] = $this->get_sub_field_error_msg( $key, 'blank' );
+		}
+	}
+
+	/**
+	 * Gets an error message for a single sub field, with the sub field label in place of the
+	 * field label.
+	 *
+	 * @since 7.0
+	 *
+	 * @param string $name  Sub field name, like 'line1' or 'city'.
+	 * @param string $error Error type, like 'blank'.
+	 *
+	 * @return string
+	 */
+	public function get_sub_field_error_msg( $name, $error ) {
+		// Keep compatibility with Lite versions without FrmFieldsHelper::get_error_msg_for_name().
+		$field = is_object( $this->field ) ? clone $this->field : $this->field;
+
+		if ( is_object( $field ) ) {
+			$field->name = $this->get_sub_field_label( $name );
+		} elseif ( is_array( $field ) ) {
+			$field['name'] = $this->get_sub_field_label( $name );
+		}
+
+		return FrmFieldsHelper::get_error_msg( $field, $error );
+	}
+
+	/**
+	 * Gets the label a sub field is referred to by in its error messages.
+	 *
+	 * Short descriptions are used as plain text labels. Longer help text falls back to the
+	 * sub field label combined with the field label, like "Address Line 1".
+	 *
+	 * @since 7.0
+	 *
+	 * @param string $name Sub field name, like 'line1' or 'city'.
+	 *
+	 * @return string
+	 */
+	public function get_sub_field_label( $name ) {
+		$desc = FrmField::get_option( $this->field, $name . '_desc' );
+
+		if ( is_string( $desc ) ) {
+			$desc = trim( wp_strip_all_tags( $desc ) );
+
+			if ( '' !== $desc && count( (array) preg_split( '/\s+/', $desc ) ) <= 4 && ! preg_match( '/[.!?:;]$/', $desc ) ) {
+				return $desc;
+			}
+		}
+
+		$labels     = $this->all_default_labels();
+		$field_name = $this->get_field_column( 'name' );
+		$field_name = is_string( $field_name ) ? $field_name : '';
+
+		if ( empty( $labels[ $name ] ) ) {
+			return $field_name;
+		}
+
+		/* translators: 1: Field label, 2: Sub field label */
+		return sprintf( __( '%1$s %2$s', 'formidable' ), $field_name, $labels[ $name ] );
 	}
 
 	private function validate_zip( &$errors, $args ) {
@@ -469,5 +583,56 @@ class FrmProFieldAddress extends FrmFieldType {
 	 */
 	public function sanitize_value( &$value ) {
 		FrmAppHelper::sanitize_value( 'sanitize_text_field', $value );
+	}
+
+	/**
+	 * Set the aria-invalid attribute for each address sub field so the error summary link
+	 * focuses the sub field that actually failed validation, not always line 1.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array $shortcode_atts
+	 * @param array $args
+	 *
+	 * @return void
+	 */
+	public function set_aria_invalid_error( &$shortcode_atts, $args ) {
+		$error_key_id = $this->get_address_error_key_id( $args );
+		$field_array  = (array) $this->field;
+
+		if ( ! isset( $field_array['address_type'] ) && ! empty( $field_array['field_options'] ) ) {
+			// This field hasn't had its options flattened onto it yet, which get_sub_fields()
+			// needs to know the address type. The front-end render path already did this before
+			// building the field object, but other callers (e.g. tests) may not have.
+			$field_array = array_merge( (array) $field_array['field_options'], $field_array );
+		}
+
+		$sub_fields = FrmProAddressesController::get_sub_fields( $field_array );
+
+		foreach ( $sub_fields as $name => $sub_field ) {
+			$shortcode_atts[ 'aria-invalid-' . $name ] = isset( $args['errors'][ 'field' . $error_key_id . '-' . $name ] ) ? 'true' : 'false';
+		}
+	}
+
+	/**
+	 * Get the field ID that error keys are indexed by while this field is being rendered.
+	 *
+	 * FrmFieldType::get_error_key_id() only exists on Lite versions that include the form
+	 * errors accessibility work this method is part of. Older Lite versions don't have it, so
+	 * fall back to the plain field ID (this field's behavior before repeater rows were handled)
+	 * rather than fataling on a missing method.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array $args Rendering context. May include `field_id`.
+	 *
+	 * @return int|string
+	 */
+	private function get_address_error_key_id( $args ) {
+		if ( method_exists( $this, 'get_error_key_id' ) ) {
+			return $this->get_error_key_id( $args );
+		}
+
+		return ! empty( $args['field_id'] ) ? $args['field_id'] : $this->field_id;
 	}
 }

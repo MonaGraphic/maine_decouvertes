@@ -70,6 +70,10 @@ class FrmProFieldNumber extends FrmFieldNumber {
 	 * {@inheritdoc}
 	 */
 	public function validate( $args ) {
+		if ( is_array( $args['value'] ) ) {
+			return array( 'field' . $args['id'] => FrmFieldsHelper::get_error_msg( $this->field, 'invalid' ) );
+		}
+
 		if ( 'number' === $this->html5_input_type() ) {
 			if ( strpos( $args['value'], ',' ) ) {
 				$format = FrmField::get_option( $this->field, 'format' );
@@ -88,7 +92,13 @@ class FrmProFieldNumber extends FrmFieldNumber {
 			return $errors;
 		}
 
-		$value  = FrmProCurrencyHelper::normalize_formatted_numbers( $this->field, $args['value'] );
+		$value = FrmProCurrencyHelper::normalize_formatted_numbers( $this->field, $args['value'] );
+
+		if ( ! is_numeric( $value ) ) {
+			$errors[ 'field' . $args['id'] ] = FrmFieldsHelper::get_error_msg( $this->field, 'invalid' );
+			return $errors;
+		}
+
 		$minnum = FrmProCurrencyHelper::normalize_formatted_numbers( $this->field, FrmField::get_option( $this->field, 'minnum' ) );
 		$maxnum = FrmProCurrencyHelper::normalize_formatted_numbers( $this->field, FrmField::get_option( $this->field, 'maxnum' ) );
 

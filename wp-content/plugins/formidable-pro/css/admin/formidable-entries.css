@@ -77,30 +77,29 @@ body.rtl .frm-entry-navigation {
 	font-weight: 500;
 }
 
-/* Support star ratings with font icons on the entries list page */
-.frm-star-group i.star-rating {
-	width: 25px;
-	height: 25px;
-	font-size: 25px;
-	line-height: 1;
-	display: inline;
-	background: transparent;
-	overflow: hidden !important;
-	font-style: normal;
-	margin-right: 5px;
+/* "Select all N entries" strip above the entries table */
+.frm-select-all-entries {
+	clear: both;
+	margin: 0 0 var(--gap-xs);
+	padding: 10px 16px;
+	border-radius: var(--small-radius);
+	background: var(--grey-50);
+	color: var(--grey-700);
+	text-align: center;
 }
-
-.frm-star-group i.star-rating:before {
-	font-family: 's11-fp';
-	content: '\e9d7';
-	color:#F0AD4E;
-	display: inline-block;
-	vertical-align: top;
+.frm-select-all-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--primary-500);
+	font: inherit;
+	font-weight: 500;
+	cursor: pointer;
 }
-
-.frm-star-group i.star-rating-on:before {
-	content: '\e9d9';
+.frm-select-all-link:hover {
+	text-decoration: underline;
 }
+/* End "Select all N entries" strip */
 
 /* Delete All Entries Modal Confirmation */
 .frm-delete-all-entries-modal-confirmation {

@@ -108,6 +108,12 @@ class FrmProEddController extends FrmAddon {
 		 * This is mostly still here for backward compatibility. If Lite is not up to date, the frm_after_authorize hook
 		 * will never get called.
 		 */
+		if ( $is_active ) {
+			// License was just saved so refresh the stale wpmu flag before checking authorization below.
+			$this->pro_wpmu = (bool) $creds['wpmu'];
+			$this->ensure_style_hooks_registered();
+		}
+
 		$frm_style = new FrmStyle();
 		$frm_style->update( 'default' );
 
@@ -117,11 +123,69 @@ class FrmProEddController extends FrmAddon {
 		delete_option( $this->option_name . 'active' );
 	}
 
+	/**
+	 * Include the readable license type with the activation response.
+	 * The license message is rendered before the license is known, so without this
+	 * it would keep showing the Lite copy until the page is reloaded.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array $response The activation response.
+	 *
+	 * @return array
+	 */
+	protected function add_activation_response_data( $response ) {
+		// Pass the license explicitly. Pro was not authorized when this request loaded, so the
+		// license cannot be looked up from the updater here.
+		$license_type                  = FrmProAddonsController::get_readable_license_type( $this->license );
+		$response['license_type']      = $license_type;
+		$response['license_type_info'] = FrmProEddHelper::get_license_type_info( $license_type );
+
+		return $response;
+	}
+
 	public function get_pro_cred_form_vals() {
 		$license = isset( $_POST['license'] ) ? sanitize_text_field( $_POST['license'] ) : $this->get_license();
 		$wpmu    = isset( $_POST['wpmu'] ) ? absint( $_POST['wpmu'] ) : $this->pro_wpmu;
 
 		return compact( 'license', 'wpmu' );
+	}
+
+	/**
+	 * Register Pro and add-on style hooks before CSS regeneration when hooks weren't loaded due to unauthorized state on page load.
+	 *
+	 * When a license is activated via "Connect to Account", Pro was not authorized on the initial page load,
+	 * so Pro and add-on hooks were never registered. This method sets up the authorization state and
+	 * triggers add-on hook loading so their CSS hooks (frm_include_front_css) are registered before
+	 * the stylesheet is regenerated.
+	 *
+	 * @since 7.0
+	 *
+	 * @return void
+	 */
+	private function ensure_style_hooks_registered() {
+		// If Pro hooks are already registered, nothing to do.
+		if ( has_filter( 'frm_pro_installed', '__return_true' ) ) {
+			return;
+		}
+
+		// License was just saved so refresh authorization state from database.
+		global $frm_vars;
+		$frm_vars['pro_is_authorized'] = $this->pro_is_authorized();
+
+		if ( ! $frm_vars['pro_is_authorized'] ) {
+			return;
+		}
+
+		// Replicate the Pro setup from FrmProHooksController::load_pro().
+		// Note: We can't call load_pro() directly as it has side effects if called twice.
+		$frm_vars['pro_is_installed'] = 'deprecated';
+		add_filter( 'frm_pro_installed', '__return_true' );
+
+		add_filter( 'frm_load_controllers', 'FrmProHooksController::load_controllers' );
+		FrmHooksController::trigger_load_hook( 'load_hooks' );
+		remove_filter( 'frm_load_controllers', 'FrmProHooksController::load_controllers' );
+		add_filter( 'frm_load_controllers', 'FrmProHooksController::add_hook_controller' );
 	}
 
 	public function pro_is_authorized() {
@@ -156,9 +220,9 @@ class FrmProEddController extends FrmAddon {
 	</p>
 
 	<div class="frm-show-authorized">
-		<p><?php echo esc_html( FrmProEddHelper::get_license_type_info( $license_type ) ); ?></p>
+		<p class="frm_license_type_info"><?php echo esc_html( FrmProEddHelper::get_license_type_info( $license_type ) ); ?></p>
 		<?php if ( 'Elite' !== $license_type ) { ?>
-		<p style="font-size:1.1em">
+		<p class="frm_license_upgrade_cta" style="font-size:1.1em">
 			To <b>unlock more features</b> consider <a href="<?php echo esc_url( FrmAppHelper::make_affiliate_url( FrmAppHelper::admin_upgrade_link( 'settings-upgrade', 'account/downloads/' ) ) ); ?>" target="_blank" rel="noopener">upgrading to the Elite plan</a>.
 		</p>
 		<?php } ?>

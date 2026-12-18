@@ -77,7 +77,6 @@ class FrmProStrpLiteController {
 	 * @return void
 	 */
 	public static function customer_info_after_email( $args ) {
-		$form_action         = $args['form_action'] ?? null;
 		$action_control      = $args['action_control'];
 		$field_dropdown_atts = $args['field_dropdown_atts'];
 

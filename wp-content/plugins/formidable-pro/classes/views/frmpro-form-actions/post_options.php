@@ -46,10 +46,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<label><?php esc_html_e( 'Post Content', 'formidable-pro' ); ?></label>
 		<select class="frm_toggle_post_content">
 			<option value=""><?php esc_html_e( '&mdash; Select &mdash;' ); ?></option>
-			<option value="post_content" <?php echo is_numeric( $form_action->post_content['post_content'] ) ? 'selected="selected"' : ''; ?>>
+			<option value="post_content" <?php selected( is_numeric( $form_action->post_content['post_content'] ) ); ?>>
 				<?php esc_html_e( 'Use a single field', 'formidable-pro' ); ?>
 			</option>
-			<option value="dyncontent" <?php echo $display ? 'selected="selected"' : ''; ?>>
+			<option value="dyncontent" <?php selected( (bool) $display ); ?>>
 				<?php esc_html_e( 'Customize post content', 'formidable-pro' ); ?>
 			</option>
 		</select>

@@ -18,7 +18,7 @@ class FrmProHtmlHelper {
 	public static function toggle( $id, $name, $args ) {
 		if ( FrmAppHelper::is_admin_page() ) {
 			// Load keyboard shortcuts. If this is a setting, use admin_toggle() instead.
-			wp_enqueue_script( 'formidable_pro_settings', FrmProAppHelper::plugin_url() . '/js/admin/settings.js', array(), FrmProDb::$plug_version, true );
+			wp_enqueue_script( 'formidable_pro_settings', FrmProAppHelper::plugin_url() . '/js/admin/settings.js', array( 'wp-i18n' ), FrmProDb::$plug_version, true );
 		}
 
 		return FrmAppHelper::clip(
@@ -68,17 +68,20 @@ class FrmProHtmlHelper {
 	 * Output a simple radio button group
 	 *
 	 * @since 6.24
+	 * @since 7.1 Added the $attrs parameter.
 	 *
 	 * @param string          $name       The name attribute for the radio group
-	 * @param array           $options    Array of options with value => label pairs
+	 * @param array           $options    Array of options with value => label pairs. Labels are escaped here.
 	 * @param int|string|null $selected   The selected value
 	 * @param bool            $horizontal Whether to display horizontally (default: true = horizontal)
+	 * @param array           $attrs      Extra HTML attributes for the wrapper, like "role" and "aria-label".
 	 *
 	 * @return void
 	 */
-	public static function echo_radio_group( $name, $options, $selected, $horizontal = true ) {
+	public static function echo_radio_group( $name, $options, $selected, $horizontal = true, $attrs = array() ) {
+		$attrs['class'] = trim( 'frm-gap-xs ' . ( $horizontal ? 'frm-flex' : 'frm-flex-col' ) . ' ' . ( $attrs['class'] ?? '' ) );
 		?>
-		<div class="frm-gap-xs <?php echo $horizontal ? 'frm-flex' : 'frm-flex-col'; ?>">
+		<div<?php FrmAppHelper::array_to_html_params( $attrs, true ); ?>>
 			<?php foreach ( $options as $value => $label ) { ?>
 				<label class="frm-h-stack frm-text-grey-700 frm-leading-none">
 					<input

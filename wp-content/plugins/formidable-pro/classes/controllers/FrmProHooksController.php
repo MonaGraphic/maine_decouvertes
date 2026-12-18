@@ -27,6 +27,7 @@ class FrmProHooksController {
 		global $frm_vars;
 
 		if ( ! $frm_vars['pro_is_authorized'] ) {
+			FrmProMetaIndex::invalidate_all();
 			add_action( 'plugins_loaded', 'FrmProAddonsController::block_addon_loading', 99 );
 			add_action( 'admin_notices', 'FrmProAppController::admin_notices' );
 			return;
@@ -82,13 +83,37 @@ class FrmProHooksController {
 	 * @return void
 	 */
 	public static function load_hooks() {
+		FrmProChoiceButtonsController::load_hooks();
+		add_filter( 'frm_builder_grid_helper', 'FrmProBuilderContainersHelper::grid_helper' );
+		add_action( 'frm_field_created', 'FrmProFormRelation::sync_field' );
+		add_action( 'frm_field_updated', 'FrmProFormRelation::sync_field' );
+		add_action( 'frm_field_destroyed', 'FrmProFormRelation::delete_field' );
+		add_action( 'frm_before_destroy_form', 'FrmProFormRelation::prepare_delete_form' );
+		add_action( 'frm_destroy_form', 'FrmProFormRelation::delete_form' );
+		// After FrmProDb::upgrade(), which already rebuilds the index on a Pro upgrade.
+		add_action( 'frm_after_install', 'FrmProFormRelation::maybe_install', 11 );
+		add_action( 'frm_rebuild_form_relations', 'FrmProFormRelation::install' );
+
 		global $wp_version;
 
 		add_action( 'init', 'FrmProAppController::create_taxonomies', 0 );
+
+		// The abilities for the Pro half of the AI surface: editing an entry,
+		// the styles Formidable's single style cannot cover, statistics, and
+		// applications.
+		FrmProAbilitiesController::load_hooks();
 		add_filter( 'frm_combined_js_files', 'FrmProAppController::combine_js_files' );
 		add_filter( 'frm_js_location', 'FrmProAppController::pro_js_location' );
 		add_action( 'wp_before_admin_bar_render', 'FrmProAppController::admin_bar_configure', 25 );
 		add_action( 'frm_before_get_form', 'FrmProAppController::register_scripts' );
+
+		// After Payment field updates for the Lite Stripe, Square and PayPal payment action.
+		add_filter( 'frm_pay_action_defaults', 'FrmProTransLiteController::add_after_payment_defaults' );
+		add_filter( 'frm_global_switch_fields', 'FrmProTransLiteController::add_after_payment_switch_fields' );
+
+		foreach ( array( 'complete', 'failed', 'refunded', 'future-cancel', 'canceled' ) as $payment_status ) {
+			add_action( 'frm_payment_status_' . $payment_status, 'FrmProTransLiteController::change_fields_after_payment' );
+		}
 
 		// Nested forms widen the Embeds column search, so they widen its cache invalidation too.
 		add_filter( 'frm_form_ids_affected_by_embed', 'FrmProNestedFormsController::add_nested_forms_affected_by_embed', 10, 2 );
@@ -96,6 +121,17 @@ class FrmProHooksController {
 		add_filter( 'frm_db_needs_upgrade', 'FrmProDb::needs_upgrade' );
 		add_action( 'frm_before_install', 'FrmProDb::before_free_version_db_upgrade' );
 		add_action( 'frm_after_install', 'FrmProDb::upgrade' );
+		add_action( 'frm_pro_meta_index_backfill', 'FrmProMetaIndex::backfill' );
+		add_action( 'frm_pro_meta_index_prune', 'FrmProMetaIndex::prune_unused_fields' );
+		add_action( 'init', 'FrmProMetaIndex::schedule_pruning' );
+		add_action( 'init', 'FrmProMetaIndex::check_compatibility' );
+		add_action( 'frm_before_entry_meta_change', 'FrmProMetaIndex::begin_meta_change', 10, 2 );
+		add_action( 'frm_after_entry_meta_change', 'FrmProMetaIndex::refresh_meta', 10, 2 );
+		add_action( 'frm_entry_meta_write_failed', 'FrmProMetaIndex::refresh_meta', 10, 2 );
+		add_action( 'frm_after_update_field', 'FrmProMetaIndex::refresh_updated_field' );
+		add_action( 'frm_after_destroy_entry', 'FrmProMetaIndex::delete_entry' );
+		add_action( 'frm_after_destroy_entry', 'FrmProObjectStorage::delete_entry' );
+		add_action( 'frm_before_destroy_field', 'FrmProMetaIndex::delete_field' );
 
 		add_filter( 'wpmu_drop_tables', 'FrmProAppController::drop_tables' );
 
@@ -128,11 +164,17 @@ class FrmProHooksController {
 		add_filter( 'frm_display_value', 'FrmProEntriesController::display_value', 10, 3 );
 
 		add_action( 'frm_after_create_entry', 'FrmProEntriesController::maybe_set_cookie', 20, 2 );
+		// Run after remove_draft_hooks (1) and before draft actions (10) and create actions (20).
+		// That way emails can read the guest's own entry.
+		add_action( 'frm_after_create_entry', 'FrmProFieldValueAccessController::remember_guest_entry', 9, 2 );
 		add_filter( 'frm_setup_edit_entry_vars', 'FrmProEntriesController::setup_edit_vars' );
 
 		add_filter( 'the_content', 'FrmProEntriesController::maybe_add_entry_delete_message', 20 );
 
 		// File field
+		add_filter( 'frm_pre_validate_entry', 'FrmProUploadSession::refresh_on_entry_validation' );
+		add_action( 'frm_after_create_entry', 'FrmProUploadSession::close_after_submit', 10, 2 );
+		add_action( 'frm_after_update_entry', 'FrmProUploadSession::close_after_submit', 10, 2 );
 		add_filter( 'frm_validate_entry', 'FrmProFileField::upload_files_no_js', 10, 1 );
 		add_action( 'frm_before_destroy_entry', 'FrmProFileField::delete_files_with_entry', 10, 2 );
 		add_action( 'frm_after_duplicate_entry', 'FrmProFileField::duplicate_files_with_entry', 10, 3 );
@@ -175,6 +217,7 @@ class FrmProHooksController {
 		add_filter( 'frm_field_classes', 'FrmProFieldsController::update_field_classes', 20, 2 );
 		add_action( 'template_redirect', 'FrmProFieldsController::redirect_attachment', 1 );
 		add_action( 'frm_pro_delete_temp_files_event', 'FrmProFieldsController::delete_temp_files' );
+		add_action( 'frm_pro_auto_delete_entries_event', 'FrmProAutoDeleteEntriesController::delete_expired_entries' );
 		add_filter( 'frm_data_sort', 'FrmProFieldsController::order_values', 20, 2 );
 		add_action( 'frm_dropdown_field_after_no_placeholder_option', 'FrmProFieldsController::dropdown_field_after_no_placeholder_option' );
 		add_action( 'frm_field_options_after_description', 'FrmProFieldsController::add_confirmation_placeholder' );
@@ -185,6 +228,8 @@ class FrmProHooksController {
 		add_filter( 'frm_pro_available_fields', 'FrmProFieldsHelper::modify_available_fields', 10 );
 		add_filter( 'frm_is_field_hidden', 'FrmProFieldsHelper::route_to_is_field_hidden', 10, 3 );
 		add_filter( 'frm_get_current_page', 'FrmProFieldsHelper::get_current_page', 10, 3 );
+		add_filter( 'frm_prepare_other_input', 'FrmProOtherInputHelper::prepare_other_input', 10, 2 );
+		add_action( 'frm_include_other_input', 'FrmProOtherInputHelper::include_other_input' );
 
 		self::load_gated_content_hooks();
 
@@ -195,6 +240,7 @@ class FrmProHooksController {
 		add_action( 'frm_after_update_entry', 'FrmProFormActionsController::trigger_update_actions', 10, 2 );
 		add_action( 'frm_on_submit_control_settings', 'FrmProFormActionsController::change_on_submit_action_ops' );
 		add_filter( 'frm_custom_trigger_action', 'FrmProFormActionsController::custom_trigger', 10, 5 );
+		add_filter( 'frm_maybe_switch_field_ids', 'FrmProConditionalLogicController::switch_action_logic_field_id' );
 
 		// Forms Controller
 		if ( ! FrmAppHelper::is_admin() ) {
@@ -289,6 +335,10 @@ class FrmProHooksController {
 		// License expired email.
 		add_action( 'frm_daily_event', 'FrmProEmailLicenseExpiredController::maybe_send' );
 
+		// Spam entries.
+		add_action( 'frm_daily_event', 'FrmProSpamEntriesController::delete_expired_spam' );
+		add_action( 'frm_delete_expired_spam', 'FrmProSpamEntriesController::delete_expired_spam' );
+
 		// Usage
 		add_filter( 'frm_usage_settings', 'FrmProUsageController::settings' );
 		add_filter( 'frm_usage_form', 'FrmProUsageController::form', 10, 2 );
@@ -352,6 +402,8 @@ class FrmProHooksController {
 
 	public static function load_admin_hooks() {
 		add_action( 'admin_head', 'FrmProAppController::admin_init_head' );
+		add_action( 'admin_enqueue_scripts', 'FrmProCSVExportController::enqueue_assets' );
+		add_action( 'frm_page_footer', 'FrmProCSVExportController::render_dialog' );
 
 		add_action( 'frm_after_uninstall', 'FrmProDb::uninstall' );
 		add_filter( 'frm_form_nav_list', 'FrmProAppController::form_nav', 10, 2 );
@@ -388,12 +440,15 @@ class FrmProHooksController {
 
 		// Fields Controller
 		add_action( 'frm_after_field_created', 'FrmProFieldsController::create_multiple_fields', 10, 2 );
+		add_action( 'wp_ajax_frm_preview_file_size', 'FrmProFieldsController::preview_file_size' );
 		add_action( 'frm_duplicate_field_divider', 'FrmProFieldsController::duplicate_section', 10, 2 );
 		add_action( 'frm_field_options_form_top', 'FrmProFieldsController::options_form_top', 10, 3 );
 		add_action( 'frm_after_format_dropdown_template', 'FrmProFieldsController::add_currency_format' );
 		add_action( 'frm_before_field_options', 'FrmProFieldsController::options_form_before' );
 		add_action( 'frm_field_options', 'FrmProFieldsController::advanced_field_options' );
 		add_action( 'frm_after_field_options', 'FrmProFieldsController::options_form_after', 10, 3 );
+		add_action( 'frm_before_builder_fake_page', 'FrmProConditionalLogicController::maybe_localize_fields_for_js' );
+		add_filter( 'frm_field_container_extra_attributes', 'FrmProConditionalLogicController::add_logic_field_data_attributes', 10, 2 );
 		add_action( 'frm_default_value_setting', 'FrmProFieldsController::more_default_values' );
 		add_filter( 'frm_default_value_types', 'FrmProFieldsController::default_value_types', 10, 2 );
 		add_filter( 'frm_build_field_class', 'FrmProFieldsController::build_field_class', 10, 2 );
@@ -418,6 +473,9 @@ class FrmProHooksController {
 		add_action( 'frm_before_create_field', 'FrmProFieldsController::before_create_field', 1 );
 		add_filter( 'frm_should_sanitize_field_opt_string', 'FrmProFieldsController::should_sanitize_field_opt_string', 10, 2 );
 		add_filter( 'frm_conf_input_backend', 'FrmProFieldsController::add_show_password_html_to_backend_conf_input', 10, 2 );
+		add_filter( 'frm_builder_preview_field_classes', 'FrmProBuilderPreviewHelper::field_classes' );
+		add_filter( 'frm_builder_preview_in_browser', 'FrmProBuilderPreviewHelper::supports', 10, 2 );
+		add_filter( 'frm_builder_preview_data', 'FrmProBuilderPreviewHelper::preview_data', 10, 3 );
 		add_action( 'frm_builder_preview_after_field', 'FrmProFieldsController::add_confirmation_field_preview' );
 		add_filter( 'frm_radio_align_options', 'FrmProFieldsController::add_additional_pro_align_options' );
 		add_filter( 'frm_checkbox_align_options', 'FrmProFieldsController::add_additional_pro_align_options' );
@@ -436,6 +494,10 @@ class FrmProHooksController {
 		add_filter( 'frm_duplicated_field', 'FrmProField::duplicate', 10, 2 );
 		add_action( 'frm_before_destroy_field', 'FrmProField::delete' );
 		add_filter( 'frm_create_repeat_form', 'FrmProField::create_repeat_form', 10, 2 );
+
+		// Range fields: the end field takes its shared settings from the start field.
+		add_filter( 'frm_before_field_created', 'FrmProRangeFieldsController::copy_synced_settings_to_new_end_field', 20 );
+		add_action( 'frm_update_form', 'FrmProRangeFieldsController::sync_range_end_fields', 20 );
 
 		// Form Actions Controller
 		add_action( 'frm_before_action_settings', 'FrmProFormActionsController::before_form_action_settings', 10, 2 );
@@ -462,6 +524,7 @@ class FrmProHooksController {
 			add_filter( 'frm_update_form_field_options', 'FrmProFormsController::update_form_field_options', 10, 2 );
 			add_action( 'frm_add_form_settings_section', 'FrmProFormsController::form_settings_sections' );
 			add_action( 'frm_add_form_perm_options', 'FrmProFormsController::add_form_page_options', 100 );
+			add_action( 'frm_add_form_gdpr_options', 'FrmProFormsController::add_gdpr_options', 10, 2 );
 			add_action( 'admin_enqueue_scripts', 'FrmProAppController::load_admin_js_assets' );
 		}
 
@@ -506,6 +569,9 @@ class FrmProHooksController {
 		// Settings Controller
 		add_filter( 'frm_add_settings_section', 'FrmProSettingsController::add_settings_section', 1 );
 		add_action( 'frm_update_settings', 'FrmProSettingsController::update' );
+		add_action( 'admin_init', 'FrmProSettingsController::add_missing_action_param' );
+		add_action( 'frm_spam_entries_settings', 'FrmProSpamEntriesController::retention_setting' );
+		add_filter( 'frm_spam_retention_summary', 'FrmProSpamEntriesController::retention_summary' );
 		add_action( 'frm_store_settings', 'FrmProSettingsController::store' );
 		add_filter( 'frm_advanced_helpers', 'FrmProSettingsController::advanced_helpers', 10, 2 );
 		add_filter( 'frm_filter_inbox', 'FrmProSettingsController::filter_inbox' );
@@ -515,6 +581,7 @@ class FrmProHooksController {
 		add_action( 'wp_ajax_pro_fields_css', 'FrmProStylesController::include_pro_fields_ajax_css' );
 		add_action( 'frm_output_single_style', 'FrmProStylesController::output_single_style' );
 		add_filter( 'frm_style_boxes', 'FrmProStylesController::add_style_boxes' );
+		add_filter( 'frm_style_live_preview_settings', 'FrmProStylesController::live_preview_settings' );
 
 		// Style Page
 		add_action( 'frm_before_render_style_page', 'FrmProStylesController::before_render_style_page' );
@@ -531,6 +598,8 @@ class FrmProHooksController {
 		add_filter( 'frm_export_formats', 'FrmProXMLController::export_formats' );
 		add_action( 'frm_before_import_csv', 'FrmProXMLController::map_csv_fields' );
 		add_filter( 'frm_export_csv_headings', 'FrmProXMLController::export_csv_headings' );
+		// Run again after add-ons, like payments, append their columns.
+		add_filter( 'frm_csv_columns', 'FrmProXMLController::export_csv_headings', 999 );
 		add_filter( 'frm_fields_for_csv_export', 'FrmProXMLController::fields_for_csv_export' );
 
 		// XML Helper
@@ -555,6 +624,7 @@ class FrmProHooksController {
 
 		// Time Controller
 		add_action( 'wp_ajax_frm_fields_ajax_time_options', 'FrmProTimeFieldsController::ajax_time_options' );
+		add_action( 'wp_ajax_frm_preview_time_field', 'FrmProTimeFieldsController::preview_time_field' );
 		add_action( 'wp_ajax_nopriv_frm_fields_ajax_time_options', 'FrmProTimeFieldsController::ajax_time_options' );
 
 		// Summary field
@@ -611,23 +681,33 @@ class FrmProHooksController {
 
 		// Stripe Lite.
 		if ( class_exists( 'FrmStrpLiteHooksController', false ) && ! class_exists( 'FrmStrpHooksController', false ) ) {
-			add_action( 'frm_stripe_lite_customer_info_after_email', 'FrmProStrpLiteController::customer_info_after_email' );
 			add_action( 'plugins_loaded', 'FrmProStrpLiteController::add_registration_hooks' );
-			add_filter( 'frm_pay_action_defaults', 'FrmProStrpLiteController::add_payment_action_defaults' );
-			add_filter( 'frm_trans_settings_for_js', 'FrmProStrpLiteController::add_settings_for_js', 10, 2 );
-		}
 
-		if ( class_exists( 'FrmStrpLiteHooksController', false ) || class_exists( 'FrmStrpHooksController', false ) ) {
+			// Address settings for older Lite versions. Lite renders these itself when it is up to date.
+			if ( ! FrmProTransLiteController::lite_handles_address_settings() ) {
+				add_action( 'frm_stripe_lite_customer_info_after_email', 'FrmProStrpLiteController::customer_info_after_email' );
+				add_action( 'frm_payment_settings_after_customer_info', 'FrmProStrpLiteController::render_paypal_shipping_billing' );
+				add_filter( 'frm_pay_action_defaults', 'FrmProStrpLiteController::add_payment_action_defaults' );
+				add_filter( 'frm_trans_settings_for_js', 'FrmProStrpLiteController::add_settings_for_js', 10, 2 );
+			}
+		} elseif ( class_exists( 'FrmStrpHooksController', false ) ) {
+			// The Stripe add-on renders its own payment settings view, which does not include Lite's PayPal Shipping Information section.
 			add_action( 'frm_payment_settings_after_customer_info', 'FrmProStrpLiteController::render_paypal_shipping_billing' );
 			add_filter( 'frm_pay_action_defaults', 'FrmProStrpLiteController::add_payment_action_defaults' );
 		}
 
-		// Lite allows a single Square action per form. Pro adds conditional
+		// Lite allows a single Stripe, Square or PayPal action per form. Pro adds conditional
 		// logic to form actions, so the one per form cap is lifted while Pro is active.
-		add_filter( 'frm_square_action_options', 'FrmProTransLiteController::allow_multiple_gateway_actions' );
+		add_filter( 'frm_payment_action_options', 'FrmProTransLiteController::allow_multiple_gateway_actions', 20 );
+		add_filter( 'frm_stripe_action_options', 'FrmProTransLiteController::allow_multiple_gateway_actions', 20 );
+		add_filter( 'frm_square_action_options', 'FrmProTransLiteController::allow_multiple_gateway_actions', 20 );
+		add_filter( 'frm_paypal_action_options', 'FrmProTransLiteController::allow_multiple_gateway_actions', 20 );
 
 		add_action( 'admin_enqueue_scripts', 'FrmProFieldRte::enqueue_missing_media_gallery_scripts' );
 		add_filter( 'frm_trans_action_get_field_options_form_id', 'FrmProTransLiteController::trans_action_get_field_options_form_id' );
+		add_action( 'frm_payment_settings_after_customer_info', 'FrmProTransLiteController::render_after_payment_settings', 20 );
+		add_action( 'frm_after_field_options', 'FrmProTransLiteController::render_virtual_field_payment_settings', 20 );
+		add_action( 'frm_update_form', 'FrmProTransLiteController::sync_virtual_field_payment_settings' );
 		add_filter( 'frm_display_field_options', 'FrmProTransLiteController::display_field_options' );
 
 		add_action( 'frm_before_update_form_settings', 'FrmProFormsController::before_update_form_settings' );
@@ -635,9 +715,13 @@ class FrmProHooksController {
 		add_action( 'frm_enqueue_floating_links', 'FrmProAppController::load_floating_links_js' );
 		add_filter( 'frm_inbox_slidein_js_vars', 'FrmProAppController::inbox_slidein_js_vars' );
 
+		add_filter( 'frm_single_label_positions', 'FrmProFieldsController::update_label_positions', 10, 2 );
+
 		add_action( 'frm_settings_after_form_description', 'FrmProApplicationTaxonomyController::after_form_description' );
 
 		add_filter( 'frm_message_list', 'FrmProFormsController::maybe_show_captcha_message' );
+		add_filter( 'frm_message_list', 'FrmProFieldValueAccessController::add_blocked_lookup_messages' );
+		add_action( 'admin_init', 'FrmProFieldValueAccessController::maybe_dismiss_blocked_lookup' );
 
 		add_filter( 'frm_layout_classes', 'FrmProFormsController::add_layout_classes' );
 
@@ -656,8 +740,12 @@ class FrmProHooksController {
 
 		add_action( 'frm_email_styles_extra_settings', 'FrmProEmailStylesController::show_extra_settings' );
 
-		// Square Lite
-		add_action( 'frm_action_settings_before_action_name', 'FrmProSquareLiteController::maybe_show_address_type_warning' );
+		// Square Lite address warning for older Lite versions. Lite renders it itself when it is up to date.
+		if ( ! FrmProTransLiteController::lite_handles_address_settings() ) {
+			add_action( 'frm_action_settings_before_action_name', 'FrmProSquareLiteController::maybe_show_address_type_warning' );
+		}
+
+		add_action( 'admin_footer', 'FrmProAppController::admin_footer' );
 
 		FrmProVirtualFieldController::load_admin_hooks();
 		FrmProPluginFeedbackController::load_admin_hooks();
@@ -704,6 +792,8 @@ class FrmProHooksController {
 		add_action( 'wp_ajax_frm_update_field_after_move', 'FrmProFieldsController::update_field_after_move' );
 		add_action( 'wp_ajax_nopriv_frm_submit_dropzone', 'FrmProFieldsController::ajax_upload' );
 		add_action( 'wp_ajax_frm_submit_dropzone', 'FrmProFieldsController::ajax_upload' );
+		add_action( 'wp_ajax_nopriv_frm_refresh_upload_session', 'FrmProUploadSession::ajax_refresh' );
+		add_action( 'wp_ajax_frm_refresh_upload_session', 'FrmProUploadSession::ajax_refresh' );
 		add_action( 'wp_ajax_frm_add_field_option', 'FrmProFieldsController::add_other_option' );
 		add_action( 'wp_ajax_frm_bulk_products', 'FrmProFieldsController::bulk_edit_products' );
 		add_action( 'wp_ajax_frm_user_search', 'FrmProFieldsController::user_search' );
@@ -730,6 +820,10 @@ class FrmProHooksController {
 		add_action( 'wp_ajax_frm_add_form_row', 'FrmProNestedFormsController::ajax_add_repeat_row' );
 		add_action( 'wp_ajax_nopriv_frm_add_form_row', 'FrmProNestedFormsController::ajax_add_repeat_row' );
 
+		// CSV export column preferences.
+		add_action( 'wp_ajax_frm_csv_export_options', 'FrmProCSVExportController::options' );
+		add_action( 'wp_ajax_frm_csv_export_preferences', 'FrmProCSVExportController::save_preferences' );
+
 		// XML Controller
 		add_action( 'wp_ajax_frm_import_csv', 'FrmProXMLController::import_csv_entries' );
 
@@ -742,6 +836,8 @@ class FrmProHooksController {
 		add_action( 'wp_ajax_frm_delete_style', 'FrmProStylesController::destroy' );
 		add_action( 'wp_ajax_frm_preview_style_template', 'FrmProStylesController::preview_style_template' );
 		add_action( 'wp_ajax_frm_update_stylesheet', 'FrmProStylesController::update_stylesheet' );
+
+		add_action( 'wp_ajax_frm_add_form_to_applications', 'FrmProApplicationsController::add_form_to_applications' );
 
 		// Plugin Feedback.
 		add_action( 'wp_ajax_frm_submit_plugin_feedback', 'FrmProPluginFeedbackController::ajax_submit_plugin_feedback' );
@@ -783,6 +879,7 @@ class FrmProHooksController {
 		add_filter( 'frm_submit_button', 'FrmProFormsController::submit_button_label', 5, 2 );
 		add_filter( 'frm_form_replace_shortcodes', 'FrmProFormsController::replace_shortcodes', 10, 3 );
 		add_filter( 'frm_add_form_style_class', 'FrmProFormsController::add_form_style_class', 10, 3 );
+		add_filter( 'frm_form_attributes', 'FrmProPageField::add_pagination_data_attributes', 10, 2 );
 	}
 
 	public static function load_view_hooks() {

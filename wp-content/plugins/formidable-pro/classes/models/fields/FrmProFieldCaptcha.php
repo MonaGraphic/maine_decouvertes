@@ -94,6 +94,11 @@ class FrmProFieldCaptcha extends FrmFieldCaptcha {
 			return array();
 		}
 
+		if ( is_callable( array( $this, 'report_missing_token' ) ) ) {
+			// Added in Lite 7.0. Reported here because this method replaces the one in Lite.
+			$this->report_missing_token();
+		}
+
 		$error = $this->maybe_change_error_message( __( 'The captcha is missing from this form', 'formidable' ) );
 
 		return array( 'field' . $args['id'] => $error );

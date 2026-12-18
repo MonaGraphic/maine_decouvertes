@@ -68,7 +68,7 @@ class FrmProGraphsController {
 			$params['style'] = $style;
 		}
 
-		$title = '<div ' . FrmAppHelper::array_to_html_params( $params ) . '>' . $atts['title'] . '<div>';
+		$title = '<div ' . FrmAppHelper::array_to_html_params( $params ) . '>' . wp_kses_post( $atts['title'] ) . '<div>';
 
 		return $title . $html;
 	}
@@ -562,13 +562,39 @@ class FrmProGraphsController {
 	 */
 	private static function get_graph_html( $graph_data, $atts ) {
 		if ( empty( $graph_data['data'] ) ) {
-			$html = apply_filters( 'frm_no_data_graph', '<div class="frm_no_data_graph">' . $atts['no_data'] . '</div>' );
+			$html = apply_filters( 'frm_no_data_graph', '<div class="frm_no_data_graph">' . wp_kses_post( $atts['no_data'] ) . '</div>' );
 		} else {
-			$html  = '<div id="chart_' . $graph_data['graph_id'] . '" style="height:' . $atts['height'] . ';';
-			$html .= 'width:' . $atts['width'] . '"></div>';
+			$html  = '<div id="chart_' . esc_attr( $graph_data['graph_id'] ) . '" style="height:' . esc_attr( self::get_css_size( $atts, 'height' ) ) . ';';
+			$html .= 'width:' . esc_attr( self::get_css_size( $atts, 'width' ) ) . '"></div>';
 		}
 
 		return $html;
+	}
+
+	/**
+	 * Get a height or width value that is safe to use in the graph container's style attribute and the chart options.
+	 * Only a number with an optional CSS unit, or "auto", is accepted. Anything else falls back to the default size.
+	 * A valid number keeps its type, so the chart options still receive an integer default.
+	 *
+	 * @since 7.2
+	 *
+	 * @param array  $atts The graph shortcode attributes.
+	 * @param string $key  Either "height" or "width".
+	 *
+	 * @return int|string
+	 */
+	private static function get_css_size( $atts, $key ) {
+		$size = trim( (string) $atts[ $key ] );
+
+		if ( 'auto' === $size || preg_match( '/^\d+(\.\d+)?(px|%|em|rem|vh|vw)?$/i', $size ) ) {
+			return is_int( $atts[ $key ] ) ? $atts[ $key ] : $size;
+		}
+
+		if ( 'height' === $key && 'table' === $atts['type'] ) {
+			return 'auto';
+		}
+
+		return self::get_graph_defaults()[ $key ];
 	}
 
 	/**
@@ -985,8 +1011,8 @@ class FrmProGraphsController {
 	 * @param array $options
 	 */
 	private static function add_size_options( $atts, &$options ) {
-		$options['width']  = $atts['width'];
-		$options['height'] = $atts['height'];
+		$options['width']  = self::get_css_size( $atts, 'width' );
+		$options['height'] = self::get_css_size( $atts, 'height' );
 
 		if ( ! isset( $atts['chart_area'] ) ) {
 			return;
@@ -1424,8 +1450,14 @@ class FrmProGraphsController {
 			'post_id >' => 1,
 		);
 
-		if ( isset( $args['is_draft'] ) && $args['is_draft'] !== 'both' ) {
-			$where_post['is_draft'] = $args['is_draft'];
+		if ( isset( $args['is_draft'] ) ) {
+			if ( 'both' === $args['is_draft'] ) {
+				$where_post['is_draft'] = array( '0', '1' );
+			} elseif ( 'all' !== $args['is_draft'] ) {
+				$where_post['is_draft'] = $args['is_draft'];
+			}
+		} else {
+			$where_post = FrmProEntry::exclude_spam( $where_post, '' );
 		}
 
 		if ( isset( $args['user_id'] ) ) {
@@ -1566,10 +1598,10 @@ class FrmProGraphsController {
 			switch ( $atts['data_type'] ) {
 				case 'total':
 					// Get total.
-					$y_value = array_sum( $meta_values );
+					$y_value = array_sum( array_filter( $meta_values, 'is_numeric' ) );
 					break;
 				case 'average':
-					$y_value = $meta_values ? array_sum( $meta_values ) / count( $meta_values ) : 0;
+					$y_value = $meta_values ? array_sum( array_filter( $meta_values, 'is_numeric' ) ) / count( $meta_values ) : 0;
 					break;
 				case 'maximum':
 					$y_value = max( $meta_values );
@@ -2341,9 +2373,52 @@ class FrmProGraphsController {
 		} else {
 			$query_args  = self::package_filtering_arguments_for_query( $atts );
 			$x_axis_data = FrmProEntryMeta::get_associative_array_values_for_field( $x_axis_field, $query_args );
+
+			if ( FrmField::is_field_with_multiple_values( $x_axis_field ) ) {
+				$x_axis_data = self::split_multi_value_x_axis_data( $x_axis_field, $x_axis_data );
+			}
 		}
 
 		return $x_axis_data;
+	}
+
+	/**
+	 * A checkbox/multi-select x-axis value is stored as a serialized array of
+	 * selected options. Split each row into one row per selected option so
+	 * every option gets its own bar and count, instead of unserializing it
+	 * later as a single (and unreadable) raw string. Reuses the same
+	 * flattening FrmProStatisticsController already applies when this field
+	 * is used in the graph's `fields` param, so an "Other" selection resolves
+	 * to the field's Other option label here too, instead of showing the
+	 * raw typed text as its own bar.
+	 *
+	 * @since 6.36
+	 *
+	 * @param object $field
+	 * @param array  $x_axis_data
+	 *
+	 * @return array
+	 */
+	private static function split_multi_value_x_axis_data( $field, $x_axis_data ) {
+		$split_data = array();
+
+		foreach ( $x_axis_data as $x_data ) {
+			if ( ! is_object( $x_data ) ) {
+				continue;
+			}
+
+			$values = array( $x_data->meta_value );
+			FrmProStatisticsController::flatten_multi_dimensional_arrays_for_stats( $field, true, $values );
+			$values = wp_unslash( $values );
+
+			foreach ( $values as $single_value ) {
+				$row             = clone $x_data;
+				$row->meta_value = $single_value;
+				$split_data[]    = $row;
+			}
+		}
+
+		return $split_data;
 	}
 
 	/**

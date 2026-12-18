@@ -7,6 +7,44 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FrmProStylesController extends FrmStylesController {
 
 	/**
+	 * Print a style item heading for a slider value input.
+	 *
+	 * @since 7.0
+	 *
+	 * @param string $value    The saved slider value including its unit.
+	 * @param string $input_id The component ID, before the visible value input suffix.
+	 * @param string $label    The translated heading text.
+	 *
+	 * @return void
+	 */
+	public static function style_item_heading( $value, $input_id, $label ) {
+		echo '<label class="frm-style-item-heading"';
+		self::echo_slider_label_attributes( $value, $input_id );
+		echo '>' . esc_html( $label ) . '</label>';
+	}
+
+	/**
+	 * Print a slider heading's association, keeping compatibility with earlier Lite versions.
+	 *
+	 * @since 7.0
+	 *
+	 * @param string $value    The saved slider value including its unit.
+	 * @param string $input_id The component ID, before the visible value input suffix.
+	 *
+	 * @return void
+	 */
+	public static function echo_slider_label_attributes( $value, $input_id ) {
+		if ( is_callable( 'FrmSliderStyleComponent::echo_label_attributes' ) ) {
+			$style               = new stdClass();
+			$style->post_content = array( 'value' => $value );
+			FrmSliderStyleComponent::echo_label_attributes( $style, 'value', $input_id . '-value' );
+			return;
+		}
+
+		FrmAppHelper::array_to_html_params( array( 'for' => $input_id ), true );
+	}
+
+	/**
 	 * @return void
 	 */
 	public static function load_pro_hooks() {
@@ -412,6 +450,7 @@ class FrmProStylesController extends FrmStylesController {
 		readfile( FrmProAppHelper::plugin_path() . '/css/dropzone.css' );
 
 		include FrmProAppHelper::plugin_path() . '/css/progress.css.php';
+		FrmProChoiceButtonsController::include_css();
 	}
 
 	/**
@@ -476,6 +515,78 @@ class FrmProStylesController extends FrmStylesController {
 	}
 
 	/**
+	 * Update the style settings that the styler preview can update with JavaScript.
+	 * Settings used directly in css/single-style.css.php or self::output_single_style need new CSS from the server.
+	 *
+	 * @since 7.0.1
+	 * @since 7.2 Settings that css/single-style.css.php now outputs as CSS variables are added instead of removed.
+	 *
+	 * @param array<string> $settings Style setting keys.
+	 *
+	 * @return array<string>
+	 */
+	public static function live_preview_settings( $settings ) {
+		// font_size and text_color also set toggle_font_size and date_head_color in PHP, so they need new CSS from the server.
+		$used_directly = array(
+			'font_size',
+			'text_color',
+			'field_pad',
+			'field_height',
+			'field_border_width',
+			'section_border_loc',
+			'collapse_pos',
+			'progress_bg_color',
+			'progress_color',
+			'progress_active_bg_color',
+			'progress_active_color',
+			'progress_border_color',
+			'progress_size',
+		);
+
+		// Lite adds border_color_active when its own templates output it only as a CSS variable.
+		$css_var_only = array(
+			'label_color',
+			'section_mar_top',
+			'section_mar_bottom',
+			'section_border_color',
+			'section_border_width',
+			'section_border_style',
+			'error_text',
+			'success_text_color',
+			'toggle_font_size',
+			'toggle_on_color',
+			'toggle_off_color',
+			'slider_font_size',
+			'slider_track_size',
+			'slider_circle_size',
+			'slider_bar_color',
+			'date_head_bg_color',
+			'date_head_color',
+		);
+
+		return array_merge( array_diff( $settings, $used_directly ), $css_var_only );
+	}
+
+	/**
+	 * Get the CSS variable for a style setting, so the styler preview can update the setting with JavaScript.
+	 * An empty setting has no CSS variable for the style, so it stays empty.
+	 *
+	 * @since 7.2
+	 *
+	 * @param array  $settings Style settings.
+	 * @param string $key      The setting key.
+	 *
+	 * @return string
+	 */
+	public static function get_setting_css_var( $settings, $key ) {
+		if ( ! isset( $settings[ $key ] ) || '' === trim( (string) $settings[ $key ] ) ) {
+			return '';
+		}
+
+		return 'var(--' . str_replace( '_', '-', $key ) . ')';
+	}
+
+	/**
 	 * @since 3.01.01
 	 *
 	 * @param array $settings
@@ -536,6 +647,10 @@ class FrmProStylesController extends FrmStylesController {
 	 * @return void
 	 */
 	public static function output_single_style( $settings ) {
+		$defaults = self::get_default_style();
+
+		// A saved style may be missing settings added in later versions.
+		$settings  = wp_parse_args( (array) $settings, $defaults );
 		$important = self::is_important( $settings );
 
 		// Calculate the top position based on field padding
@@ -543,7 +658,6 @@ class FrmProStylesController extends FrmStylesController {
 		$top_pad    = reset( $top_pad ); // The top padding is listed first
 		$pad_unit   = preg_replace( '/[0-9]+/', '', $top_pad ); // Px, em, rem...
 		$top_margin = (int) str_replace( $pad_unit, '', $top_pad ) / 2;
-		$defaults   = self::get_default_style();
 		$vars       = array();
 
 		list( $bg_image_url, $bg_image_opacity ) = self::get_bg_image_vars( $settings );
@@ -614,14 +728,22 @@ class FrmProStylesController extends FrmStylesController {
 	 * @return array
 	 */
 	private static function get_default_style() {
-		$frm_style = new FrmStyle();
+		$frm_style  = new FrmStyle();
+		$action     = FrmAppHelper::get_post_param( 'action', '', 'sanitize_text_field' );
+		$previewing = is_admin() && 'frm_change_styling' === $action;
 
-		if ( is_admin() && ! empty( $_POST ) && isset( $_POST['action'] ) && $_POST['action'] === 'frm_change_styling' ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			// Reset to prevent posted values from being used on styler page.
+		// Read the default without preview overrides, then restore the request for later callbacks.
+		if ( $previewing ) {
 			$_POST['action'] = '';
 		}
 
-		return FrmStylesHelper::get_settings_for_output( $frm_style->get_default_style() );
+		try {
+			return FrmStylesHelper::get_settings_for_output( $frm_style->get_default_style() );
+		} finally {
+			if ( $previewing ) {
+				$_POST['action'] = $action;
+			}
+		}
 	}
 
 	/**

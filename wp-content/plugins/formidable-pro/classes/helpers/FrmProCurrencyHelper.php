@@ -260,7 +260,9 @@ class FrmProCurrencyHelper {
 				$amount = floatval( self::prepare_price( $amount, $currency ) );
 			}
 
-			$amount = number_format( $amount, $currency['decimals'], $currency['decimal_separator'], $currency['thousand_separator'] );
+			$rounded_amount = round( $amount, $currency['decimals'] );
+			$is_negative    = $rounded_amount < 0;
+			$amount         = number_format( abs( $rounded_amount ), $currency['decimals'], $currency['decimal_separator'], $currency['thousand_separator'] );
 
 			if ( '' !== $currency['symbol_left'] ) {
 				$amount = $currency['symbol_left'] . $currency['symbol_padding'] . $amount;
@@ -268,6 +270,10 @@ class FrmProCurrencyHelper {
 
 			if ( '' !== $currency['symbol_right'] ) {
 				$amount .= $currency['symbol_padding'] . $currency['symbol_right'];
+			}
+
+			if ( $is_negative ) {
+				$amount = '-' . $amount;
 			}
 
 			return $amount;
@@ -288,22 +294,52 @@ class FrmProCurrencyHelper {
 	/**
 	 * @since 4.04
 	 *
-	 * @param string $price
-	 * @param array  $currency
+	 * @param array|string $price
+	 * @param array        $currency
 	 */
 	public static function prepare_price( $price, $currency ) {
+		if ( is_array( $price ) ) {
+			return 0;
+		}
+
 		$price = trim( $price );
 
 		if ( ! $price ) {
 			return 0;
 		}
 
+		// Isolate the sign from the original input before the regex extraction below, which
+		// can otherwise treat a custom "-" thousand separator as part of the extracted token.
+		// Strip the currency symbol first, since the sign may appear on either side of it
+		// (e.g. "$-600.00" or "-$600.00"), and checking the raw input alone would miss a sign
+		// hidden behind a symbol.
+		$sign_source = $price;
+
+		if ( '' !== $currency['symbol_left'] ) {
+			$sign_source = str_replace( $currency['symbol_left'], '', $sign_source );
+		}
+
+		if ( '' !== $currency['symbol_right'] ) {
+			$sign_source = str_replace( $currency['symbol_right'], '', $sign_source );
+		}
+
+		$is_negative = str_starts_with( trim( $sign_source ), '-' );
+
 		preg_match_all( '/[\-]*[0-9,.]*\.?\,?[0-9]+/', $price, $matches );
 		$price = $matches ? end( $matches[0] ) : 0;
 
-		if ( $price ) {
-			$price = self::maybe_use_decimal( $price, $currency );
-			$price = str_replace( $currency['decimal_separator'], '.', str_replace( $currency['thousand_separator'], '', $price ) );
+		if ( ! $price ) {
+			return $price;
+		}
+
+		// The extracted token may still carry a leading "-" of its own (e.g. picked up from a
+		// "-" thousand separator) regardless of the real sign isolated above, so always strip it.
+		$price = ltrim( (string) $price, '-' );
+		$price = self::maybe_use_decimal( $price, $currency );
+		$price = str_replace( $currency['decimal_separator'], '.', str_replace( $currency['thousand_separator'], '', $price ) );
+
+		if ( $is_negative ) {
+			$price = '-' . $price;
 		}
 
 		return $price;
@@ -340,7 +376,7 @@ class FrmProCurrencyHelper {
 	 * @return bool
 	 */
 	public static function is_currency_format( $format_value ) {
-		return is_callable( 'FrmCurrencyHelper::is_currency_format' ) ? FrmCurrencyHelper::is_currency_format( $format_value ) : false;
+		return is_callable( 'FrmCurrencyHelper::is_currency_format' ) && FrmCurrencyHelper::is_currency_format( $format_value );
 	}
 
 	/**
@@ -368,13 +404,13 @@ class FrmProCurrencyHelper {
 	 * @since 6.18
 	 *
 	 * @param array|object $field           The field settings containing custom formatting options.
-	 * @param string       $formatted_value The input string containing numbers and text.
+	 * @param array|string $formatted_value The input string containing numbers and text.
 	 * @param array|null   $config          Configuration settings for number formatting.
 	 *
 	 * @return string The processed string with normalized numbers.
 	 */
 	public static function normalize_formatted_numbers( $field, $formatted_value, $config = null ) {
-		if ( ! $field || ! $formatted_value ) {
+		if ( ! $field || ! $formatted_value || is_array( $formatted_value ) ) {
 			return $formatted_value;
 		}
 
@@ -454,7 +490,7 @@ class FrmProCurrencyHelper {
 	 * @return string The regex pattern for matching numbers.
 	 */
 	private static function build_number_pattern( $config ) {
-		$pattern = '/^';
+		$pattern = '/^-?\s*';
 
 		// Add left symbol, if provided.
 		if ( $config['quoted_symbol_left'] ) {
@@ -629,6 +665,14 @@ class FrmProCurrencyHelper {
 
 		$unformatted = $word;
 
+		// Isolate the sign before any of the symbol/separator stripping below, since a custom
+		// thousand_separator of "-" would otherwise strip the sign right along with it.
+		$is_negative = str_starts_with( $unformatted, '-' );
+
+		if ( $is_negative ) {
+			$unformatted = preg_replace( '/^-\s*/', '', $unformatted );
+		}
+
 		// Remove currency symbols.
 		if ( $config['symbol_left'] ) {
 			$unformatted = preg_replace( '/^' . $config['quoted_symbol_left'] . '/', '', $unformatted );
@@ -663,7 +707,7 @@ class FrmProCurrencyHelper {
 			}
 		}
 
-		return (string) $unformatted;
+		return ( $is_negative ? '-' : '' ) . $unformatted;
 	}
 
 	/**
@@ -744,22 +788,23 @@ class FrmProCurrencyHelper {
 	 * @return int
 	 */
 	private static function get_decimal_setting( $field ) {
+		$currency = self::get_global_currency(
+			array(
+				'form_id' => is_object( $field ) ? $field->form_id : $field['form_id'],
+			)
+		);
+
 		if (
 			'currency' === FrmField::get_option( $field, 'format' ) &&
 			FrmField::get_option( $field, 'use_global_currency' ) &&
 			! FrmField::get_option( $field, 'custom_currency' )
 		) {
-			$currency = self::get_global_currency(
-				array(
-					'form_id' => is_object( $field ) ? $field->form_id : $field['form_id'],
-				)
-			);
-
-			// Return the decimals from the global currency.
 			return (int) $currency['decimals'];
 		}
 
-		$key = self::get_decimal_setting_key( $field );
-		return (int) FrmField::get_option( $field, $key );
+		$key   = self::get_decimal_setting_key( $field );
+		$value = FrmField::get_option( $field, $key );
+
+		return '' === $value ? (int) $currency['decimals'] : (int) $value;
 	}
 }

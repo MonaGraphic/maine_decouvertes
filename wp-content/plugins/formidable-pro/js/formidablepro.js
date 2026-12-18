@@ -7,6 +7,7 @@ function frmProFormJS() {
 	/* globals frmCheckboxI18n */
 
 	'use strict';
+	let datepickerLibrary = window.frmProFlatpickr || window.flatpickr;
 	let currentlyAddingRow = false;
 	let action = '';
 	let processesRunning = 0;
@@ -14,6 +15,17 @@ function frmProFormJS() {
 	let hiddenSubmitButtons = [];
 	let pendingDynamicFieldAjax = [];
 	const frmMaskInstances = new Map();
+
+	/** Calculation lookup indexes, owned by their document, form, or repeater row. */
+	const calculationFieldIndexes = new WeakMap();
+
+	/**
+	 * Calculation field keys whose change event is currently propagating after an
+	 * unchanged total. An unchanged total no longer stops the chain, so two fields
+	 * that reference each other would otherwise trigger each other forever.
+	 */
+	const unchangedTotalPropagating = new Set();
+
 	const pendingLookupFieldAjax = [];
 	let listWrappersOriginal = {};
 	const intlPhoneInputs = {};
@@ -204,8 +216,82 @@ function frmProFormJS() {
 			}
 			return { ..._this.getDefaultConfigs( settings, input ), ..._this.parseFunctionConfig( settings.datepickerJsOptions ) };
 		};
-		return flatpickr( input, this.getConfigs() );
+		const library = frmDatepickerPro.getLibrary();
+		return library( input, this.getConfigs() );
 	}
+
+	/**
+	 * Retains the library and its translations when another plugin replaces the global.
+	 *
+	 * @since 7.1
+	 * @returns {Function} The Flatpickr library used by Formidable.
+	 */
+	frmDatepickerPro.getLibrary = function() {
+		if ( window.frmProFlatpickr ) {
+			datepickerLibrary = window.frmProFlatpickr;
+		} else if ( ! datepickerLibrary ) {
+			datepickerLibrary = window.flatpickr;
+		}
+		return datepickerLibrary;
+	};
+
+	/**
+	 * Fits inline ranges to the field container, including narrow desktop columns.
+	 *
+	 * @since 7.1
+	 * @param {HTMLElement} input The element the calendar belongs to.
+	 * @returns {number} The number of months that fit without compressing day targets.
+	 */
+	frmDatepickerPro.getInlineRangeMonthCount = function( input ) {
+		const minimumRangeWidth = 560;
+		return input.parentElement.clientWidth >= minimumRangeWidth ? 2 : 1;
+	};
+
+	/**
+	 * Updates an inline range when its container is resized or revealed.
+	 *
+	 * @since 7.1
+	 * @param {object} instance The inline Flatpickr range instance.
+	 * @returns {void}
+	 */
+	frmDatepickerPro.initResponsiveRange = function( instance ) {
+		if ( ! instance.config.inline || 'range' !== instance.config.mode ) {
+			return;
+		}
+
+		const resize = () => {
+			const months = frmDatepickerPro.getInlineRangeMonthCount( instance.element );
+			if ( months === instance.config.showMonths ) {
+				return;
+			}
+
+			const currentMonth = instance.currentMonth;
+			const currentYear = instance.currentYear;
+			// Measure from the container, not a width left by the previous month count.
+			instance.calendarContainer.style.removeProperty( 'width' );
+			instance.daysContainer.style.removeProperty( 'width' );
+			instance.set( 'showMonths', months );
+			instance.jumpToDate( new Date( currentYear, currentMonth, 1 ) );
+			frmDatepickerPro.initYearSelector( instance );
+		};
+
+		let resizeFrame = 0;
+		const queueResize = () => {
+			window.cancelAnimationFrame( resizeFrame );
+			// Rebuilding changes the container height, so defer it beyond observer delivery.
+			resizeFrame = window.requestAnimationFrame( resize );
+		};
+		instance.config.onDestroy.push( () => window.cancelAnimationFrame( resizeFrame ) );
+
+		if ( 'function' === typeof window.ResizeObserver ) {
+			const observer = new window.ResizeObserver( queueResize );
+			observer.observe( instance.element.parentElement );
+			instance.config.onDestroy.push( () => observer.disconnect() );
+		} else {
+			window.addEventListener( 'resize', queueResize );
+			instance.config.onDestroy.push( () => window.removeEventListener( 'resize', queueResize ) );
+		}
+	};
 
 	frmDatepickerPro.getThemeType = function() {
 		const themeFile      = document.querySelector( 'link[href*="flatpickr/dist/themes/"]' );
@@ -434,7 +520,7 @@ function frmProFormJS() {
 			// this field's own value anyway, so a visible input never keeps the joined range string.
 			if ( ! startDateField || ! endDateField ) {
 				if ( 'undefined' !== typeof endDate ) {
-					instanceElement.value = flatpickr.formatDate( input.dataset.rangeStartFieldId ? endDate : startDate, settings.options.fpDateFormat );
+					instanceElement.value = frmDatepickerPro.getLibrary().formatDate( input.dataset.rangeStartFieldId ? endDate : startDate, settings.options.fpDateFormat );
 				}
 				return;
 			}
@@ -455,7 +541,7 @@ function frmProFormJS() {
 					field._flatpickr.setDate( dateStr );
 				}
 
-				field.value = flatpickr.formatDate( date, settings.options.fpDateFormat );
+				field.value = frmDatepickerPro.getLibrary().formatDate( date, settings.options.fpDateFormat );
 			};
 
 			instanceElement.dataset.rangeValue = dateStr;
@@ -465,7 +551,7 @@ function frmProFormJS() {
 			// instead would not survive, since the add-on refreshes every picker after this runs and
 			// Flatpickr rewrites each input from its own selected dates.
 			if ( 'undefined' === typeof endDate ) {
-				const partialValue = flatpickr.formatDate( startDate, settings.options.fpDateFormat );
+				const partialValue = frmDatepickerPro.getLibrary().formatDate( startDate, settings.options.fpDateFormat );
 
 				startDateField.dataset.rangeValue = dateStr;
 				endDateField.dataset.rangeValue   = dateStr;
@@ -483,7 +569,7 @@ function frmProFormJS() {
 			}
 
 			if ( instanceElement === startDateField ) {
-				instanceElement.value           = flatpickr.formatDate( startDate, settings.options.fpDateFormat );
+				instanceElement.value           = frmDatepickerPro.getLibrary().formatDate( startDate, settings.options.fpDateFormat );
 				endDateField.dataset.rangeValue = dateStr;
 
 				setHalf( endDateField, endDate );
@@ -493,7 +579,7 @@ function frmProFormJS() {
 			}
 
 			if ( instanceElement === endDateField ) {
-				instanceElement.value             = flatpickr.formatDate( endDate, settings.options.fpDateFormat );
+				instanceElement.value             = frmDatepickerPro.getLibrary().formatDate( endDate, settings.options.fpDateFormat );
 				startDateField.dataset.rangeValue = dateStr;
 
 				setHalf( startDateField, startDate );
@@ -503,23 +589,24 @@ function frmProFormJS() {
 		const settings      = this.getSettings();
 		const mode          = input.classList.contains( 'frm_date_range' ) || ( settings.formidable_dates && settings.formidable_dates.isRangeEnabled ) ? 'range' : 'single';
 		const inline        = settings.formidable_dates && settings.formidable_dates.inline;
-		const showMonths    = inline && 'range' === mode ? 2 : 1;
+		const showMonths    = inline && 'range' === mode ? frmDatepickerPro.getInlineRangeMonthCount( input ) : 1;
 
 		const { min, max }  = frmDatepickerPro.getDateRange( settings );
 		const disabledDates = this.getDatesDisabled( settings );
-		const firstDay      = settings.options.firstDay || 1;
+		const firstDay      = settings.options.firstDay ?? 1;
 
 		const flatpickrOptions = {
 			dateFormat: settings.options.fpDateFormat,
+			allowInput: 'single' === mode && false !== settings.options.allowInput,
 			inline: settings.formidable_dates && settings.formidable_dates.inline,
 			minDate: min,
 			maxDate: max,
-			monthSelectorType: 'true' === settings.options.changeMonth ? 'dropdown' : 'static',
+			monthSelectorType: [ true, 'true' ].includes( settings.options.changeMonth ) ? 'dropdown' : 'static',
 			changeYear: settings.options.changeYear,
 			closeOnSelect: true,
 			showMonths,
 			locale: {
-				...flatpickr.l10ns[ frmDatepickerPro.getFlatpickrLocaleKey( settings.locale || settings.options.locale ) ],
+				...frmDatepickerPro.getLibrary().l10ns[ frmDatepickerPro.getFlatpickrLocaleKey( settings.locale || settings.options.locale ) ],
 				firstDayOfWeek: firstDay,
 			},
 			mode,
@@ -565,9 +652,11 @@ function frmProFormJS() {
 						instance.calendarContainer.classList.add( 'frm-datepicker-custom-theme', frmDatepickerPro.themeType );
 					}
 				}
+				frmDatepickerPro.initResponsiveRange( instance );
 				frmDatepickerPro.initMonthSelector( instance );
 				frmDatepickerPro.initYearSelector( instance );
 				frmDatepickerPro.initAccessiblity( instance );
+				frmDatepickerPro.initTypedIsoDate( instance );
 			},
 			onChange: ( selectedDates, dateStr, instance ) => {
 				if ( instance.config.inline ) {
@@ -818,10 +907,101 @@ function frmProFormJS() {
 	 * @returns {void}
 	 */
 	frmDatepickerPro.initYearSelector = function( instance ) {
-		if ( 'false' !== instance.config.changeYear ) {
+		if ( false !== instance.config.changeYear && 'false' !== instance.config.changeYear ) {
 			return;
 		}
 		instance.calendarContainer.classList.add( 'frm-date-no-year-select' );
+	};
+
+	/**
+	 * Accepts a typed or pasted year-first date in a field that displays another format.
+	 *
+	 * Flatpickr reads typed text with the display format only, and it rolls anything that does not
+	 * fit into some other date without an error. With m/d/Y, typing 2026-11-05 takes 2026 as the
+	 * month and lands in 2027. Flatpickr reads the typed text with setDate() on Enter, on blur and
+	 * when a click outside closes the picker, so read unambiguous year-first dates there instead.
+	 *
+	 * @since 7.2
+	 *
+	 * @param {Object} instance Flatpickr instance.
+	 * @return {void}
+	 */
+	frmDatepickerPro.initTypedIsoDate = function( instance ) {
+		if ( ! instance.config.allowInput || ! instance._input ) {
+			return;
+		}
+
+		const setDate = instance.setDate;
+
+		instance.setDate = function( date, triggerChange, format ) {
+			const typedDate = 'string' === typeof date && date === instance._input.value ? frmDatepickerPro.readYearFirstDate( date ) : false;
+
+			if ( false === typedDate ) {
+				return setDate( date, triggerChange, format );
+			}
+
+			if ( null === typedDate ) {
+				// Keep an impossible date such as 2026-02-31 as typed, so it is reported as invalid in the
+				// browser and when the entry is saved. Flatpickr would store some unrelated date instead.
+				instance.clear( false, false );
+				instance._input.value = date;
+				instance.input.value  = date;
+				return;
+			}
+
+			// A Date object is read the same way whatever the format.
+			return setDate( typedDate, triggerChange );
+		};
+	};
+
+	/**
+	 * Reads a typed or pasted year-first date, such as 2026-11-05, 2026/11/05 or 2026.11.05.
+	 *
+	 * The time from a pasted ISO or SQL-style datetime is ignored, so the calendar date is kept as written.
+	 *
+	 * @since 7.2
+	 *
+	 * @param {string} value The typed value.
+	 * @return {Date|false|null} The date, false when the value is not a year-first date, or null when that date does not exist.
+	 */
+	frmDatepickerPro.readYearFirstDate = function( value ) {
+		const isoTime = /[T\s](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
+		const match   = String( value ).trim().replace( isoTime, '' ).match( /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/ );
+
+		if ( ! match ) {
+			return false;
+		}
+
+		const year  = Number( match[ 1 ] );
+		const month = Number( match[ 3 ] ) - 1;
+		const day   = Number( match[ 4 ] );
+		const date  = new Date( year, month, day );
+
+		// An impossible date such as 2026-02-31 rolls over into another month.
+		if ( date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day ) {
+			return null;
+		}
+
+		return date;
+	};
+
+	/**
+	 * Adds the field's invalid message when its picker holds an impossible typed year-first date.
+	 *
+	 * @since 7.2
+	 *
+	 * @param {HTMLElement} field  The field input being validated.
+	 * @param {Object}      errors The errors, keyed by field ID.
+	 * @return {void}
+	 */
+	frmDatepickerPro.addTypedDateError = function( field, errors ) {
+		const instance = field._flatpickr;
+
+		if ( ! instance || ! instance.config.allowInput || ! instance._input || null !== frmDatepickerPro.readYearFirstDate( instance._input.value ) ) {
+			return;
+		}
+
+		errors[ frmFrontForm.getFieldId( field ) ] = field.getAttribute( 'data-invmsg' ) || '';
 	};
 
 	/**
@@ -1094,6 +1274,94 @@ function frmProFormJS() {
 		}
 	}
 
+	/**
+	 * Resets the EXIF orientation of an image that Dropzone resized.
+	 *
+	 * Browsers apply the EXIF orientation when drawing an image to a canvas, so the resized
+	 * pixels are already upright. Dropzone then copies the original EXIF data into the resized
+	 * JPEG, orientation included, which rotates the image a second time wherever it is shown.
+	 *
+	 * @since 7.0
+	 *
+	 * @param {Blob}     resized  The resized image, or the original file when it was not resized.
+	 * @param {File}     original The file selected by the user.
+	 * @param {Function} done     Callback invoked with the file or Blob to upload.
+	 * @return {void}
+	 */
+	function resetResizedImageOrientation( resized, original, done ) {
+		if (
+			resized === original ||
+			'function' !== typeof resized.arrayBuffer ||
+			'from-image' !== getComputedStyle( document.body ).imageOrientation
+		) {
+			// Older browsers leave the pixels unrotated, so the copied orientation is still correct.
+			done( resized );
+			return;
+		}
+
+		resized.arrayBuffer()
+			.then( buffer => {
+				setJpegOrientationToDefault( new DataView( buffer ) );
+				done( new Blob( [ buffer ], { type: resized.type } ) );
+			} )
+			// Unreadable blob or malformed EXIF data. Upload the resized image as it is.
+			.catch( () => done( resized ) );
+	}
+
+	/**
+	 * Sets the EXIF orientation tag of a JPEG to the default, unrotated value.
+	 *
+	 * @since 7.0
+	 *
+	 * @param {DataView} view The JPEG bytes. Updated in place.
+	 * @return {void}
+	 */
+	function setJpegOrientationToDefault( view ) {
+		const JPEG_START_MARKER = 0xFFD8;
+		const START_OF_SCAN_MARKER = 0xFFDA;
+		const APP1_MARKER = 0xFFE1;
+		const EXIF_IDENTIFIER = 0x45786966; // "Exif"
+		const LITTLE_ENDIAN_MARK = 0x4949; // "II"
+		const ORIENTATION_TAG = 0x0112;
+		const DEFAULT_ORIENTATION = 1;
+		const IFD_ENTRY_SIZE = 12;
+
+		if ( view.byteLength < 4 || JPEG_START_MARKER !== view.getUint16( 0 ) ) {
+			return;
+		}
+
+		let offset = 2;
+		while ( offset + 4 <= view.byteLength ) {
+			const marker = view.getUint16( offset );
+			if ( START_OF_SCAN_MARKER === marker ) {
+				return;
+			}
+
+			if ( APP1_MARKER === marker && EXIF_IDENTIFIER === view.getUint32( offset + 4 ) ) {
+				const segmentEnd = offset + 2 + view.getUint16( offset + 2 );
+				const tiffStart = offset + 10;
+				const littleEndian = LITTLE_ENDIAN_MARK === view.getUint16( tiffStart );
+				const ifdStart = tiffStart + view.getUint32( tiffStart + 4, littleEndian );
+				const entryCount = view.getUint16( ifdStart, littleEndian );
+
+				for ( let i = 0; i < entryCount; i++ ) {
+					const entryStart = ifdStart + 2 + ( i * IFD_ENTRY_SIZE );
+					if ( entryStart + IFD_ENTRY_SIZE > segmentEnd ) {
+						return;
+					}
+
+					if ( ORIENTATION_TAG === view.getUint16( entryStart, littleEndian ) ) {
+						view.setUint16( entryStart + 8, DEFAULT_ORIENTATION, littleEndian );
+						return;
+					}
+				}
+				return;
+			}
+
+			offset += 2 + view.getUint16( offset + 2 );
+		}
+	}
+
 	function loadDropzones( repeatRow ) {
 		if ( typeof __frmDropzone === 'undefined' ) {
 			return;
@@ -1144,7 +1412,8 @@ function frmProFormJS() {
 			},
 			addRemoveLinks: false,
 			paramName: field.attr( 'id' ).replace( '_dropzone', '' ),
-			maxFilesize: uploadField.maxFilesize,
+			// Dropzone reads maxFilesize as MiB, but the server limit is in decimal MB.
+			maxFilesize: uploadField.maxFilesize * 1000000 / 1048576,
 			minFilesize: uploadField.minFilesize,
 			maxFiles: max,
 			uploadMultiple: uploadField.uploadMultiple,
@@ -1175,6 +1444,11 @@ function frmProFormJS() {
 			init() {
 				var hidden, mockFileIndex, mockFileData, mockFile;
 
+				const resizeImage = this.resizeImage.bind( this );
+				this.resizeImage = ( file, width, height, resizeMethod, callback ) => {
+					resizeImage( file, width, height, resizeMethod, resized => resetResizedImageOrientation( resized, file, callback ) );
+				};
+
 				hidden = field.parent().find( '.dz-hidden-input' );
 
 				if ( hidden.attr( 'id' ) === undefined ) {
@@ -1202,6 +1476,16 @@ function frmProFormJS() {
 					formData.append( 'form_id', uploadFields[ i ].formID );
 					formData.append( 'nonce', frm_js.nonce );
 
+					const session = form.get( 0 ).elements.namedItem( 'frm_upload_session' );
+					if ( session && window.crypto?.getRandomValues ) {
+						if ( ! session.value ) {
+							const bytes = window.crypto.getRandomValues( new Uint8Array( 16 ) );
+							session.value = Array.from( bytes, byte => byte.toString( 16 ).padStart( 2, '0' ) ).join( '' );
+						}
+
+						formData.append( session.name, session.value );
+					}
+
 					if ( form.get( 0 ).hasAttribute( 'data-token' ) ) {
 						formData.append( 'antispam_token', form.get( 0 ).getAttribute( 'data-token' ) );
 					}
@@ -1217,11 +1501,19 @@ function frmProFormJS() {
 					var mediaIDs, m, mediaID;
 
 					mediaIDs = JSON.parse( response );
+					if ( mediaIDs.length ) {
+						recordUploadActivity( form.get( 0 ) );
+					}
+
 					for ( m = 0; m < mediaIDs.length; m++ ) {
 						if ( uploadFields[ i ].uploadMultiple !== true ) {
 							mediaID = mediaIDs[ m ];
 							jQuery( 'input[name="' + fieldName + '"]' ).val( mediaID );
 						}
+					}
+
+					if ( uploadFields[ i ].uploadMultiple !== true ) {
+						triggerFileFieldChange( fieldName );
 					}
 
 					if ( this.options.uploadMultiple === false ) {
@@ -1238,6 +1530,8 @@ function frmProFormJS() {
 					for ( var m = 0; m < files.length; m++ ) {
 						jQuery( files[ m ].previewElement ).append( getHiddenUploadHTML( uploadFields[ i ], mediaIDs[ m ], fieldName ) );
 					}
+
+					triggerFileFieldChange( fieldName );
 				});
 
 				this.on( 'complete', ( file ) => {
@@ -1309,6 +1603,15 @@ function frmProFormJS() {
 				this.on( 'removedfile', function( file ) {
 					var fileCount = this.files.length;
 
+					if ( file.status === 'queued' ) {
+						// A queued file never reaches 'complete', which is where addedfile's count is released.
+						processesRunning--;
+
+						if ( form.length ) {
+							removeSubmitLoading( form.get( 0 ), uploadFields[ i ].formID, processesRunning );
+						}
+					}
+
 					if ( this.options.uploadMultiple === false && fileCount < 1 ) {
 						this.enable();
 					}
@@ -1321,6 +1624,10 @@ function frmProFormJS() {
 						jQuery( file.previewElement ).remove();
 						fileCount = this.files.length;
 						this.options.maxFiles = uploadFields[ i ].maxFiles - fileCount;
+					}
+
+					if ( file.accepted !== false ) {
+						triggerFileFieldChange( fieldName );
 					}
 				});
 
@@ -1397,7 +1704,423 @@ function frmProFormJS() {
 			};
 		}
 
+		if ( uploadField.captcha ) {
+			configureUploadCaptcha( dropzoneConfig, uploadField.captcha, field.get( 0 ) );
+		}
+
 		field.dropzone( dropzoneConfig );
+	}
+
+	/**
+	 * Keep challenge prompts sequential across upload fields.
+	 *
+	 * @since 7.2
+	 * @type {Promise}
+	 */
+	let uploadCaptchaQueue = Promise.resolve();
+
+	/**
+	 * Single-use grants from verified uploads, by the form that holds the upload CAPTCHA setting.
+	 *
+	 * @since 7.2
+	 * @type {Object<string, {token: string, expires: number}>}
+	 */
+	const uploadCaptchaGrants = {};
+
+	/**
+	 * Uploads that may answer with a new grant, by the form that holds the upload CAPTCHA setting.
+	 *
+	 * @since 7.2
+	 * @type {Object<string, Promise>}
+	 */
+	const uploadCaptchaRequests = {};
+
+	/**
+	 * Take the grant that lets a file upload without another CAPTCHA. A grant can only be used once.
+	 *
+	 * @since 7.2
+	 * @param {Object} captcha Provider settings, with the form that holds the setting.
+	 * @return {string} The grant, or an empty string when there is none or it is about to expire.
+	 */
+	function takeUploadCaptchaGrant( captcha ) {
+		const grant = uploadCaptchaGrants[ captcha.form ];
+		delete uploadCaptchaGrants[ captcha.form ];
+		if ( ! grant || grant.expires <= Date.now() ) {
+			return '';
+		}
+		return grant.token;
+	}
+
+	/**
+	 * Remember that a file is being sent, so the next file waits for the grant its response may have.
+	 *
+	 * @since 7.2
+	 * @param {Object} captcha Provider settings, with the form that holds the setting.
+	 * @param {Object} file    The Dropzone file being sent.
+	 * @return {void}
+	 */
+	function startUploadCaptchaRequest( captcha, file ) {
+		const request = new Promise( resolve => {
+			file.frmUploadCaptchaFinished = () => {
+				delete file.frmUploadCaptchaFinished;
+				if ( uploadCaptchaRequests[ captcha.form ] === request ) {
+					delete uploadCaptchaRequests[ captcha.form ];
+				}
+				resolve();
+			};
+		} );
+		uploadCaptchaRequests[ captcha.form ] = request;
+	}
+
+	/**
+	 * Let the next file go on once a file's upload has finished, failed or was cancelled.
+	 *
+	 * @since 7.2
+	 * @param {Object} file The Dropzone file.
+	 * @return {void}
+	 */
+	function finishUploadCaptchaRequest( file ) {
+		if ( file.frmUploadCaptchaFinished ) {
+			file.frmUploadCaptchaFinished();
+		}
+	}
+
+	/**
+	 * Keep the grant the server sent back with a verified upload.
+	 *
+	 * @since 7.2
+	 * @param {Object} captcha Provider settings, with the form that holds the setting.
+	 * @param {Object} file    The Dropzone file that was uploaded.
+	 * @return {boolean} Whether the response had a grant.
+	 */
+	function saveUploadCaptchaGrant( captcha, file ) {
+		const token = file.xhr && typeof file.xhr.getResponseHeader === 'function' ? file.xhr.getResponseHeader( 'X-Frm-Upload-Captcha' ) : null;
+		if ( ! token ) {
+			return false;
+		}
+		const ttl = parseInt( file.xhr.getResponseHeader( 'X-Frm-Upload-Captcha-Ttl' ), 10 ) || 0;
+		// Stop using it a little early, so it does not expire while a file is being sent.
+		uploadCaptchaGrants[ captcha.form ] = { token, expires: Date.now() + ( ttl - 10 ) * 1000 };
+		return true;
+	}
+
+	/**
+	 * Acquire a token after resizing and before an upload request, unless the last upload sent back a grant.
+	 *
+	 * @since 7.2
+	 * @param {Object}      config  Dropzone options.
+	 * @param {Object}      captcha Provider settings and messages.
+	 * @param {HTMLElement} field   The upload element.
+	 * @return {void}
+	 */
+	function configureUploadCaptcha( config, captcha, field ) {
+		const getToken = createUploadCaptcha( captcha, field );
+		const init = config.init;
+		// One file per request keeps tokens and grants single-use, and lets the next file use the grant from the one before.
+		config.parallelUploads = 1;
+		config.init = function() {
+			init.call( this );
+			const cancelUpload = this.cancelUpload;
+			this.cancelUpload = function( file ) {
+				if ( file.status !== Dropzone.UPLOADING || file.xhr !== undefined ) {
+					return cancelUpload.call( this, file );
+				}
+				// Dropzone cancels every file that shares a request. While a file waits for
+				// its token it has no request, which would match all queued and saved files.
+				file.status = Dropzone.CANCELED;
+				this.emit( 'canceled', file );
+				if ( this.options.uploadMultiple ) {
+					this.emit( 'canceledmultiple', [ file ] );
+				}
+				if ( this.options.autoProcessQueue ) {
+					this.processQueue();
+				}
+			};
+			const errorProcessing = this._errorProcessing;
+			this._errorProcessing = function( files, message, xhr ) {
+				const file = files[ 0 ];
+				const retry = files.length === 1 && file.frmUploadCaptchaGrant && ! file.frmUploadCaptchaRetried &&
+					file.status === Dropzone.UPLOADING && typeof xhr?.getResponseHeader === 'function' && xhr.getResponseHeader( 'X-Frm-Upload-Captcha-Retry' );
+				if ( ! retry ) {
+					return errorProcessing.call( this, files, message, xhr );
+				}
+				// Another upload used the grant first, for example in another tab. Verify the file with a new CAPTCHA instead.
+				file.frmUploadCaptchaRetried = true;
+				delete file.frmUploadCaptchaGrant;
+				delete file.xhr;
+				finishUploadCaptchaRequest( file );
+				this.uploadFiles( [ file ] );
+			};
+			const transform = this.options.transformFile;
+			this.options.transformFile = function( file, done ) {
+				delete file.frmUploadCaptcha;
+				transform.call( this, file, ( transformedFile ) => {
+					const attempt = async() => {
+						if ( file.status !== Dropzone.UPLOADING ) {
+							return;
+						}
+						if ( uploadCaptchaRequests[ captcha.form ] ) {
+							// The file being sent may get a grant for this one.
+							await uploadCaptchaRequests[ captcha.form ];
+							if ( file.status !== Dropzone.UPLOADING ) {
+								return;
+							}
+						}
+						const grant = file.frmUploadCaptchaRetried ? '' : takeUploadCaptchaGrant( captcha );
+						if ( grant ) {
+							// The last upload was verified, so do not ask again.
+							if ( field.isConnected ) {
+								file.frmUploadCaptchaGrant = grant;
+								startUploadCaptchaRequest( captcha, file );
+								done( transformedFile );
+							}
+							return;
+						}
+						let token;
+						try {
+							token = await getToken( file, () => this.cancelUpload( file ) );
+						} catch ( error ) {
+							if ( file.status === Dropzone.UPLOADING ) {
+								this._errorProcessing( [ file ], captcha.error );
+							}
+							return;
+						}
+						if ( file.status === Dropzone.UPLOADING && field.isConnected ) {
+							file.frmUploadCaptcha = token;
+							startUploadCaptchaRequest( captcha, file );
+							done( transformedFile );
+						}
+					};
+					uploadCaptchaQueue = uploadCaptchaQueue.then( attempt, attempt );
+				} );
+			};
+			this.on( 'sending', ( file, xhr, data ) => {
+				if ( file.frmUploadCaptchaGrant ) {
+					data.append( 'frm_upload_captcha_grant', file.frmUploadCaptchaGrant );
+				} else {
+					data.append( 'frm_upload_captcha', file.frmUploadCaptcha );
+				}
+				delete file.frmUploadCaptcha;
+			} );
+			const finish = file => {
+				// A failed upload can still send back a grant, for example when the file type is not allowed.
+				saveUploadCaptchaGrant( captcha, file );
+				delete file.frmUploadCaptchaGrant;
+				finishUploadCaptchaRequest( file );
+			};
+			this.on( 'success', finish );
+			this.on( 'error', finish );
+			this.on( 'canceled', finishUploadCaptchaRequest );
+		};
+	}
+
+	/**
+	 * Adapt ALTCHA's custom element to the upload widget lifecycle.
+	 *
+	 * @since 7.2
+	 *
+	 * @param {Object} captcha Provider settings and element attributes.
+	 * @return {Object|undefined} Widget API once the custom element is ready.
+	 */
+	function createUploadAltchaApi( captcha ) {
+		if ( ! window.customElements?.get( 'altcha-widget' ) ) {
+			return;
+		}
+
+		const pending = new WeakMap();
+		return {
+			render( container, options ) {
+				const widget = document.createElement( 'altcha-widget' );
+				widget.className = 'frm-altcha-widget';
+				for ( const attribute of [ 'challenge', 'language', 'configuration' ] ) {
+					const value = captcha.attributes[ 'data-' + attribute ];
+					if ( value ) {
+						widget.setAttribute( attribute, value );
+					}
+				}
+				// Upload verification starts explicitly and remains visible in its panel.
+				const configuration = JSON.parse( captcha.attributes['data-configuration'] );
+				widget.setAttribute( 'configuration', JSON.stringify( { ...configuration, display: 'standard' } ) );
+				widget.setAttribute( 'auto', 'off' );
+				widget.setAttribute( 'name', 'frm_upload_captcha' );
+				widget.addEventListener( 'statechange', event => {
+					if ( event.detail.state === 'verified' ) {
+						options.callback( event.detail.payload );
+					} else if ( event.detail.state === 'error' ) {
+						options['error-callback']();
+					}
+				} );
+				container.append( widget );
+				return widget;
+			},
+			reset( widget ) {
+				widget.removeEventListener( 'load', pending.get( widget ) );
+				pending.delete( widget );
+				widget.reset?.();
+			},
+			execute( widget ) {
+				const verify = () => widget.verify().catch( () => widget.dispatchEvent( new CustomEvent( 'statechange', { detail: { state: 'error' } } ) ) );
+				if ( typeof widget.verify === 'function' ) {
+					verify();
+				} else {
+					pending.set( widget, verify );
+					widget.addEventListener( 'load', verify, { once: true } );
+				}
+			},
+			remove( widget ) { widget.remove(); }
+		};
+	}
+
+	/**
+	 * Create an upload widget separate from form submission widgets.
+	 *
+	 * @since 7.2
+	 * @param {Object}      captcha Provider settings and messages.
+	 * @param {HTMLElement} field   The upload element.
+	 * @return {Function} A token generator for each attempt.
+	 */
+	function createUploadCaptcha( captcha, field ) {
+		let widget;
+		let api;
+		let panel;
+		let complete;
+		let cancel;
+		return ( file, onCancel ) => new Promise( ( resolve, reject ) => {
+			if ( ! captcha.sitekey || ! field.isConnected ) {
+				reject( new Error( captcha.error ) );
+				return;
+			}
+			let finished = false;
+			let checks = 0;
+			const activeElement = field.ownerDocument.activeElement;
+			const previousFocus = activeElement && activeElement !== field.ownerDocument.body ? activeElement : field.querySelector( 'button, [role="button"]' ) || field;
+			complete = ( token ) => {
+				if ( finished ) {
+					return;
+				}
+				finished = true;
+				clearInterval( polling );
+				clearTimeout( timeout );
+				if ( ! token && captcha.provider === 'altcha' && widget !== undefined ) {
+					api.reset( widget );
+				}
+				if ( panel ) {
+					if ( panel.contains( panel.ownerDocument.activeElement ) && previousFocus?.isConnected ) {
+						previousFocus.focus();
+					}
+					panel.hidden = true;
+				}
+				if ( token ) {
+					resolve( token );
+				} else {
+					reject( new Error( captcha.error ) );
+				}
+			};
+			cancel = () => {
+				onCancel();
+				complete( '' );
+			};
+			const start = () => {
+				api = window.grecaptcha;
+				if ( captcha.provider === 'altcha' ) {
+					api = createUploadAltchaApi( captcha );
+				}
+				if ( captcha.provider === 'hcaptcha' ) {
+					api = window.hcaptcha;
+				} else if ( captcha.provider === 'turnstile' ) {
+					api = window.turnstile;
+				}
+				if ( ! api || typeof api.render !== 'function' ) {
+					api = undefined;
+					return;
+				}
+				try {
+					if ( widget === undefined ) {
+						// Keep provider response inputs outside the form being submitted.
+						panel = document.createElement( 'div' );
+						const styleContainer = field.closest( '.with_frm_style' );
+						const styleClasses = styleContainer ? Array.from( styleContainer.classList ).filter( className => className.startsWith( 'frm_style_' ) ) : [];
+						panel.classList.add( 'frm-upload-captcha', 'with_frm_style', ...styleClasses );
+						panel.setAttribute( 'role', 'dialog' );
+						panel.setAttribute( 'aria-modal', 'false' );
+						panel.setAttribute( 'aria-label', captcha.label );
+						panel.tabIndex = -1;
+						panel.addEventListener( 'keydown', event => {
+							if ( event.key === 'Escape' ) {
+								cancel();
+							}
+						} );
+						const label = document.createElement( 'p' );
+						label.className = 'frm-upload-captcha-label';
+						label.textContent = captcha.label;
+						const filename = document.createElement( 'p' );
+						filename.className = 'frm-upload-captcha-file';
+						filename.setAttribute( 'aria-live', 'polite' );
+						const container = document.createElement( 'div' );
+						const cancelButton = document.createElement( 'button' );
+						container.className = 'frm-upload-captcha-widget';
+						cancelButton.type = 'button';
+						cancelButton.className = 'frm_button frm_inverse';
+						cancelButton.textContent = captcha.cancel;
+						cancelButton.addEventListener( 'click', () => cancel() );
+						panel.append( label, filename, container, cancelButton );
+						document.body.append( panel );
+						const observer = new MutationObserver( () => {
+							if ( field.isConnected ) {
+								return;
+							}
+							observer.disconnect();
+							complete( '' );
+							if ( widget !== undefined && typeof api.remove === 'function' ) {
+								api.remove( widget );
+							}
+							panel.remove();
+						} );
+						observer.observe( document.body, { childList: true, subtree: true } );
+						const options = {
+							sitekey: captcha.sitekey,
+							callback: ( token ) => complete( token ),
+							'error-callback': () => complete( '' ),
+							'expired-callback': () => complete( '' )
+						};
+						if ( captcha.provider === 'turnstile' ) {
+							options.execution = 'execute';
+							options.appearance = 'interaction-only';
+							options['response-field'] = false;
+						} else {
+							options.size = 'invisible';
+							if ( captcha.provider === 'recaptcha' && ! [ 'invisible', 'v3' ].includes( captcha.type ) ) {
+								options.size = window.innerWidth < 360 ? 'compact' : 'normal';
+							}
+						}
+						widget = api.render( container, options );
+					} else {
+						panel.hidden = false;
+						api.reset( widget );
+					}
+					panel.querySelector( '.frm-upload-captcha-file' ).textContent = file.name;
+					if ( ! finished ) {
+						panel.focus();
+					}
+					if ( captcha.provider !== 'recaptcha' || [ 'invisible', 'v3' ].includes( captcha.type ) ) {
+						api.execute( widget, { action: 'frm_upload' } );
+					}
+				} catch ( error ) {
+					complete( '' );
+				}
+			};
+			const polling = setInterval( () => {
+				if ( ! field.isConnected || file.status !== Dropzone.UPLOADING || ( ! api && ++checks > 100 ) ) {
+					complete( '' );
+					return;
+				}
+				if ( ! api ) {
+					start();
+				}
+			}, 100 );
+			const timeout = setTimeout( () => complete( '' ), 120000 );
+			start();
+		} );
 	}
 
 	/**
@@ -1442,10 +2165,23 @@ function frmProFormJS() {
 				// Store the mask instance for later access
 				frmMaskInstances.set( input, mask );
 
-				input.addEventListener( 'change', () => mask.updateValue() );
+				// WebKit does not fire "change" after the value is set from script while the field has focus.
+				let focusValue = '';
+				let changeFiredSinceFocus = false;
+
+				input.addEventListener(
+					'change',
+					() => {
+						changeFiredSinceFocus = true;
+						mask.updateValue();
+					}
+				);
 
 				// Show placeholder on focus
 				input.addEventListener( 'focus', () => {
+					focusValue = mask.unmaskedValue;
+					changeFiredSinceFocus = false;
+
 					mask.updateOptions({ lazy: false });
 
 					// Extend the maxlength by 1 to fix an issue where the placeholder characters would prevent
@@ -1473,6 +2209,10 @@ function frmProFormJS() {
 
 					if ( input.hasAttribute( 'original-maxlength' ) ) {
 						input.maxLength = parseInt( input.getAttribute( 'original-maxlength' ) );
+					}
+
+					if ( ! changeFiredSinceFocus && mask.unmaskedValue !== focusValue ) {
+						input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 					}
 				} );
 			}
@@ -1571,6 +2311,82 @@ function frmProFormJS() {
 		'</div>';
 	}
 
+	/**
+	 * Start the interval on the browser clock after a form page is rendered.
+	 *
+	 * @return {void}
+	 */
+	function resumeUploadActivity() {
+		document.querySelectorAll( 'input[data-frm-upload-activity="resumed"]' ).forEach( session => {
+			session.dataset.frmUploadActivity = Math.floor( Date.now() / 1000 );
+		} );
+	}
+
+	/**
+	 * Restart the activity interval after a successful request.
+	 *
+	 * @param {HTMLFormElement} form Form containing the uploads.
+	 * @return {void}
+	 */
+	function recordUploadActivity( form ) {
+		const session = form.elements.namedItem( 'frm_upload_session' );
+		if ( session?.value ) {
+			session.dataset.frmUploadActivity = Math.floor( Date.now() / 1000 );
+		}
+	}
+
+	/**
+	 * Send a keep-alive on the first interaction after the interval has elapsed.
+	 * An idle tab has no timer and sends no request.
+	 *
+	 * @param {Event} event Input or change event.
+	 * @return {void}
+	 */
+	function maybeRefreshUploadActivity( event ) {
+		const { form } = event.target;
+		if ( ! event.isTrusted || ! form ) {
+			return;
+		}
+
+		const session = form.elements.namedItem( 'frm_upload_session' );
+		if ( ! session?.value || ! Number( session.dataset.frmUploadActivity ) ) {
+			return;
+		}
+
+		const now = Math.floor( Date.now() / 1000 );
+		if ( now - Number( session.dataset.frmUploadActivity ) < Number( session.dataset.frmUploadInterval ) ) {
+			return;
+		}
+
+		const files = form.querySelectorAll( 'input[type="hidden"][data-frmfile]' );
+		if ( ! Array.from( files ).some( file => Number( file.value ) > 0 && ! file.disabled ) ) {
+			return;
+		}
+
+		// Throttle attempts as well as successful refreshes.
+		recordUploadActivity( form );
+		const token = session.value;
+		postToAjaxUrl( form, { action: 'frm_refresh_upload_session', [ session.name ]: token }, ( response ) => {
+			if ( response.success && ! response.data && session.value === token ) {
+				session.dataset.frmUploadActivity = 0;
+			}
+		} );
+	}
+
+	/**
+	 * Keep the client timestamp in sync when an AJAX request leaves the current form in place.
+	 *
+	 * @param {Event}           event    Form error event.
+	 * @param {HTMLFormElement} form     Form containing the uploads.
+	 * @param {Object}          response Form validation response.
+	 * @return {void}
+	 */
+	function recordUploadActivityAfterError( event, form, response ) {
+		if ( response.upload_session_refreshed ) {
+			recordUploadActivity( form );
+		}
+	}
+
 	function getHiddenUploadHTML( field, mediaID, fieldName ) {
 		return '<input name="' + fieldName + '[]" type="hidden" value="' + mediaID + '" data-frmfile="' + field.fieldID + '" />';
 	}
@@ -1578,10 +2394,50 @@ function frmProFormJS() {
 	function removeFile() {
 		/*jshint validthis:true */
 		var fieldName = jQuery( this ).data( 'frm-remove' );
-		fadeOut( jQuery( this ).closest( '.dz-preview' ) );
+		var preview = jQuery( this ).closest( '.dz-preview' );
+
+		// Remove the file id now instead of after the fade, so conditional logic sees the file is gone.
+		preview.find( 'input[type="hidden"]' ).remove();
+		fadeOut( preview );
 		var singleField = jQuery( 'input[name="' + fieldName + '"]' );
 		if ( singleField.length ) {
 			singleField.val( '' );
+		}
+
+		triggerFileFieldChange( fieldName );
+	}
+
+	/**
+	 * Let fields with conditional logic on a File Upload field know a file was added or removed.
+	 *
+	 * @since 7.1
+	 *
+	 * @param {string} fieldName The name of the File Upload field's hidden input, like "item_meta[12]".
+	 * @return {void}
+	 */
+	function triggerFileFieldChange( fieldName ) {
+		const input = jQuery( 'input[name="' + fieldName + '"], input[name="' + fieldName + '[]"]' );
+
+		if ( input.length ) {
+			triggerChange( input );
+		}
+	}
+
+	/**
+	 * When Dropzone is turned off with the frm_load_dropzone hook, a plain file input is used.
+	 * Its name, like "file12", is not an item_meta name, so pass the change on to the field's
+	 * hidden input for conditional logic.
+	 *
+	 * @since 7.1
+	 *
+	 * @return {void}
+	 */
+	function onPlainFileInputChange() {
+		/*jshint validthis:true */
+		const hiddenInput = jQuery( this ).closest( '.frm_form_field' ).find( 'input[type="hidden"][data-frmfile][name^="item_meta"]' );
+
+		if ( hiddenInput.length ) {
+			triggerChange( hiddenInput );
 		}
 	}
 
@@ -1913,7 +2769,12 @@ function frmProFormJS() {
 
 		if ( isFieldDivOnPage( 'frm_field_' + containerFieldId + '_container' ) ) {
 			childFieldDivs = getRepeatingFieldDivIdsOnCurrentPage( depFieldArgs.fieldId );
-		} else {
+		}
+
+		if ( ! childFieldDivs.length ) {
+			// Some fields render without a container div, so they can't be matched by container class.
+			// This includes hidden fields, and fields the current user can't see because of visibility settings.
+			// Build the container IDs from the repeat rows instead so logic still runs for each row.
 			childFieldDivs = getRepeatingFieldDivIdsAcrossPage( depFieldArgs );
 		}
 
@@ -1969,12 +2830,16 @@ function frmProFormJS() {
 	 * @param {Object} depFieldArgs
 	 * @param {string} depFieldArgs.inSection
 	 * @param {string} depFieldArgs.inEmbedForm
+	 * @param {string} depFieldArgs.repeatSection The repeater ID read from the rendered row, when known.
 	 * @returns {string}
      */
 	function getContainerFieldId( depFieldArgs ) {
 		var containerFieldId = '';
 		if ( depFieldArgs.inEmbedForm !== '0' ) {
 			containerFieldId = depFieldArgs.inEmbedForm;
+		} else if ( depFieldArgs.repeatSection ) {
+			// The rendered row names the real repeater, even when the saved in_section option is stale.
+			containerFieldId = depFieldArgs.repeatSection;
 		} else if ( depFieldArgs.inSection !== '0' ) {
 			containerFieldId = depFieldArgs.inSection;
 		}
@@ -1989,10 +2854,13 @@ function frmProFormJS() {
      */
 	function addRepeatRow( depFieldArgs, childFieldDivId ) {
 		if ( depFieldArgs.isRepeating ) {
+			// The container ID is frm_field_{field id}-{repeater id}-{row id}_container.
 			var divParts = childFieldDivId.replace( '_container', '' ).split( '-' );
-			depFieldArgs.repeatRow = divParts[ 2 ];
+			depFieldArgs.repeatSection = divParts[ 1 ];
+			depFieldArgs.repeatRow     = divParts[ 2 ];
 		} else {
-			depFieldArgs.repeatRow = '';
+			depFieldArgs.repeatSection = '';
+			depFieldArgs.repeatRow     = '';
 		}
 	}
 
@@ -2003,6 +2871,7 @@ function frmProFormJS() {
 	function hideOrShowSingleField( depFieldArgs ) {
 		var i, add,
 			logicOutcomes = [],
+			checkedConditions = [],
 			len = depFieldArgs.conditions.length;
 
 		for ( i = 0; i < len; i++ ) {
@@ -2010,13 +2879,53 @@ function frmProFormJS() {
 			if ( add !== null ) {
 				// Prevent fields not on the page from being hidden without a chance.
 				logicOutcomes.push( add );
+				checkedConditions.push( depFieldArgs.conditions[ i ] );
 			}
 		}
+
+		logicOutcomes = filterLogicOutcomes( depFieldArgs, checkedConditions, logicOutcomes );
 
 		if ( logicOutcomes.length ) {
 			// Only continue if the field was found on the page.
 			routeToHideOrShowField( depFieldArgs, logicOutcomes );
 		}
+	}
+
+	/**
+	 * Let other scripts join the conditional logic outcomes another way, for example when the
+	 * conditions are split into groups.
+	 *
+	 * The frmLogicOutcomes event is only dispatched for a field whose rules opt in with
+	 * filterOutcomes: true, set on the server through the frm_conditional_logic_rules filter,
+	 * so forms that don't need it skip the work.
+	 *
+	 * A listener for the frmLogicOutcomes event on the document can replace event.frmData.outcomes.
+	 * Replacing them with a single outcome, [ true ] or [ false ], decides whether the conditions
+	 * are met, since a single outcome reads the same with "any" and "all". An empty array leaves
+	 * the field as it is.
+	 *
+	 * @since 7.1
+	 *
+	 * @param {Object}  depFieldArgs                The dependent field's logic rules.
+	 * @param {boolean} [depFieldArgs.filterOutcomes] True to dispatch the frmLogicOutcomes event for this field.
+	 * @param {Array}   conditions                  The conditions found on the page.
+	 * @param {Array}   outcomes                    The outcome of each condition in conditions, in the same order.
+	 * @return {Array} The outcomes to join with depFieldArgs.anyAll.
+	 */
+	function filterLogicOutcomes( depFieldArgs, conditions, outcomes ) {
+		if ( true !== depFieldArgs.filterOutcomes ) {
+			return outcomes;
+		}
+
+		const data = {
+			depFieldArgs,
+			conditions,
+			outcomes
+		};
+
+		triggerEvent( document, 'frmLogicOutcomes', data );
+
+		return Array.isArray( data.outcomes ) ? data.outcomes : outcomes;
 	}
 
 	function getRulesForSingleField( fieldId ) {
@@ -2028,15 +2937,25 @@ function frmProFormJS() {
 	}
 
 	/**
+	 * @since 7.1 A condition with a staticOutcome returns it without checking a field.
+	 *
 	 * @param {Array} logicCondition
 	 * @param {string} logicCondition.fieldId
+	 * @param {boolean} [logicCondition.staticOutcome] The outcome, when it was already worked out on the server.
 	 * @param depFieldArgs
 	 * @returns {*}
      */
 	function checkLogicCondition( logicCondition, depFieldArgs ) {
-		var fieldId = logicCondition.fieldId,
-			logicFieldArgs = getRulesForSingleField( fieldId ),
-			fieldValue = getFieldValue( logicFieldArgs, depFieldArgs );
+		var fieldIdParts, logicFieldArgs, fieldValue;
+
+		if ( 'boolean' === typeof logicCondition.staticOutcome ) {
+			// The outcome was already worked out on the server, so there is no field value to check.
+			return logicCondition.staticOutcome;
+		}
+
+		fieldIdParts = splitLogicFieldId( logicCondition.fieldId );
+		logicFieldArgs = getRulesForSingleField( fieldIdParts.fieldId );
+		fieldValue = getFieldValue( logicFieldArgs, depFieldArgs, fieldIdParts.subKey );
 
 		if ( fieldValue === null ) {
 			// The field wasn't found.
@@ -2047,18 +2966,47 @@ function frmProFormJS() {
 	}
 
 	/**
+	 * Split a stored conditional logic field reference into its base field id and, when it targets
+	 * a specific sub field of a combo field (e.g. Address's State, Name's Last), the sub field key.
+	 * Sub field references are stored as "{fieldId}_{subFieldKey}".
+	 *
+	 * @since 7.0
+	 *
+	 * @param {string} fieldId
+	 * @returns {{fieldId: string, subKey: (string|false)}}
+	 */
+	function splitLogicFieldId( fieldId ) {
+		var stringFieldId = String( fieldId ),
+			underscoreIndex = stringFieldId.indexOf( '_' );
+
+		if ( underscoreIndex === -1 ) {
+			return { fieldId, subKey: false };
+		}
+
+		return {
+			fieldId: stringFieldId.substring( 0, underscoreIndex ),
+			subKey: stringFieldId.substring( underscoreIndex + 1 )
+		};
+	}
+
+	/**
 	 * Get the value from any field.
 	 *
 	 * @param {object} logicFieldArgs
 	 * @param {string} logicFieldArgs.inputType
 	 * @param {object} depFieldArgs
+	 * @param {string|false} subKey The sub field key when the trigger targets a single sub field of a combo field.
 	 * @returns {string}
      */
-	function getFieldValue( logicFieldArgs, depFieldArgs ) {
+	function getFieldValue( logicFieldArgs, depFieldArgs, subKey ) {
 		var fieldValue = '';
 
-		if ( 'name' === logicFieldArgs.fieldType ) {
+		if ( subKey ) {
+			fieldValue = getValueFromComboSubField( logicFieldArgs, depFieldArgs, subKey );
+		} else if ( 'name' === logicFieldArgs.fieldType ) {
 			fieldValue = getValueFromNameField( logicFieldArgs, depFieldArgs );
+		} else if ( 'file' === logicFieldArgs.fieldType ) {
+			fieldValue = getValueFromFileField( logicFieldArgs, depFieldArgs );
 		} else if ( logicFieldArgs.inputType === 'radio' || logicFieldArgs.inputType === 'checkbox' || logicFieldArgs.inputType === 'toggle' ) {
 			fieldValue = getValueFromRadioOrCheckbox( logicFieldArgs, depFieldArgs );
 		} else if ( logicFieldArgs.inputType === 'date' ) {
@@ -2070,6 +3018,59 @@ function frmProFormJS() {
 		fieldValue = cleanFinalFieldValue( fieldValue );
 
 		return fieldValue;
+	}
+
+	/**
+	 * Get the value from a single sub field of a combo field (e.g. Address's State, Name's Last).
+	 *
+	 * @since 7.0
+	 *
+	 * @param {object} logicFieldArgs
+	 * @param {object} depFieldArgs
+	 * @param {string} subKey
+	 * @returns {string}
+	 */
+	function getValueFromComboSubField( logicFieldArgs, depFieldArgs, subKey ) {
+		var inputName = buildLogicFieldInputName( logicFieldArgs, depFieldArgs ) + '[' + subKey + ']',
+			input = document.querySelector( '[name="' + inputName + '"]' );
+
+		return input === null ? '' : input.value;
+	}
+
+	/**
+	 * Get the uploaded file ids of a File Upload field, plus the names of files picked in a
+	 * plain file input when Dropzone is turned off with the frm_load_dropzone hook.
+	 *
+	 * After a failed submit the browser clears a plain file input. Only a new selection or
+	 * a retained attachment ID counts as a file on the next submission.
+	 *
+	 * @since 7.1
+	 *
+	 * @param {object} logicFieldArgs
+	 * @param {object} depFieldArgs
+	 * @return {Array|null} Null when the field is not on the page.
+	 */
+	function getValueFromFileField( logicFieldArgs, depFieldArgs ) {
+		const inputName = buildLogicFieldInputName( logicFieldArgs, depFieldArgs );
+		const inputs    = document.querySelectorAll( '[name="' + inputName + '"], [name="' + inputName + '[]"]' );
+
+		if ( ! inputs.length ) {
+			return null;
+		}
+
+		const values = Array.from( inputs ).map( input => input.value ).filter( value => value !== '' );
+
+		const container = inputs[ 0 ].closest( '.frm_form_field' );
+		if ( container ) {
+			container.querySelectorAll( 'input[type="file"]:not(.dz-hidden-input)' ).forEach(
+				fileInput => {
+					Array.from( fileInput.files || [] ).forEach( file => values.push( file.name ) );
+
+				}
+			);
+		}
+
+		return values;
 	}
 
 	/**
@@ -2222,6 +3223,7 @@ function frmProFormJS() {
 	 * @param {object} depFieldArgs
 	 * @param {string} depFieldArgs.inEmbedForm
 	 * @param {string} depFieldArgs.inSection
+	 * @param {string} depFieldArgs.repeatSection
 	 * @param {string} depFieldArgs.repeatRow
 	 * @returns {string}
      */
@@ -2230,12 +3232,7 @@ function frmProFormJS() {
 
 		if ( logicFieldArgs.isRepeating ) {
 			// If the trigger field is repeating, the child must be repeating as well
-			var sectionId = '';
-			if ( depFieldArgs.inEmbedForm !== '0' ) {
-				sectionId = depFieldArgs.inEmbedForm;
-			} else {
-				sectionId = depFieldArgs.inSection;
-			}
+			var sectionId = getContainerFieldId( depFieldArgs );
 			var rowId = depFieldArgs.repeatRow;
 			inputName = 'item_meta[' + sectionId + '][' + rowId + '][' + logicFieldArgs.fieldId + ']';
 		} else {
@@ -2289,7 +3286,10 @@ function frmProFormJS() {
 	function getLogicConditionOutcome( logicCondition, fieldValue, depFieldArgs, logicFieldArgs ) {
 		var outcome;
 
-		if ( depFieldArgs.fieldType === 'data' && logicFieldArgs.fieldType === 'data' ) {
+		if ( 'file' === logicFieldArgs.fieldType && '' === String( logicCondition.value ).trim() && [ '==', '!=' ].includes( logicCondition.operator ) ) {
+			// "has a file" is saved as "!=" and "has no file" as "==", both with an empty value.
+			outcome = '!=' === logicCondition.operator ? fieldValue.length > 0 : fieldValue.length === 0;
+		} else if ( depFieldArgs.fieldType === 'data' && logicFieldArgs.fieldType === 'data' ) {
 			// If dep field is Dynamic and logic field is Dynamic
 			outcome = getDynamicFieldLogicOutcome( logicCondition, fieldValue, depFieldArgs );
 		} else {
@@ -2671,6 +3671,11 @@ function frmProFormJS() {
 	 * @returns {string}
      */
 	function getHideOrShowAction( depFieldArgs, logicOutcomes ) {
+		if ( depFieldArgs.showHide !== 'show' && depFieldArgs.showHide !== 'hide' ) {
+			// An effect from an add-on that is not active, like "require", never hides the field.
+			return 'show';
+		}
+
 		if ( depFieldArgs.anyAll === 'any' ) {
 			// If any of the following match logic
 			if ( logicOutcomes.includes(true) ) {
@@ -2722,12 +3727,36 @@ function frmProFormJS() {
 			// Set value, then show field
 			setValuesInsideFieldOnPage( depFieldArgs.containerId, depFieldArgs );
 			showFieldContainer( depFieldArgs.containerId );
-			triggerEvent( document, 'frmShowField' );
+			triggerEvent( document, 'frmShowField', getShowHideEventData( depFieldArgs ) );
 			if ( depFieldArgs.inputType === 'rte' ) {
 				reInitializeRichText( 'field_' + depFieldArgs.fieldKey );
 			}
 		} else {
 			setValuesInsideFieldAcrossPage( depFieldArgs );
+			maybeUpdateSubmitText( depFieldArgs, 'next' );
+		}
+	}
+
+	/**
+	 * Updates Submit button's text to the label used for next/submit if there are only two pages.
+	 *
+	 * @param {Object} depFieldArgs
+	 * @param {string} expectedSubmitText
+	 * @returns {void}
+	 */
+	function maybeUpdateSubmitText( depFieldArgs, expectedSubmitText ) {
+		if ( depFieldArgs.fieldType !== 'break' ) {
+			return;
+		}
+		const submitButton = document.querySelector( `#frm_form_${depFieldArgs.formId}_container .frm_button_submit` );
+		if ( ! submitButton ) {
+			return;
+		}
+
+		const form  = document.querySelector( `#frm_form_${depFieldArgs.formId}_container form` );
+		const label = form.dataset[ expectedSubmitText + 'Label' ];
+		if ( '2' === form.dataset.pagesCount && label ) {
+			submitButton.textContent = label;
 		}
 	}
 
@@ -2735,7 +3764,11 @@ function frmProFormJS() {
 	 * @param {string} fieldId
 	 */
 	function reInitializeRichText( fieldId ) {
-		var isVisible = 'undefined' !== typeof tinyMCE.editors[ fieldId ] && ! tinyMCE.editors[ fieldId ].isHidden();
+		if ( document.getElementById( fieldId )?.classList.contains( 'frm-rich-text-input' ) ) {
+			return;
+		}
+		const editor = window.tinyMCE?.editors[ fieldId ];
+		const isVisible = editor && ! editor.isHidden();
 		if ( ! isVisible ) {
 			return;
 		}
@@ -2909,10 +3942,11 @@ function frmProFormJS() {
 			return;
 		}
 
-		isRequired = input.parentElement.className.indexOf( 'frm_required_field' );
+		// Rich text inputs sit inside an editor wrapper, so check the field container.
+		isRequired = input.parentElement.className.includes( 'frm_required_field' ) || Boolean( input.closest( '.frm-rich-text' )?.closest( '.frm_required_field' ) );
 		isOptional = input.className.indexOf( 'frm_optional' );
 
-		if ( isRequired > -1 && isOptional === -1 ) {
+		if ( isRequired && isOptional === -1 ) {
 			input.setAttribute( 'aria-required', true );
 		}
 	}
@@ -2975,9 +4009,26 @@ function frmProFormJS() {
 		if ( onCurrentPage ) {
 			hideFieldContainer( depFieldArgs.containerId );
 			clearInputsInFieldOnPage( depFieldArgs.containerId );
+			triggerEvent( document, 'frmHideField', getShowHideEventData( depFieldArgs ) );
 		} else {
 			clearInputsInFieldAcrossPage( depFieldArgs );
+			maybeUpdateSubmitText( depFieldArgs, 'submit' );
 		}
+	}
+
+	/**
+	 * Get the data passed with the frmShowField and frmHideField events.
+	 *
+	 * @since 7.1
+	 *
+	 * @param {Object} depFieldArgs The field's logic rules.
+	 * @return {{depFieldArgs: Object, container: HTMLElement|null}} The rules, and the field's container that was shown or hidden.
+	 */
+	function getShowHideEventData( depFieldArgs ) {
+		return {
+			depFieldArgs,
+			container: document.getElementById( depFieldArgs.containerId )
+		};
 	}
 
 	/**
@@ -3195,13 +4246,18 @@ function frmProFormJS() {
 			} else if ( input.type === 'range' ) {
 				let sliderDefault = defaultVal;
 				if ( ! reset ) {
-					// Reset to mid value
 					const min = parseFloat( input.getAttribute( 'min' ) );
 					const max = parseFloat( input.getAttribute( 'max' ) );
-					const mid = ( ( max - min ) / 2 ) + min;
-					const step  = parseFloat( input.getAttribute( 'step' ), 10 );
-					const midSteps = Math.round( mid / step );
-					sliderDefault = midSteps * step;
+					if ( resetToDefault ) {
+						// A slider with no default starts at the middle.
+						const mid = ( ( max - min ) / 2 ) + min;
+						const step  = parseFloat( input.getAttribute( 'step' ), 10 );
+						const midSteps = Math.round( mid / step );
+						sliderDefault = midSteps * step;
+					} else {
+						// A cleared slider counts as 0 in calculations, like any other cleared input.
+						sliderDefault = Math.min( Math.max( 0, min ), max );
+					}
 					input.parentElement.querySelector( '.frm_range_value' ).textContent = sliderDefault;
 				}
 				input.value = sliderDefault;
@@ -3569,6 +4625,9 @@ function frmProFormJS() {
 						jQuery( input ).val( defaultValue ).trigger( 'chosen:updated' );
 					} else {
 						input.value = defaultValue;
+						if ( input.classList.contains( 'frm-rich-text-input' ) ) {
+							input.dispatchEvent( new Event( 'frm:tiptap:sync' ) );
+						}
 
 						// Trigger change event for range slider input so it knows to sync the handles.
 						if ( 'hidden' === input.type && input.dataset.isRangeSliderInitialized ) {
@@ -3663,6 +4722,8 @@ function frmProFormJS() {
 			);
 		}
 
+		maybeRestoreReadOnlyCheckboxHiddenInputs( inputName, defaultValue );
+
 		let hiddenFieldIndex = 0;
 
 		// Loop through options and set the default value
@@ -3694,6 +4755,54 @@ function frmProFormJS() {
 
 		if ( ! isSet && firstInput !== false ) {
 			setOtherValueLimited( firstInput, defaultValue );
+		}
+	}
+
+	/**
+	 * Read-only checkboxes are disabled, so their value is only submitted through hidden inputs.
+	 * After the field is cleared by conditional logic and the page is reloaded, the server renders
+	 * a single item_meta[ID] hidden input instead of one item_meta[ID][] input per value.
+	 * Rebuild the hidden inputs so the default values can be set and submitted again.
+	 *
+	 * @since 7.0
+	 *
+	 * @param {string}       inputName    The checkbox input name, ending with [].
+	 * @param {Array|string} defaultValue The default value or values of the field.
+	 * @return {void}
+	 */
+	function maybeRestoreReadOnlyCheckboxHiddenInputs( inputName, defaultValue ) {
+		if ( ! inputName.endsWith( '[]' ) ) {
+			return;
+		}
+
+		const isReadOnly = Array.from( document.getElementsByName( inputName ) ).some(
+			input => input.type === 'checkbox' && input.disabled
+		);
+		if ( ! isReadOnly ) {
+			return;
+		}
+
+		const singleHiddenInput = Array.from( document.getElementsByName( inputName.slice( 0, -2 ) ) ).find(
+			input => input.type === 'hidden'
+		);
+		if ( singleHiddenInput ) {
+			singleHiddenInput.name = inputName;
+			singleHiddenInput.removeAttribute( 'id' );
+		}
+
+		const hiddenInputs = Array.from( document.getElementsByName( inputName ) ).filter(
+			input => input.type === 'hidden'
+		);
+		if ( ! hiddenInputs.length ) {
+			return;
+		}
+
+		const valueCount = Array.isArray( defaultValue ) ? defaultValue.length : 1;
+		let lastHiddenInput = hiddenInputs[ hiddenInputs.length - 1 ];
+		for ( let i = hiddenInputs.length; i < valueCount; i++ ) {
+			const hiddenInput = lastHiddenInput.cloneNode();
+			lastHiddenInput.after( hiddenInput );
+			lastHiddenInput = hiddenInput;
 		}
 	}
 
@@ -4483,10 +5592,18 @@ function frmProFormJS() {
 			}
 		} else {
 			getLookupValues( childFieldArgs, ( response, optionLabels ) => {
+				var origVal = inputs[0].value;
+
+				// The AJAX handler filters List display labels separately from the saved values.
 				content.innerHTML = optionLabels.length ? optionLabels.join( ', ' ) : response.join( ', ' );
 				inputs[0].value = response;
 
 				maybeShowRadioLookup( childFieldArgs, childDiv );
+
+				if ( response.toString() !== origVal.toString() ) {
+					triggerChange( jQuery( inputs[0] ), childFieldArgs.fieldKey );
+				}
+
 				triggerLookupOptionsLoaded( jQuery( childDiv ) );
 			});
 		}
@@ -4785,6 +5902,8 @@ function frmProFormJS() {
      */
 	function addRepeatRowForInput( fieldName, childFieldArgs ) {
 		var repeatArgs = getRepeatArgsFromFieldName( fieldName );
+
+		childFieldArgs.repeatSection = repeatArgs.repeatingSection;
 
 		if ( repeatArgs.repeatRow !== '' ) {
 			childFieldArgs.repeatRow = repeatArgs.repeatRow;
@@ -5292,15 +6411,14 @@ function frmProFormJS() {
 	}
 
 	/**
-	 * Adjust a Date for timezone offset
+	 * Return UTC midnight of a Date's local calendar day.
+	 * The time of day is dropped, so a daylight-saving changeover cannot shift the result.
 	 *
 	 * @param {Date} date
 	 * @returns {Date}
 	 */
 	function treatAsUTC( date ) {
-		var copy = new Date( date.valueOf() );
-		copy.setMinutes( copy.getMinutes() - copy.getTimezoneOffset() );
-		return copy;
+		return new Date( Date.UTC( date.getFullYear(), date.getMonth(), date.getDate() ) );
 	}
 
 	/**
@@ -5311,7 +6429,11 @@ function frmProFormJS() {
 	 */
 	function normalizeDate( date ) {
 		switch ( typeof date ) {
-			case 'number': return new Date( date * 86400000 ); // 1000 * 60 * 60 * 24 (milliseconds per day)
+			case 'number': {
+				// A day number is UTC midnight. Return local midnight of the same calendar day.
+				const utcDate = new Date( date * 86400000 ); // 1000 * 60 * 60 * 24 (milliseconds per day)
+				return new Date( utcDate.getUTCFullYear(), utcDate.getUTCMonth(), utcDate.getUTCDate() );
+			}
 			case 'string': return new Date( date );
 			default:       return date;
 		}
@@ -5360,7 +6482,7 @@ function frmProFormJS() {
 	 */
 	function getTotalOrCalcField( triggerField, fieldKey ) {
 		const form = document.contains( triggerField[0] ) ? triggerField.closest( 'form' ) : jQuery( `#frm_field_${triggerField[0].dataset.sectionid}_container` ).closest( 'form' );
-		return form.find( fieldKey );
+		return form.length ? jQuery( getCalculationInputs( fieldKey, form[0] ) ) : form;
 	}
 
 	/**
@@ -5481,6 +6603,8 @@ function frmProFormJS() {
 			return;
 		}
 
+		fieldInfo.scope = totalField[0].closest( 'form' ) || document;
+
 		// loop through the fields in this calculation
 		thisFullCalc = getValsForSingleCalc( thisCalc, thisFullCalc, allCalcs, vals, fieldInfo );
 
@@ -5538,8 +6662,26 @@ function frmProFormJS() {
 			}
 		}
 
+		const triggerCalcFieldChangeEvent = function() {
+			if ( triggerField === null || triggerField === undefined || totalField.attr( 'name' ) != triggerField.attr( 'name' ) ) {
+				totalField.trigger({
+					type: 'change',
+					selfTriggered: true,
+					frmTriggered: fieldKey
+				});
+			}
+		};
+
 		if ( totalField.val() === total ) {
 			setDisplayedTotal( totalField, total, currency );
+
+			// Guard against a calculation that reaches itself through another field.
+			if ( ! unchangedTotalPropagating.has( fieldKey ) ) {
+				unchangedTotalPropagating.add( fieldKey );
+				triggerCalcFieldChangeEvent();
+				unchangedTotalPropagating.delete( fieldKey );
+			}
+
 			return;
 		}
 
@@ -5568,10 +6710,7 @@ function frmProFormJS() {
 			total
 		});
 
-		if ( triggerField === null || triggerField === undefined || totalField.attr( 'name' ) != triggerField.attr( 'name' ) ) {
-			totalField.trigger({ type: 'change', selfTriggered: true, frmTriggered: fieldKey });
-		}
-
+		triggerCalcFieldChangeEvent();
 		setDisplayedTotal( totalField, total, currency );
 	}
 
@@ -5579,15 +6718,14 @@ function frmProFormJS() {
 	 * Show the total for frm_total fields.
 	 */
 	function setDisplayedTotal( totalField, total, currency ) {
-		var prepend, append,
-			showTotal = totalField.parent().prev();
+		const showTotal = totalField.parent().prev();
 
 		if ( ! showTotal.hasClass( 'frm_total_formatted' ) ) {
 			return;
 		}
 
-		prepend = showTotal.data( 'prepend' );
-		append = showTotal.data( 'append' );
+		let prepend = showTotal.data( 'prepend' );
+		let append = showTotal.data( 'append' );
 		if ( prepend === undefined ) {
 			prepend = '';
 		}
@@ -5618,12 +6756,14 @@ function frmProFormJS() {
 
 	function getValsForSingleCalc( thisCalc, thisFullCalc, allCalcs, vals, fieldInfo ) {
 		var fCount, f, field, date, findVar;
+		const numericValues = {};
 
 		fCount = thisCalc.fields.length;
 
 		for ( f = 0; f < fCount; f++ ) {
 			field = {
 				triggerField: fieldInfo.triggerField,
+				scope: fieldInfo.scope,
 				thisFieldId: thisCalc.fields[ f ],
 				inSection: fieldInfo.inSection,
 				valKey: fieldInfo.inSection + '' + thisCalc.fields[ f ],
@@ -5645,7 +6785,7 @@ function frmProFormJS() {
 					if ( field.thisField.type === 'date' ) {
 						date = tryToGetDateValue( field );
 						if ( null !== date ) {
-							vals[ field.valKey ] = Math.floor( date.getTime() / 86400000 );
+							vals[ field.valKey ] = Math.floor( treatAsUTC( date ).getTime() / 86400000 );
 						} else {
 							thisFullCalc = '';
 						}
@@ -5662,6 +6802,13 @@ function frmProFormJS() {
 				}
 			}
 
+			if ( ! thisCalc.calc_type ) {
+				if ( numericValues[ field.thisFieldId ] === undefined ) {
+					numericValues[ field.thisFieldId ] = vals[ field.valKey ];
+				}
+				continue;
+			}
+
 			if ( thisCalc.calc_type === 'text' ) {
 				thisFullCalc = replaceShortcodesWithShowOptions( thisFullCalc, vals, field );
 			}
@@ -5669,6 +6816,13 @@ function frmProFormJS() {
 			findVar = '[' + field.thisFieldId + ']';
 			findVar = findVar.replace( /([.*+?^=!:${}()|\[\]\/\\])/g, '\\$1' );
 			thisFullCalc = thisFullCalc.replace( new RegExp( findVar, 'g' ), vals[ field.valKey ]);
+		}
+
+		if ( ! thisCalc.calc_type ) {
+			// Replace numeric field references in one pass through the formula.
+			return thisFullCalc.replace( /\[(\d+)\]/g, ( shortcode, fieldId ) => {
+				return numericValues[ fieldId ] ?? shortcode;
+			} );
 		}
 
 		return thisFullCalc;
@@ -5728,7 +6882,7 @@ function frmProFormJS() {
 	function replaceSubFieldShortcode( fullCalc, vals, field, show ) {
 		var valueCallback = function() {
 			var match = false;
-			document.querySelectorAll( field.thisFieldCall ).forEach(
+			getCalculationInputs( field.thisFieldCall, field.scope ).forEach(
 				( input ) => {
 					if ( show === input.id.substr( -show.length ) ) {
 						match = input;
@@ -5756,7 +6910,7 @@ function frmProFormJS() {
 	}
 
 	function tryToGetDateValue( field ) {
-		var $element = jQuery( field.thisField.key );
+		var $element = jQuery( getCalculationInputs( field.thisField.key, field.scope ) );
 		return $element.hasClass( 'hasDatepicker' ) ? $element.datepicker( 'getDate' ) : null;
 	}
 
@@ -5767,12 +6921,12 @@ function frmProFormJS() {
 		if ( fieldInfo.triggerField !== null ) {
 			if ( fieldInfo.triggerField.is( 'input' ) ) {
 				if ( datepickerFieldShouldBeClearedForDateCalculation( fieldInfo.triggerField ) ) {
-					return fieldShouldBeClearedForDateCalculation( field.thisFieldCall, field.thisField.key );
+					return fieldShouldBeClearedForDateCalculation( field.thisFieldCall, field.thisField.key, field.scope );
 				}
 				return '' === fieldInfo.triggerField.val();
 			}
 			return fieldInfo.triggerField.is( 'div' ) && fieldInfo.triggerField.end().is( 'input' ) && '' === fieldInfo.triggerField.end().val();
-		} else if ( fieldShouldBeClearedForDateCalculation( field.thisFieldCall, field.thisField.key ) ) {
+		} else if ( fieldShouldBeClearedForDateCalculation( field.thisFieldCall, field.thisField.key, field.scope ) ) {
 			return true;
 		}
 		return false;
@@ -5783,8 +6937,8 @@ function frmProFormJS() {
 		return null !== dateValue && -72000000 !== dateValue.getTime();
 	}
 
-	function fieldShouldBeClearedForDateCalculation( fieldCall, fieldKey ) {
-		return 0 === fieldCall.indexOf( 'input' ) && 0 === fieldKey.indexOf( '[id=' ) && '' === jQuery( fieldKey ).val();
+	function fieldShouldBeClearedForDateCalculation( fieldCall, fieldKey, scope ) {
+		return 0 === fieldCall.indexOf( 'input' ) && 0 === fieldKey.indexOf( '[id=' ) && '' === jQuery( getCalculationInputs( fieldKey, scope ) ).val();
 	}
 
 	function getOptionLabelsFromValues( value, field ) {
@@ -5940,7 +7094,9 @@ function frmProFormJS() {
 							}
 						);
 					} else {
-						vals[ field.valKey ] = parseFloat( this.parentNode.textContent );
+						// A List display shows its value in the paragraph before the hidden input; the parent also holds the label.
+						const textEl = 'hidden' === this.type && 'P' === this.previousElementSibling?.tagName ? this.previousElementSibling : this.parentNode;
+						vals[ field.valKey ] = parseFloat( textEl.textContent );
 					}
 				}
 			} else if ( this.hasAttribute( 'data-frmprice' ) || field.thisField.type === 'total' || hasCustomFormat ) {
@@ -6021,6 +7177,75 @@ function frmProFormJS() {
 		return sep;
 	}
 
+	/**
+	 * Look up calculation controls, caching elements rather than their values.
+	 *
+	 * @since 7.0
+	 * @param {string}           selector Calculation field selector, including selection state.
+	 * @param {Document|Element} scope    Document, form, or repeater row to search.
+	 * @return {Element[]} Current matching controls in document order.
+	 */
+	function getCalculationInputs( selector, scope = document ) {
+		if ( ! scope ) {
+			return [];
+		}
+
+		let index = calculationFieldIndexes.get( scope );
+		if ( ! index ) {
+			const selectors = new Map();
+			const invalidate = records => {
+				if ( records.some( calculationInputsChanged ) ) {
+					selectors.clear();
+				}
+			};
+			const observer = new MutationObserver( invalidate );
+			observer.observe( scope, {
+				childList: true,
+				subtree: true,
+				attributes: true,
+				attributeFilter: [ 'id', 'name', 'type' ],
+			} );
+			index = { selectors, observer, invalidate };
+			calculationFieldIndexes.set( scope, index );
+		}
+
+		// Repeater and AJAX callbacks can calculate before the observer callback runs.
+		index.invalidate( index.observer.takeRecords() );
+
+		let lookup = index.selectors.get( selector );
+		if ( ! lookup || ! lookup.inputs.every( input => input.isConnected && scope.contains( input ) ) ) {
+			// Cache all choices. Checked and selected properties can change without mutations.
+			const inputSelector = selector.replace( /:(checked|selected)\b/g, '' );
+			lookup = {
+				inputs: Array.from( scope.querySelectorAll( inputSelector ) ),
+				stateSelector: inputSelector === selector ? '' : selector.replace( /:selected\b/g, ':checked' ),
+			};
+			index.selectors.set( selector, lookup );
+		}
+
+		return lookup.stateSelector
+			? lookup.inputs.filter( input => input.matches( lookup.stateSelector ) )
+			: lookup.inputs;
+	}
+
+	/**
+	 * Detect changes to controls, ignoring calculation output text and formatting.
+	 *
+	 * @since 7.0
+	 * @param {MutationRecord} record A mutation within a calculation lookup scope.
+	 * @return {boolean} Whether the cached set of controls may have changed.
+	 */
+	function calculationInputsChanged( record ) {
+		if ( record.type === 'attributes' ) {
+			return true;
+		}
+
+		const controls = 'input, select, textarea, option';
+		return [ ...record.addedNodes, ...record.removedNodes ].some( node => {
+			return node.nodeType === 1 && ( node.matches( controls ) || node.querySelector( controls ) );
+		} );
+	}
+
 	function getCalcField( field ) {
 		var calcField;
 		if ( field.inSection === false ) {
@@ -6031,13 +7256,13 @@ function frmProFormJS() {
 			if ( 'undefined' !== typeof field.triggerField && field.triggerField && field.triggerField.length ) {
 				calcField = getTotalOrCalcField( field.triggerField, field.thisFieldCall );
 			} else {
-				calcField = jQuery( field.thisFieldCall );
+				calcField = jQuery( getCalculationInputs( field.thisFieldCall, field.scope ) );
 			}
 			if ( ! calcField.length && -1 !== [ 'date', 'data' ].indexOf( field.thisField.type ) ) {
-				calcField = jQuery( field.thisField.key );
+				calcField = jQuery( getCalculationInputs( field.thisField.key, field.scope ) );
 				if ( ! calcField.length && 'data' === field.thisField.type ) {
 					// radio and checkbox fields have additional hyphenated values in their ids.
-					calcField = jQuery( field.thisField.key.replace( '="', '^=' ).replace( '"]', '-' ) + ']:checked' );
+					calcField = jQuery( getCalculationInputs( field.thisField.key.replace( '="', '^=' ).replace( '"]', '-' ) + ']:checked', field.scope ) );
 				}
 			}
 		} else {
@@ -6082,7 +7307,7 @@ function frmProFormJS() {
 		var nameParts, input;
 
 		nameParts = [];
-		document.querySelectorAll( field.thisFieldCall ).forEach(
+		getCalculationInputs( field.thisFieldCall, field.scope ).forEach(
 			( input ) => {
 				nameParts.push( input.value );
 			}
@@ -6140,6 +7365,8 @@ function frmProFormJS() {
 			d = Date.parse( year + '-' + month + '-' + day );
 		} else {
 			d = jQuery.datepicker.parseDate( dateFormat, thisVal );
+			// Match Date.parse with UTC midnight of the selected calendar day.
+			d = Date.UTC( d.getFullYear(), d.getMonth(), d.getDate() );
 		}
 		return d;
 	}
@@ -6156,9 +7383,9 @@ function frmProFormJS() {
 
 		if ( container.length || repeatArgs.repeatRow !== '' ) {
 			if ( container.length ) {
-				fields = container.find( siblingFieldCall + ',' + siblingFieldCall.replace( 'input[', 'select[' ) );
+				fields = jQuery( getCalculationInputs( siblingFieldCall + ',' + siblingFieldCall.replace( 'input[', 'select[' ), container[0] ) );
 			} else {
-				fields = jQuery( siblingFieldCall );
+				fields = jQuery( getCalculationInputs( siblingFieldCall, field.scope ) );
 			}
 
 			if ( fields === null || fields === undefined || fields.length < 1 ) {
@@ -6176,7 +7403,7 @@ function frmProFormJS() {
 		var fields = null;
 		if ( siblingFieldCall.indexOf( ':checked' ) ) {
 			// check if the field has nothing selected, or is not inside the section
-			var inSection = container.find( siblingFieldCall.replace( ':checked', '' ) );
+			var inSection = container.length ? jQuery( getCalculationInputs( siblingFieldCall.replace( ':checked', '' ), container[0] ) ) : container;
 			if ( inSection.length < 1 ) {
 				fields = getNonSiblingField( field );
 			}
@@ -6188,12 +7415,12 @@ function frmProFormJS() {
 	}
 
 	function getNonSiblingField( field ) {
-		var nonSiblingField = jQuery( field.thisFieldCall + ',' + field.thisFieldCall.replace( 'input[', 'select[' ) );
+		var nonSiblingField = jQuery( getCalculationInputs( field.thisFieldCall + ',' + field.thisFieldCall.replace( 'input[', 'select[' ), field.scope ) );
 		if ( ! nonSiblingField.length && 'input[' === field.thisFieldCall.substr( 0, 6 ) ) {
 			if ( 'undefined' !== typeof field.triggerField && field.triggerField.is( 'div' ) && field.triggerField.hasClass( 'frm_form_field' ) ) {
-				nonSiblingField = field.triggerField.find( field.thisFieldCall.replace( 'input[', 'textarea[' ) );
+				nonSiblingField = jQuery( getCalculationInputs( field.thisFieldCall.replace( 'input[', 'textarea[' ), field.triggerField[0] ) );
 			} else {
-				nonSiblingField = jQuery( field.thisFieldCall.replace( 'input[', 'textarea[' ) );
+				nonSiblingField = jQuery( getCalculationInputs( field.thisFieldCall.replace( 'input[', 'textarea[' ), field.scope ) );
 			}
 		}
 		return nonSiblingField;
@@ -6989,7 +8216,12 @@ function frmProFormJS() {
 			jQuery( document ).trigger( 'frmAfterAddRow' );
 
 			handleRangeSliders();
-			triggerEvent( document, 'frmAfterAddRepeaterRow', { repeater: item.get(0) });
+
+			// item is only defined when a row was actually added (r.html is empty when the
+			// repeater's row limit is reached), so only fire this event in that case.
+			if ( r.html ) {
+				triggerEvent( document, 'frmAfterAddRepeaterRow', { repeater: item.get(0) });
+			}
 
 			jQuery( '.frm_repeat_' + id ).each( function( i ) {
 				this.style.zIndex = 999 - i;
@@ -7283,6 +8515,7 @@ function frmProFormJS() {
 		// If this runs right away, the Datepicker Calculation function may not be available yet.
 		setTimeout( triggerCalc, 0 );
 		loadDropzones();
+		resumeUploadActivity();
 		loadImask( containerId );
 		checkPasswordFields();
 		triggerLookupWatchUpdates();
@@ -7818,6 +9051,9 @@ function frmProFormJS() {
 
 		if ( input.length > 1 ) {
 			input = input.eq( 0 );
+		}
+		if ( input[ 0 ]?.classList.contains( 'frm-rich-text-input' ) ) {
+			input[ 0 ].dispatchEvent( new Event( 'frm:tiptap:sync' ) );
 		}
 
 		input.trigger({ type: 'change', selfTriggered: true, frmTriggered: fieldKey });
@@ -8750,6 +9986,12 @@ function frmProFormJS() {
 			// Clear field value.
 			clearValueForInputs( inputs, '', true );
 
+			const session = formEl.elements.namedItem( 'frm_upload_session' );
+			if ( session ) {
+				session.value = '';
+				session.dataset.frmUploadActivity = 0;
+			}
+
 			// Remove "disabled" attribute added by limit selections option.
 			inputs.forEach( ( input ) => {
 				if ( input.disabled && input.getAttribute( 'data-frmlimit' ) ) {
@@ -9179,6 +10421,8 @@ function frmProFormJS() {
 			if ( 'password' === event.frmData.field.type ) {
 				validatePasswordStrength( event.frmData.field, event.frmData.errors );
 			}
+
+			frmDatepickerPro.addTypedDateError( event.frmData.field, event.frmData.errors );
 		});
 	}
 
@@ -9748,7 +10992,7 @@ function frmProFormJS() {
 			throw new Error( 'Min value must be less than max value' );
 		}
 
-		if ( minRange <= 0 || minRange > ( max - min ) ) {
+		if ( minRange < 0 || minRange > ( max - min ) ) {
 			throw new Error( 'Invalid minimum range value' );
 		}
 
@@ -9780,7 +11024,9 @@ function frmProFormJS() {
 			}
 		});
 
-		const initialMinValue = Math.max( values[0], min );
+		// A stored value above a narrowed max is capped here too, not just floored at the min —
+		// otherwise the handle positions past the end of the track instead of collapsing at it.
+		const initialMinValue = Math.min( Math.max( values[0], min ), max );
 		// An end value below the start value is not a supported range. Collapse the handles rather
 		// than letting the filled section render with a negative width. setHandlesBasedOnValue
 		// already guards this the same way.
@@ -9808,9 +11054,86 @@ function frmProFormJS() {
 
 		rangeInput.addEventListener( 'change', setHandlesBasedOnValue );
 
+		const PAGE_STEP_MULTIPLIER = 10;
+
 		function setupHandle( handle ) {
 			handle.addEventListener( 'touchstart', handleTouchStart, { passive: false });
 			handle.addEventListener( 'mousedown', handleMouseDown );
+			handle.addEventListener( 'keydown', handleKeyDown );
+		}
+
+		function handleKeyDown( e ) {
+			const handle       = e.currentTarget;
+			const currentPos   = handle === minHandle ? minPos : maxPos;
+			const pageStep     = stepInPercent * PAGE_STEP_MULTIPLIER;
+			let targetPos;
+
+			switch ( e.key ) {
+				case 'ArrowRight':
+				case 'ArrowUp':
+					targetPos = currentPos + stepInPercent;
+					break;
+				case 'ArrowLeft':
+				case 'ArrowDown':
+					targetPos = currentPos - stepInPercent;
+					break;
+				case 'PageUp':
+					targetPos = currentPos + pageStep;
+					break;
+				case 'PageDown':
+					targetPos = currentPos - pageStep;
+					break;
+				case 'Home':
+					targetPos = 0;
+					break;
+				case 'End':
+					targetPos = 100;
+					break;
+				default:
+					return;
+			}
+
+			e.preventDefault();
+			// A keypress target is already the exact position to land on, so the same value
+			// serves both as the constraint check and the applied position (see applyHandlePosition).
+			applyHandlePosition( handle, targetPos, targetPos );
+		}
+
+		/**
+		 * Shared by both drag and keyboard movement. decisionPos is the position used to decide
+		 * whether the min/max gap would be violated; applyPos is the position actually written.
+		 * They differ for a mouse drag (decisionPos is the raw, continuous mouse position;
+		 * applyPos is that position quantized to whole steps) but are identical for a keypress,
+		 * which is already a whole step away.
+		 */
+		function applyHandlePosition( handle, decisionPos, applyPos ) {
+			if ( handle === minHandle ) {
+				const newRange = maxPos - decisionPos;
+				if ( newRange < minRangePercent ) {
+					// Moving this far would cross the max handle's own min-gap boundary — lock
+					// the pair at that boundary instead of rejecting the move outright.
+					minPos = Math.min( Math.max( applyPos, 0 ), 100 - minRangePercent );
+					maxPos = minPos + minRangePercent;
+				} else if ( newRange > maxRangePercent ) {
+					minPos = Math.max( 0, applyPos );
+					maxPos = minPos + maxRangePercent;
+				} else {
+					minPos = Math.max( 0, applyPos );
+				}
+			} else {
+				const newRange = decisionPos - minPos;
+				if ( newRange < minRangePercent ) {
+					maxPos = Math.max( Math.min( applyPos, 100 ), minRangePercent );
+					minPos = maxPos - minRangePercent;
+				} else if ( newRange > maxRangePercent ) {
+					maxPos = Math.min( 100, applyPos );
+					minPos = maxPos - maxRangePercent;
+				} else {
+					maxPos = Math.min( 100, applyPos );
+				}
+			}
+
+			updateHandlesPositionAndValue();
 		}
 
 		function handleTouchStart( e ) {
@@ -9880,42 +11203,15 @@ function frmProFormJS() {
 
 			const movingRight      = minHandleIsMoved ? newMinPos > minPos : newMaxPos > maxPos;
 			const numberOfNewSteps = movingRight ? Math.floor( deltaPercent / stepInPercent ) : Math.ceil( deltaPercent / stepInPercent );
-			const newRange         = activeHandle === minHandle ? maxPos - newMinPos : newMaxPos - minPos; // The distance between the right and left handles in %.
 			const stepsDelta       = numberOfNewSteps * stepInPercent;
 
-			if ( activeHandle === minHandle ) {
-				if ( newRange < minRangePercent ) { // Move the whole range to right.
-					const tempMinPos = Math.max( startMinPos + stepsDelta, 0 );
-					if ( tempMinPos + minRangePercent <= 100 ) {
-						minPos = tempMinPos;
-						maxPos = Math.max( 0, minPos + minRangePercent );
-					}
-				} else if ( newRange > maxRangePercent ) { // Move the whole range to left.
-					minPos = Math.max( 0, startMinPos + stepsDelta );
-					maxPos = minPos + maxRangePercent;
-				} else {
-					// Normal movement within constraints
-					minPos = Math.max( 0, startMinPos + stepsDelta );
-				}
-				updateHandlesPositionAndValue();
-				return;
-			}
-
-			// Max handle is moved
-			if ( newRange < minRangePercent ) { // Move the whole range to left.
-				const tempMaxPos = Math.min( startMaxPos + stepsDelta, 100 );
-				if ( tempMaxPos - minRangePercent >= 0 ) {
-					maxPos = tempMaxPos;
-					minPos = Math.max( 0, maxPos - minRangePercent );
-				}
-			} else if ( newRange > maxRangePercent ) { // Move the whole range to right.
-				maxPos = Math.min( 100, startMaxPos + stepsDelta );
-				minPos = maxPos - maxRangePercent;
+			if ( minHandleIsMoved ) {
+				// decisionPos is the raw, continuous mouse position (for deciding whether the gap
+				// is violated); applyPos is that position quantized to whole steps (for writing).
+				applyHandlePosition( minHandle, newMinPos, startMinPos + stepsDelta );
 			} else {
-				// Normal movement within constraints
-				maxPos = Math.min( 100, startMaxPos + stepsDelta );
+				applyHandlePosition( maxHandle, newMaxPos, startMaxPos + stepsDelta );
 			}
-			updateHandlesPositionAndValue();
 		}
 
 		function updateHandlesPositionAndValue() {
@@ -9933,8 +11229,12 @@ function frmProFormJS() {
 			const { currentMin, currentMax } = prepareCurrentValues();
 			updateDisplayedValues( currentMin, currentMax );
 
+			// Keep the accessible value in sync for assistive tech.
+			minHandle.setAttribute( 'aria-valuenow', currentMin );
+			maxHandle.setAttribute( 'aria-valuenow', currentMax );
+
 			// Update input value.
-			rangeContainer.querySelector( 'input' ).value = `${currentMin},${currentMax}`;
+			rangeInput.value = `${currentMin},${currentMax}`;
 		}
 
 		function countDecimals( num ) {
@@ -9981,16 +11281,22 @@ function frmProFormJS() {
 		 * The default value is set when the field is conditionally shown.
 		 */
 		function setHandlesBasedOnValue() {
-			const { minGap }      = parseDataset( rangeInput.dataset );
+			const { minGap, maxGap } = parseDataset( rangeInput.dataset );
 			const min             = parseFloat( rangeInput.min, 10 );
 			const max             = parseFloat( rangeInput.max, 10 );
 			const minRange        = minGap || 0;
+			const maxRange        = maxGap || max - min;
 			const sliderRange     = max - min;
 			const values          = rangeInput.value.split( ',' );
 			values[0]             ||= min;
 			values[1]             ||= max;
-			const initialMinValue = Math.max( values[0], min );
-			const initialMaxValue = Math.min( Math.max( values[1], initialMinValue + minRange ), max );
+			const initialMinValue = Math.min( Math.max( values[0], min ), max );
+			// Enforces both gaps on the restored default: the min gap clamp this function had
+			// before the max gap fix, plus the max gap clamp added there, so a conditionally-shown
+			// field's restored default can't violate either configured constraint until a handle
+			// is dragged. The outer Math.max floors the result at initialMinValue (same as
+			// initializeRangeSlider's own clamp) so a values[0] above max can't invert the handles.
+			const initialMaxValue = Math.max( Math.min( Math.max( values[1], initialMinValue + minRange ), initialMinValue + maxRange, max ), initialMinValue );
 
 			minPos = ( initialMinValue - min ) / sliderRange * 100;
 			maxPos = ( initialMaxValue - min ) / sliderRange * 100;
@@ -10007,6 +11313,9 @@ function frmProFormJS() {
 			initFormatFieldValueNumbers();
 
 			addEventListener( 'pageshow', maybeTriggerCalc );
+			document.addEventListener( 'input', maybeRefreshUploadActivity );
+			document.addEventListener( 'change', maybeRefreshUploadActivity );
+			jQuery( document ).on( 'frmFormErrors', recordUploadActivityAfterError );
 
 			jQuery( document ).on( 'frmFormComplete', afterFormSubmitted );
 			jQuery( document ).on( 'frmPageChanged', afterPageChanged );
@@ -10021,6 +11330,7 @@ function frmProFormJS() {
 			}
 
 			jQuery( document ).on( 'click', '.frm_remove_link', removeFile );
+			jQuery( document ).on( 'change', '.frm-show-form input[type="file"]:not(.dz-hidden-input)', onPlainFileInputChange );
 
 			jQuery( document ).on( 'frmFieldChanged', maybeCheckDependent );
 

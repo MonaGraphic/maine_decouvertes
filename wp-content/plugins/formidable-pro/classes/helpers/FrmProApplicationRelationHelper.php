@@ -287,7 +287,7 @@ class FrmProApplicationRelationHelper {
 			$view_id = FrmViewsDisplay::get_id_by_key( $view_id );
 		}
 
-		if ( ! array_key_exists( $view_id, $this->post_titles_by_id ) ) {
+		if ( null === $view_id || ! array_key_exists( $view_id, $this->post_titles_by_id ) ) {
 			return false;
 		}
 

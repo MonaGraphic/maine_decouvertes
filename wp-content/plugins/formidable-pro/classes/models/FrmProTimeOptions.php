@@ -349,11 +349,14 @@ class FrmProTimeOptions {
 	 * Gets the linked date field options.
 	 *
 	 * @since 6.24
+	 * @since 7.1 Added the `$form_id` param.
+	 *
+	 * @param int $form_id Form ID. Defaults to the `id` request param.
 	 *
 	 * @return array
 	 */
-	public static function get_linked_date_field_options() {
-		$form_id = FrmAppHelper::get_param( 'id', 0, 'get', 'absint' );
+	public static function get_linked_date_field_options( $form_id = 0 ) {
+		$form_id = $form_id ? absint( $form_id ) : FrmAppHelper::get_param( 'id', 0, 'get', 'absint' );
 		$options = array();
 		$fields  = FrmProFieldsController::get_field_selection_fields( $form_id );
 

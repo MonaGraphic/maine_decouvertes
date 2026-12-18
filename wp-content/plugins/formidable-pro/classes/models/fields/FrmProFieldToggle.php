@@ -45,10 +45,8 @@ class FrmProFieldToggle extends FrmFieldType {
 		$inactive_value = 'frm-toggle-inactive';
 		$active_value   = 'frm-toggle-active';
 		$custom_value   = 'frm-toggle-custom';
-
-		$field_id  = FrmField::get_option( $field, 'id' );
-		$off_label = FrmField::get_option( $field, 'toggle_off' );
-		$on_label  = FrmField::get_option( $field, 'toggle_on' );
+		$off_label      = FrmField::get_option( $field, 'toggle_off' );
+		$on_label       = FrmField::get_option( $field, 'toggle_on' );
 
 		$options = array(
 			$inactive_value => array(

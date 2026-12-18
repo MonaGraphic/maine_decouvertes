@@ -7,6 +7,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FrmProEntriesController {
 
 	/**
+	 * The nonce action that protects a bulk action applied to all entries the list matches.
+	 *
+	 * @since 7.1
+	 *
+	 * @var string
+	 */
+	const SELECT_ALL_NONCE = 'frm_select_all_entries';
+
+	/**
 	 * Used to decide whether we should show entry deleted message since we don't
 	 * want to show it when the user is not deleting entry.
 	 *
@@ -74,7 +83,8 @@ class FrmProEntriesController {
 
 	public static function create() {
 		if ( ! current_user_can( 'frm_create_entries' ) ) {
-			return FrmEntriesController::display_list();
+			FrmEntriesController::display_list();
+			return;
 		}
 
 		$params = FrmForm::get_admin_params();
@@ -143,8 +153,10 @@ class FrmProEntriesController {
 	public static function edit() {
 		$id = FrmAppHelper::get_param( 'id', '', 'get', 'absint' );
 
-		if ( ! current_user_can( 'frm_edit_entries' ) ) {
-			return FrmEntriesController::show( $id );
+		// Spam entries cannot be edited. Show the entry instead so it can be marked as not spam.
+		if ( ! current_user_can( 'frm_edit_entries' ) || FrmProEntry::is_spam( $id ) ) {
+			FrmEntriesController::show( $id );
+			return;
 		}
 
 		self::get_edit_vars( $id );
@@ -153,8 +165,9 @@ class FrmProEntriesController {
 	public static function update() {
 		$id = FrmAppHelper::get_param( 'id', '', 'get', 'absint' );
 
-		if ( ! current_user_can( 'frm_edit_entries' ) ) {
-			return FrmEntriesController::show( $id );
+		if ( ! current_user_can( 'frm_edit_entries' ) || FrmProEntry::is_spam( $id ) ) {
+			FrmEntriesController::show( $id );
+			return;
 		}
 
 		$message = '';
@@ -185,8 +198,9 @@ class FrmProEntriesController {
 	public static function duplicate() {
 		$params = FrmForm::get_admin_params();
 
-		if ( ! current_user_can( 'frm_create_entries' ) ) {
-			return FrmEntriesController::show( $params['id'] );
+		if ( ! current_user_can( 'frm_create_entries' ) || FrmProEntry::is_spam( $params['id'] ) ) {
+			FrmEntriesController::show( $params['id'] );
+			return;
 		}
 
 		$message = '';
@@ -200,7 +214,8 @@ class FrmProEntriesController {
 		}
 
 		if ( $errors ) {
-			return FrmEntriesController::display_list( $message, $errors );
+			FrmEntriesController::display_list( $message, $errors );
+			return;
 		}
 
 		self::redirect_to_entry_edit( $record );
@@ -308,22 +323,8 @@ class FrmProEntriesController {
 		$form_id = (int) $params['form'];
 
 		if ( $form_id ) {
-			$entry_ids = FrmDb::get_col( 'frm_items', array( 'form_id' => $form_id ) );
-
-			if ( self::should_trigger_on_delete_entry_actions( $form_id ) ) {
-				// This action takes a while, so only trigger it if there are posts to delete.
-				foreach ( $entry_ids as $entry_id ) {
-					$entry = FrmEntry::getOne( $entry_id, true );
-					do_action( 'frm_before_destroy_entry', $entry_id, $entry );
-					unset( $entry_id, $entry );
-				}
-			}
-
-			$results = self::delete_form_entries( $form_id );
-
-			if ( $results ) {
+			if ( self::destroy_form_entries( $form_id ) ) {
 				$message = 'destroy_all';
-				FrmEntry::clear_cache();
 			}
 		} else {
 			$message = 'no_entries_selected';
@@ -337,6 +338,37 @@ class FrmProEntriesController {
 
 		wp_safe_redirect( $url );
 		die();
+	}
+
+	/**
+	 * Delete every entry in a form with a few queries, instead of one entry at a time.
+	 *
+	 * @since 7.1
+	 *
+	 * @param int $form_id
+	 *
+	 * @return int The number of entries deleted from the form, not counting child entries.
+	 */
+	private static function destroy_form_entries( $form_id ) {
+		$entry_ids = FrmDb::get_col( 'frm_items', array( 'form_id' => $form_id ) );
+
+		if ( self::should_trigger_on_delete_entry_actions( $form_id ) ) {
+			// This action takes a while, so only trigger it if there are posts to delete.
+			foreach ( $entry_ids as $entry_id ) {
+				$entry = FrmEntry::getOne( $entry_id, true );
+				do_action( 'frm_before_destroy_entry', $entry_id, $entry );
+				unset( $entry_id, $entry );
+			}
+		}
+
+		$results = self::delete_form_entries( $form_id );
+
+		if ( ! $results ) {
+			return 0;
+		}
+
+		FrmEntry::clear_cache();
+		return count( $entry_ids );
 	}
 
 	/**
@@ -357,6 +389,11 @@ class FrmProEntriesController {
 			$entry_query .= $form_query;
 		}
 
+		// Raw deletes skip frm_after_destroy_entry, so clean derived storage while the entries still exist.
+		$entry_form_ids = array_merge( array( $form_id ), self::get_child_form_ids( $form_id, false ) );
+		FrmProMetaIndexStorage::delete_form_entries( $entry_form_ids );
+		FrmProObjectStorage::delete_form_entries( $entry_form_ids );
+
 		$wpdb->query( $meta_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 
 		return $wpdb->query( $entry_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
@@ -373,6 +410,74 @@ class FrmProEntriesController {
         return $implode ? implode( $implode, $form_ids ) : $form_ids;
 	}
 
+	/**
+	 * Run a select all bulk action before the page renders, then redirect, so reloading the
+	 * page afterwards cannot run the action again.
+	 *
+	 * @since 7.1
+	 *
+	 * @return void
+	 */
+	public static function maybe_bulk_action_for_all_entries() {
+		$action = FrmAppHelper::get_param( 'action', '', 'get', 'sanitize_text_field' );
+
+		if ( '-1' === $action || '' === $action ) {
+			$action = FrmAppHelper::get_param( 'action2', '', 'get', 'sanitize_title' );
+		}
+
+		if ( ! in_array( $action, array( 'bulk_delete', 'bulk_csv' ), true ) || ! self::is_selecting_all_entries() ) {
+			return;
+		}
+
+		$params = FrmForm::get_admin_params();
+		$result = self::bulk_action_for_all_entries( str_replace( 'bulk_', '', $action ), $params );
+
+		if ( $result['csv_url'] ) {
+			// The download does not navigate away, so the list stays on the URL it was on before.
+			wp_safe_redirect( $result['csv_url'] );
+			exit;
+		}
+
+		wp_safe_redirect( self::get_list_url_after_select_all( $params, $result ) );
+		exit;
+	}
+
+	/**
+	 * The entries list URL to return to after a select all bulk action. It keeps the form and
+	 * search for context, and drops the action, select all flag and nonces.
+	 *
+	 * @since 7.1
+	 *
+	 * @param array $params The admin params, including the form id.
+	 * @param array $result The result of the bulk action.
+	 *
+	 * @return string
+	 */
+	public static function get_list_url_after_select_all( $params, $result ) {
+		$args = array(
+			'page'       => 'formidable-entries',
+			'frm_action' => 'list',
+			'form'       => (int) $params['form'],
+		);
+
+		foreach ( array( 's', 'fid', 'orderby', 'order' ) as $key ) {
+			$value = FrmAppHelper::get_param( $key, '', 'get', 'sanitize_text_field' );
+
+			if ( '' !== $value ) {
+				$args[ $key ] = rawurlencode( $value );
+			}
+		}
+
+		if ( $result['errors'] ) {
+			$args['message'] = $result['form_error'] ? 'no_entries_selected' : 'bulk_permission_error';
+		} elseif ( null !== $result['deleted'] ) {
+			$args['message'] = 'bulk_deleted';
+			$args['deleted'] = (int) $result['deleted'];
+		}
+
+		return add_query_arg( $args, admin_url( 'admin.php' ) );
+	}
+
 	public static function bulk_actions( $action = 'list-form' ) {
 		$params = FrmForm::get_admin_params();
 		$errors = array();
@@ -383,6 +488,18 @@ class FrmProEntriesController {
             $bulkaction          = $request_bulkaction === '-1' ? $request_bulkaction2 : $request_bulkaction;
 		} else {
 			$bulkaction = str_replace( 'bulk_', '', $action );
+		}
+
+		if ( self::is_selecting_all_entries() ) {
+			// Select all requests are normally handled in admin_init and redirected before this.
+			$result = self::bulk_action_for_all_entries( $bulkaction, $params );
+
+			if ( $result['csv_url'] ) {
+				echo '<script type="text/javascript">window.onload=function(){location.href=' . wp_json_encode( esc_url_raw( $result['csv_url'] ) ) . ';}</script>';
+			}
+
+			FrmEntriesController::display_list( $result['message'], $result['errors'] );
+			return;
 		}
 
 		$items = FrmAppHelper::get_param( 'item-action', '', 'get', 'sanitize_text_field' );
@@ -426,6 +543,252 @@ class FrmProEntriesController {
         }
 
 		FrmEntriesController::display_list( '', $errors );
+	}
+
+	/**
+	 * Whether the bulk action is for every entry the list matches, rather than the ticked rows.
+	 *
+	 * @since 7.1
+	 *
+	 * @return bool
+	 */
+	private static function is_selecting_all_entries() {
+		return '1' === FrmAppHelper::get_param( 'select_all', '', 'get', 'sanitize_text_field' ) && ! self::is_spam_tab();
+	}
+
+	/**
+	 * Select all is not offered in the Spam tab, where the entries are reviewed one at a time.
+	 *
+	 * @since 7.1
+	 *
+	 * @return bool
+	 */
+	private static function is_spam_tab() {
+		return class_exists( 'FrmSpamEntriesController' ) && FrmSpamEntriesController::is_spam_tab();
+	}
+
+	/**
+	 * Apply a bulk action to every entry the list matches. The request carries no entry ids, only
+	 * the search the list was showing, so it stays small however many entries match.
+	 *
+	 * @since 7.1
+	 *
+	 * @param string $bulkaction The bulk action, without the bulk_ prefix.
+	 * @param array  $params     The admin params, including the form id.
+	 *
+	 * @return array{message: string, errors: string[], form_error: bool, deleted: int|null, csv_url: string}
+	 */
+	private static function bulk_action_for_all_entries( $bulkaction, $params ) {
+		$result  = array(
+			'message'    => '',
+			'errors'     => array(),
+			'form_error' => false,
+			'deleted'    => null,
+			'csv_url'    => '',
+		);
+		$form_id = (int) $params['form'];
+		$nonce   = FrmAppHelper::get_param( 'select_all_nonce', '', 'get', 'sanitize_text_field' );
+
+		if ( ! $form_id ) {
+			$result['errors'][]   = __( 'No entries were specified', 'formidable-pro' );
+			$result['form_error'] = true;
+			return $result;
+		}
+
+		if ( ! wp_verify_nonce( $nonce, self::SELECT_ALL_NONCE ) ) {
+			$result['errors'][] = FrmAppHelper::get_settings()->admin_permission;
+			return $result;
+		}
+
+		if ( 'delete' === $bulkaction ) {
+			if ( ! FrmAppHelper::current_user_can( 'frm_delete_entries' ) || ! apply_filters( 'frm_show_delete_all', true, $form_id ) ) {
+				$result['errors'][] = FrmAppHelper::get_settings()->admin_permission;
+				return $result;
+			}
+
+			$result['deleted'] = self::destroy_matching_entries( $params );
+			$result['message'] = self::get_bulk_deleted_message( $result['deleted'] );
+		} elseif ( 'csv' === $bulkaction ) {
+			FrmAppHelper::permission_check( 'frm_view_entries' );
+
+			$result['csv_url'] = add_query_arg(
+				array(
+					'select_all'       => '1',
+					'select_all_nonce' => $nonce,
+				),
+				FrmProEntriesHelper::get_csv_download_url( $form_id )
+			);
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Delete every entry the list matches. A whole form is deleted with a few queries, so a
+	 * form with tens of thousands of entries does not time out. Anything narrower is deleted
+	 * one entry at a time so that each entry's files, posts and actions are cleaned up.
+	 *
+	 * @since 7.1
+	 *
+	 * Every match is deleted in this one request. Raise the memory and time limits where the
+	 * server allows it, since a narrow search can still match thousands of entries.
+	 *
+	 * @param array $params The admin params, including the form id.
+	 *
+	 * @return int The number of entries deleted.
+	 */
+	private static function destroy_matching_entries( $params ) {
+		$form_id = (int) $params['form'];
+
+		wp_raise_memory_limit( 'admin' );
+
+		if ( function_exists( 'set_time_limit' ) ) {
+			set_time_limit( 0 );
+		}
+
+		if ( self::matches_every_entry_in_form( $form_id ) ) {
+			return self::destroy_form_entries( $form_id );
+		}
+
+		$skip_actions = '' === FrmAppHelper::get_param( 's', '', 'get', 'sanitize_text_field' ) && ! self::should_trigger_on_delete_entry_actions( $form_id );
+		$callback     = self::class . '::skip_bulk_delete_actions';
+
+		if ( $skip_actions ) {
+			add_filter( 'frm_skip_form_action', $callback, PHP_INT_MAX, 2 );
+		}
+
+		$deleted = 0;
+
+		try {
+			foreach ( self::get_matching_entry_ids( $params ) as $entry_id ) {
+				if ( FrmEntry::destroy( $entry_id ) ) {
+					++$deleted;
+				}
+			}
+		} finally {
+			if ( $skip_actions ) {
+				remove_filter( 'frm_skip_form_action', $callback, PHP_INT_MAX );
+			}
+		}
+
+		return $deleted;
+	}
+
+	/**
+	 * @since 7.1
+	 *
+	 * @param int $deleted The number of entries deleted.
+	 *
+	 * @return string
+	 */
+	private static function get_bulk_deleted_message( $deleted ) {
+		/* translators: %d: number of entries deleted. */
+		return sprintf( _n( '%d entry was deleted.', '%d entries were deleted.', $deleted, 'formidable-pro' ), $deleted );
+	}
+
+	/**
+	 * Skip configured deletion actions while retaining entry cleanup hooks.
+	 *
+	 * @since 7.1
+	 *
+	 * @param bool  $skip Whether the action is already skipped.
+	 * @param array $args The action context, including the event being triggered.
+	 *
+	 * @return bool
+	 */
+	public static function skip_bulk_delete_actions( $skip, $args ) {
+		return 'delete' === $args['event'] || $skip;
+	}
+
+	/**
+	 * Resolve a bulk selection through the same list class and search as the entries table.
+	 *
+	 * @since 7.1
+	 *
+	 * @param array $params The admin params, including the form id.
+	 *
+	 * @return int[]
+	 */
+	public static function get_matching_entry_ids( $params ) {
+		$list_class = apply_filters( 'frm_entries_list_class', 'FrmEntriesListHelper' );
+
+		if ( ! is_string( $list_class ) || ! class_exists( $list_class ) || ! method_exists( $list_class, 'get_matching_entry_ids' ) ) {
+			$list_class = FrmProEntriesListHelper::class;
+		}
+
+		/**
+		 * @var FrmProEntriesListHelper $list
+		 */
+		$list = new $list_class( array( 'params' => $params ) );
+
+		return $list->get_matching_entry_ids();
+	}
+
+	/**
+	 * Whether the list is showing every entry in the form, with no search or tab narrowing it.
+	 *
+	 * Select all bulk actions run at admin_init, so a frm_entries_list_query filter that narrows
+	 * the list must be added by admin_init too. One added later is missed here, and the action
+	 * would apply to every entry in the form instead of the filtered list.
+	 *
+	 * @since 7.1
+	 *
+	 * @param int $form_id
+	 *
+	 * @return bool
+	 */
+	public static function matches_every_entry_in_form( $form_id ) {
+		if ( '' !== FrmAppHelper::get_param( 's', '', 'get', 'sanitize_text_field' ) || has_filter( 'frm_entries_list_query' ) ) {
+			return false;
+		}
+
+		if ( ! class_exists( 'FrmSpamEntriesHelper' ) ) {
+			return true;
+		}
+
+		// Spam entries are not in the list, so a form that has some cannot be emptied in one go.
+		$form_ids = array_merge( array( $form_id ), self::get_child_form_ids( $form_id, false ) );
+		$has_spam = FrmDb::get_var(
+			'frm_items',
+			array(
+				'form_id'  => $form_ids,
+				'is_draft' => FrmSpamEntriesHelper::SPAM_ENTRY_STATUS,
+			)
+		);
+
+		return ! $has_spam;
+	}
+
+	/**
+	 * What the entries list script needs to select every entry the list matches.
+	 *
+	 * @since 7.1
+	 *
+	 * @return array|null Null without a selected form or in the Spam tab.
+	 */
+	public static function get_select_all_script_data() {
+		if ( ! FrmAppHelper::get_param( 'form', 0, 'get', 'absint' ) || self::is_spam_tab() ) {
+			return null;
+		}
+
+		return array(
+			'nonce'          => wp_create_nonce( self::SELECT_ALL_NONCE ),
+			// A search narrows the list, so selecting all is not selecting the whole form.
+			'isFilteredList' => '' !== FrmAppHelper::get_param( 's', '', 'get', 'sanitize_text_field' ),
+			'i18n'           => array(
+				/* translators: %d: number of entries on this page. */
+				'allOnPage'           => __( 'All %d entries on this page are selected.', 'formidable-pro' ),
+				/* translators: %d: number of entries. */
+				'selectAllEntries'    => __( 'Select all %d entries', 'formidable-pro' ),
+				/* translators: %d: number of entries. */
+				'selectAllMatching'   => __( 'Select all %d matching entries', 'formidable-pro' ),
+				/* translators: %d: number of entries. */
+				'allSelected'         => __( 'All %d entries are selected.', 'formidable-pro' ),
+				/* translators: %d: number of entries. */
+				'allMatchingSelected' => __( 'All %d matching entries are selected.', 'formidable-pro' ),
+				'clearSelection'      => __( 'Clear selection', 'formidable-pro' ),
+			),
+		);
 	}
 
 	/* Front End CRUD */
@@ -689,7 +1052,7 @@ class FrmProEntriesController {
 
 			$entry = FrmEntry::getOne( $params['id'] );
 
-			if ( $entry->is_draft ) {
+			if ( $entry->is_draft && ! FrmProEntry::is_spam( $entry ) ) {
 				$_POST['frm_autosaving'] = 1;
 				FrmEntry::update( $entry->id, $params );
 			}
@@ -759,10 +1122,14 @@ class FrmProEntriesController {
 			// Check for an `rte` (Rich-text) field.
 			$field_type = FrmField::get_option( $field, 'original_type' );
 
-			if ( 'rte' === $field_type ) {
-				$field_obj = FrmFieldFactory::get_field_type( 'rte' );
+			if ( 'rte' !== $field_type ) {
+				continue;
+			}
+
+			$field_obj = FrmFieldFactory::get_field_type( 'rte', $field );
+
+			if ( $field_obj instanceof FrmProFieldRte ) {
 				$field_obj->load_default_rte_script();
-				break;
 			}
 		}
 	}
@@ -875,6 +1242,7 @@ class FrmProEntriesController {
 				'user_id' => get_current_user_id(),
 				'form_id' => $args['form']->id,
 			);
+			$where    = FrmProEntry::exclude_spam( $where, '' );
 			$entry_id = FrmDb::get_col( 'frm_items', $where, 'id', array(), ' LIMIT 1' );
 		}
 
@@ -1503,10 +1871,12 @@ class FrmProEntriesController {
 			return;
 		}
 
-		$display = FrmProDisplay::get_auto_custom_display( array( 'form_id' => $form_id ) );
+		$action     = FrmFormAction::get_action_for_form( $form_id, 'wppost', 1 );
+		$entry_id   = FrmDb::get_var( 'frm_items', array( 'post_id' => $post_id ), 'id' );
+		$display_id = FrmProPost::get_display_id_for_post( $action, $form_id, (int) $entry_id );
 
-		if ( $display ) {
-			update_post_meta( $post_id, 'frm_display_id', $display->ID );
+		if ( $display_id ) {
+			update_post_meta( $post_id, 'frm_display_id', $display_id );
 		} else {
 			delete_post_meta( $post_id, 'frm_display_id' );
 		}
@@ -1701,6 +2071,9 @@ class FrmProEntriesController {
 
 		FrmProPageField::add_pagination_hook( $form );
 
+		// The admin entry screens do not fire frm_enqueue_form_scripts, so load slider assets here.
+		FrmProSliderFrontendController::maybe_enqueue_assets( array( 'form_id' => $form->id ) );
+
 		require FrmProAppHelper::plugin_path() . '/classes/views/frmpro-entries/new.php';
 	}
 
@@ -1780,8 +2153,15 @@ class FrmProEntriesController {
 		}
 
 		// Run this hook to copy submit field options into form options.
-		$form        = apply_filters( 'frm_pre_display_form', $form );
-		$form_values = FrmAppHelper::setup_edit_vars( $form, 'forms' );
+		$form = apply_filters( 'frm_pre_display_form', $form );
+
+		// Pass the saved values so the label is never taken from the request.
+		$stored_values = array(
+			'form_key'    => $form->form_key,
+			'is_template' => $form->is_template,
+			'options'     => is_array( $form->options ) ? $form->options : array(),
+		);
+		$form_values   = FrmAppHelper::setup_edit_vars( $form, 'forms', '', false, $stored_values );
 
 		$values['name'] = self::submit_label(
 			array(
@@ -1870,6 +2250,9 @@ class FrmProEntriesController {
 		FrmFormsController::maybe_load_css( $form, $values['custom_style'], $frm_vars['load_css'] );
 
 		FrmProPageField::add_pagination_hook( $form );
+
+		// The admin entry screens do not fire frm_enqueue_form_scripts, so load slider assets here.
+		FrmProSliderFrontendController::maybe_enqueue_assets( array( 'form_id' => $form->id ) );
 
 		$message_code = FrmAppHelper::simple_get( 'frm_entries_updated_message' );
 
@@ -1968,6 +2351,10 @@ class FrmProEntriesController {
 			return $value;
 		}
 
+		if ( FrmProChoiceImagesHelper::has_images( $field ) ) {
+			return $value;
+		}
+
 		if ( FrmProImages::showing_images( $field, $atts ) ) {
 			return FrmProImages::display( $field, $value, $atts );
 		}
@@ -2039,7 +2426,7 @@ class FrmProEntriesController {
 				// For the CSV export.
 				$atts['show_image'] = false;
 				$atts['sep']        = ', ';
-			} elseif ( empty( $atts['saved_value'] ) ) {
+			} elseif ( empty( $atts['saved_value'] ) && ! FrmProChoiceImagesHelper::has_images( $field ) ) {
 				$atts['sep'] = ' ';
 			}
 		}
@@ -2160,6 +2547,11 @@ class FrmProEntriesController {
 	 * @return void
 	 */
 	private static function get_dynamic_value_for_display( $field, $atts, &$value ) {
+		if ( empty( $atts['saved_value'] ) && in_array( $atts['show'] ?? '', array( '', false, 'label' ), true ) && FrmProChoiceImagesHelper::has_images( $field ) ) {
+			$value = FrmProChoiceImagesHelper::display( $field, $value, $atts );
+			return;
+		}
+
 		if ( ! is_numeric( $value ) ) {
 			if ( ! is_array( $value ) ) {
 				$value = explode( isset( $atts['sep'] ) && '' !== $atts['sep'] ? $atts['sep'] : ', ', $value );
@@ -2247,9 +2639,18 @@ class FrmProEntriesController {
 					case 'no_entries_selected':
 						$errors[] = __( 'No Entries Selected', 'formidable-pro' );
 						break;
+
+					case 'bulk_deleted':
+						$message = self::get_bulk_deleted_message( FrmAppHelper::get_param( 'deleted', 0, 'get', 'absint' ) );
+						break;
+
+					case 'bulk_permission_error':
+						$errors[] = FrmAppHelper::get_settings()->admin_permission;
+						break;
 				}
 
-				return FrmEntriesController::display_list( $message, $errors );
+				FrmEntriesController::display_list( $message, $errors );
+				return;
 		}
 	}
 
@@ -2416,7 +2817,16 @@ class FrmProEntriesController {
 	private static function get_entries_for_table( $atts ) {
 		$where = array( 'it.form_id' => $atts['form']->id );
 
-		if ( $atts['drafts'] !== 'both' ) {
+		if ( 'both' === $atts['drafts'] ) {
+			$where['it.is_draft'] = array( '0', '1' );
+		} elseif ( 'all' === $atts['drafts'] ) {
+			// An explicit status check keeps Lite from adding its default spam exclusion.
+			$where[] = array(
+				'or'            => 1,
+				'it.is_draft >' => 0,
+				'it.is_draft'   => null,
+			);
+		} else {
 			$where['it.is_draft'] = (int) $atts['drafts'];
 		}
 
@@ -3042,6 +3452,7 @@ class FrmProEntriesController {
 
 					$content[]  = '</div>';
 					$prev_month = false;
+					$month      = '';
 				}
 
 				$class     = $prev_year ? ' frm_hidden' : '';
@@ -3693,13 +4104,89 @@ class FrmProEntriesController {
 	 * @return array Entry.
 	 */
 	private static function get_frm_field_value_entry( $field, &$atts ) {
+		$use_current_ip = in_array( $atts['ip'], array( true, '1', 'current' ), true );
+		// Preserve current-IP lookups for guest prefilling and the current account's entries.
+		// Explicit entry or user targets still require ownership when combined with the current IP.
+		$is_targeted_lookup = ! empty( $atts['entry'] ) || ! empty( $atts['user_id'] ) || ( ! empty( $atts['ip'] ) && ! $use_current_ip );
+
+		/**
+		 * Filter whether a field value lookup applies ownership protections.
+		 * These include targeted-entry ownership checks and current-IP account restrictions.
+		 * Returning false permits cross-account reads. Any entry, user_id or ip in the
+		 * shortcode is still matched. Only disable these protections for fields whose
+		 * values are intentionally public.
+		 *
+		 * @since 7.0
+		 * @since 7.0.1 Defaults to false for a lookup with a fixed target that was saved in
+		 *            a field's default value in the form builder.
+		 *
+		 * @param bool   $check_ownership    Whether ownership protections are enabled.
+		 * @param object $field              The field whose value is being requested.
+		 * @param array  $atts               The shortcode attributes, including targeting attributes.
+		 */
+		// The current IP is whoever is visiting, not a fixed target, so it keeps the shared-IP account guard.
+		$is_saved_lookup    = ! $use_current_ip && FrmProFieldValueAccessController::is_saved_default_value_lookup( $field, $atts );
+		$check_ownership    = (bool) apply_filters( 'frm_field_value_requires_ownership', ! $is_saved_lookup, $field, $atts );
+		$requires_ownership = $check_ownership && $is_targeted_lookup && ! current_user_can( 'frm_view_entries' );
+		// Decided before the query, which resolves the entry parameter in place.
+		$target_from_request = $requires_ownership && FrmProFieldValueAccessController::lookup_target_from_request( $atts );
+		$blocked_atts        = $atts;
+		$entries             = self::query_frm_field_value_entries( $field, $atts, $requires_ownership, $check_ownership, $use_current_ip );
+
+		if ( ! $entries && $requires_ownership && ! $target_from_request && FrmProFieldValueAccessController::is_processing_default_value() ) {
+			// Only warn when the ownership check hid an entry that exists, not when the visitor has none yet.
+			$blocked_entries = self::query_frm_field_value_entries( $field, $blocked_atts, false, $check_ownership, $use_current_ip );
+
+			if ( $blocked_entries ) {
+				FrmProFieldValueAccessController::flag_blocked_default_value( $field );
+			}
+		}
+
+		return $entries;
+	}
+
+	/**
+	 * Query the entries for the frm_field_value shortcode.
+	 *
+	 * @since 7.0.1
+	 *
+	 * @param object $field
+	 * @param array  $atts
+	 * @param bool   $requires_ownership Whether only the current user's entries may be returned.
+	 * @param bool   $check_ownership    Whether ownership protections are enabled.
+	 * @param bool   $use_current_ip     Whether the lookup matches the current IP address.
+	 *
+	 * @return array Entry.
+	 */
+	private static function query_frm_field_value_entries( $field, &$atts, $requires_ownership, $check_ownership, $use_current_ip ) {
+		$current_user_id = get_current_user_id();
+		$guest_entry_ids = array();
+
+		if ( $requires_ownership && ! $current_user_id ) {
+			// A logged-out visitor only owns the entries their browser has a signed cookie for.
+			// Entries stored with user_id 0 are not theirs otherwise.
+			$guest_entry_ids = FrmProFieldValueAccessController::get_guest_entry_ids();
+
+			if ( ! $guest_entry_ids ) {
+				return array();
+			}
+		}
+
 		$query = array( 'form_id' => $field->form_id );
 		$order = array( 'order_by' => 'created_at DESC' );
 
 		if ( $atts['user_id'] ) {
+			$target_user_id = (int) FrmAppHelper::get_user_id_param( $atts['user_id'] );
+
+			if ( $requires_ownership && $target_user_id !== $current_user_id ) {
+				return array();
+			}
+
 			// Make sure we are not getting entries for logged-out users
-			$query['user_id']   = (int) FrmAppHelper::get_user_id_param( $atts['user_id'] );
+			$query['user_id']   = $target_user_id;
 			$query['user_id !'] = 0;
+		} elseif ( $requires_ownership ) {
+			$query['user_id'] = $current_user_id;
 		}
 
 		if ( $atts['entry'] ) {
@@ -3725,10 +4212,31 @@ class FrmProEntriesController {
 			$order['limit'] = 1;
 		}
 
-		if ( $atts['ip'] ) {
-			$use_current = in_array( $atts['ip'], array( true, '1', 'current' ), true );
-			$query['ip'] = $use_current ? FrmAppHelper::get_ip_address() : $atts['ip'];
+		if ( $guest_entry_ids ) {
+			// Repeater rows belong to the remembered parent entry.
+			$query[] = array(
+				'or'             => 1,
+				'id'             => $guest_entry_ids,
+				'parent_item_id' => $guest_entry_ids,
+			);
 		}
+
+		if ( $atts['ip'] ) {
+			$query['ip'] = $use_current_ip ? FrmAppHelper::get_ip_address() : $atts['ip'];
+
+			if ( $use_current_ip && '' === $query['ip'] ) {
+				// An unknown IP matches no one, even with ownership checks turned off.
+				return array();
+			}
+
+			if ( $check_ownership && $use_current_ip && ( ! $current_user_id || ! current_user_can( 'frm_view_entries' ) ) ) {
+				// A shared IP permits guest prefilling, but never access to another account's entries.
+				$query[] = array( 'user_id' => array( 0, $current_user_id ) );
+			}
+		}
+
+		// Spam values are never shown on the front end.
+		$query = FrmProEntry::exclude_spam( $query, '' );
 
 		return FrmDb::get_results( 'frm_items', $query, 'post_id, id', $order );
 	}
@@ -3758,6 +4266,12 @@ class FrmProEntriesController {
 		}
 
 		$bg_color = FrmStylesController::get_style_val( $bg_color );
+
+		// Colors can be saved as rgb() or hsl(), and only a bare hex value needs the hash.
+		if ( is_callable( 'FrmStylesHelper::add_color_hash_if_needed' ) ) {
+			return 'background-color:' . FrmStylesHelper::add_color_hash_if_needed( (string) $bg_color ) . ';';
+		}
+
 		return 'background-color:#' . $bg_color . ';';
 	}
 
@@ -4042,9 +4556,35 @@ class FrmProEntriesController {
 			return;
 		}
 
-		$expiration = isset( $form->options['cookie_expiration'] ) ? ( (float) $form->options['cookie_expiration'] * 60 * 60 ) : 30000000;
+		$expiration = FrmProFormEntryLimitHelper::get_single_entry_cookie_expiration( $form->options );
+
+		if ( FrmProFormEntryLimitHelper::is_default_single_entry_limit( $form->options ) ) {
+			$value = current_time( 'mysql', 1 );
+		} else {
+			// Track each entry so they can be counted against the limit.
+			$value = FrmProFormEntryLimitHelper::get_single_entry_cookie_value( $form, (int) $entry_id );
+		}
+
 		$expiration = apply_filters( 'frm_cookie_expiration', $expiration, $form_id, $entry_id );
-		setcookie( 'frm_form' . $form_id . '_' . COOKIEHASH, current_time( 'mysql', 1 ), time() + $expiration, COOKIEPATH, COOKIE_DOMAIN, is_ssl() );
+		setcookie( FrmProFormEntryLimitHelper::get_single_entry_cookie_name( $form_id ), $value, time() + $expiration, COOKIEPATH, COOKIE_DOMAIN, is_ssl() );
+	}
+
+	/**
+	 * Check if a form can receive a front-end submission, so a trashed or hidden draft form does not create entries or run actions.
+	 * Older Lite versions do not have the check, so fall back to rejecting trashed forms.
+	 *
+	 * @since 7.2
+	 *
+	 * @param object $form The form being submitted.
+	 *
+	 * @return bool
+	 */
+	private static function form_accepts_front_end_entries( $form ) {
+		if ( method_exists( 'FrmFormsController', 'form_accepts_front_end_entries' ) ) {
+			return FrmFormsController::form_accepts_front_end_entries( $form );
+		}
+
+		return 'trash' !== $form->status;
 	}
 
 	/**
@@ -4089,7 +4629,7 @@ class FrmProEntriesController {
 
 		$form = FrmForm::getOne( $form_id );
 
-		if ( ! $form ) {
+		if ( ! $form || ! self::form_accepts_front_end_entries( $form ) ) {
 			echo json_encode( $response );
 			wp_die();
 		}
@@ -4097,6 +4637,10 @@ class FrmProEntriesController {
 		$is_ajax_on     = FrmProForm::is_ajax_on( $form );
 		$no_ajax_fields = $is_ajax_on ? false : array( 'file' );
 		$errors         = FrmEntryValidate::validate( wp_unslash( $_POST ), $no_ajax_fields );
+
+		if ( FrmProUploadSession::has_session() ) {
+			$response['upload_session_refreshed'] = true;
+		}
 
 		if ( $errors ) {
             $obj = array();
@@ -4160,7 +4704,7 @@ class FrmProEntriesController {
 			}
         }
 
-		$response = self::check_for_failed_form_submission( $response, $form->id );
+		$response = self::check_for_failed_form_submission( $response, $form );
 
 		if ( FrmProFieldCaptcha::posting_captcha_data() ) {
 			$checked = FrmProFieldCaptcha::checked();
@@ -4197,20 +4741,35 @@ class FrmProEntriesController {
 	/**
 	 * Confirm that the result of calling FrmFormsController::show_form added the failed message for a duplicate entry to the HTML.
 	 * If it did, move the message to the errors key instead of returning the content.
+	 * An empty error summary is included so the message has somewhere to show in the form.
 	 *
 	 * @since 5.5.4
 	 *
-	 * @param array      $response
-	 * @param int|string $form_id
+	 * @param array  $response
+	 * @param object $form
 	 *
 	 * @return array
 	 */
-	private static function check_for_failed_form_submission( $response, $form_id ) {
-		$frm_settings = FrmAppHelper::get_settings( array( 'current_form' => $form_id ) );
+	private static function check_for_failed_form_submission( $response, $form ) {
+		$frm_settings = FrmAppHelper::get_settings( array( 'current_form' => $form->id ) );
 
-		if ( str_contains( $response['content'], $frm_settings->failed_msg ) ) {
-			$response['errors']['failed'] = $frm_settings->failed_msg;
-			$response['content']          = '';
+		if ( '' === $frm_settings->failed_msg || ! str_contains( $response['content'], $frm_settings->failed_msg ) ) {
+			return $response;
+		}
+
+		$response['errors']['failed'] = $frm_settings->failed_msg;
+		$response['content']          = '';
+
+		if ( empty( $response['error_message'] ) ) {
+			$response['error_message'] = FrmFormsHelper::get_success_message(
+				array(
+					'message'  => '',
+					'form'     => $form,
+					'entry_id' => 0,
+					'class'    => FrmFormsHelper::form_error_class(),
+					'role'     => 'alert',
+				)
+			);
 		}
 
 		return $response;
@@ -4293,15 +4852,17 @@ class FrmProEntriesController {
 	 * @param array $values
 	 */
 	public static function setup_edit_vars( $values ) {
+		$use_request = FrmProFormsHelper::can_use_posted_form_settings();
+
 		if ( ! isset( $values['edit_value'] ) ) {
-			$values['edit_value'] = $_POST && isset( $_POST['options']['edit_value'] ) ? wp_kses_post( $_POST['options']['edit_value'] ) : __( 'Update', 'formidable' );
+			$values['edit_value'] = $use_request && $_POST && isset( $_POST['options']['edit_value'] ) ? wp_kses_post( $_POST['options']['edit_value'] ) : __( 'Update', 'formidable' );
 		}
 
 		if ( isset( $values['edit_msg'] ) ) {
         	return $values;
         }
 
-        if ( $_POST && isset( $_POST['options']['edit_msg'] ) ) {
+        if ( $use_request && $_POST && isset( $_POST['options']['edit_msg'] ) ) {
             $values['edit_msg'] = wp_kses_post( $_POST['options']['edit_msg'] );
         } else {
             $frmpro_settings    = FrmProAppHelper::get_settings();

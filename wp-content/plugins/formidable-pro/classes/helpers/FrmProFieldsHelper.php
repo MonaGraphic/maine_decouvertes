@@ -7,6 +7,36 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FrmProFieldsHelper {
 
 	/**
+	 * Filter display HTML using the source entries' author and editor permissions.
+	 *
+	 * @since 7.0
+	 *
+	 * @param string $html Display HTML, separate from the saved value.
+	 * @param array  $entries Source entry objects contributing to the display value.
+	 *
+	 * @return string
+	 */
+	public static function sanitize_entry_html( $html, $entries = array() ) {
+		if ( ! $entries ) {
+			$entries = array(
+				(object) array(
+					'user_id'    => 0,
+					'updated_by' => 0,
+				),
+			);
+		}
+
+		// A text field applies the shared author policy without remapping option labels or values.
+		$field_object = FrmFieldFactory::get_field_type( 'text' );
+
+		foreach ( $entries as $entry ) {
+			$html = $field_object->get_display_value( $html, array( 'entry' => $entry ) );
+		}
+
+		return FrmAppHelper::kses( $html, 'all' );
+	}
+
+	/**
 	 * Keep a record of fields that pass self::hide_on_page checks.
 	 * This way we can reference back later and possibly show the field in test mode.
 	 *
@@ -66,6 +96,7 @@ class FrmProFieldsHelper {
 			$field_obj = FrmFieldFactory::get_field_object( $field );
 
 			if ( $field->type === 'time' ) {
+				/** @var FrmProFieldTime $field_obj */
 				$field_obj->time_array_to_string( $value );
 			} elseif ( FrmAppHelper::is_empty_value( $unserialized ) || array_filter( $unserialized ) === array() ) {
 				$value = '';
@@ -97,6 +128,7 @@ class FrmProFieldsHelper {
 		);
 
 		$replace_field_id_shortcodes = ! isset( $args['replace_field_id_shortcodes'] ) || $args['replace_field_id_shortcodes'];
+		$unreplaced_value            = $value;
 
 		self::replace_non_standard_formidable_shortcodes( $pass_args, $value );
 
@@ -105,7 +137,9 @@ class FrmProFieldsHelper {
 		}
 
 		if ( ! isset( $args['do_shortcode'] ) || $args['do_shortcode'] ) {
+			FrmProFieldValueAccessController::start_default_value( $field, $unreplaced_value );
 			self::do_shortcode( $value, $allow_array );
+			FrmProFieldValueAccessController::end_default_value();
 		}
 
 		self::maybe_force_array( $value, $field, $allow_array );
@@ -260,6 +294,11 @@ class FrmProFieldsHelper {
 	private static function replace_shortcode_in_string( &$value, $args ) {
 		if ( isset( self::get_shortcode_to_functions()[ $args['shortcode'] ] ) ) {
 			$new_value = self::get_shortcode_value_from_function( $args['shortcode'] );
+
+			if ( in_array( $args['shortcode'], array( 'display_name', 'first_name', 'last_name', 'post_title' ), true ) ) {
+				// Users and post authors can change these, and the default value may have its shortcodes processed next.
+				self::escape_shortcodes( $new_value );
+			}
 		} else {
 			$new_value = self::get_other_shortcode_values( $args );
 		}
@@ -311,18 +350,26 @@ class FrmProFieldsHelper {
 			case 'user_meta':
 				if ( isset( $atts['key'] ) ) {
 					$new_value = FrmProAppHelper::get_current_user_value( $atts['key'], false );
+					// User meta may be saved by the user.
+					self::escape_shortcodes( $new_value );
 				}
 				break;
 
 			case 'post_meta':
 				if ( isset( $atts['key'] ) ) {
 					$new_value = FrmProAppHelper::get_current_post_value( $atts['key'] );
+					// Post meta may be saved by the post author.
+					self::escape_shortcodes( $new_value );
 				}
 				break;
 
 			case 'if get':
+				$new_value = self::do_get_shortcode( $args );
+				break;
+
 			case 'get':
 				$new_value = self::do_get_shortcode( $args );
+				self::escape_shortcodes( $new_value );
 				break;
 
 			case 'auto_id':
@@ -332,6 +379,8 @@ class FrmProFieldsHelper {
 			case 'server':
 				if ( isset( $atts['param'] ) ) {
 					$new_value = FrmAppHelper::get_server_value( $atts['param'] );
+					// Headers like HTTP_USER_AGENT and HTTP_REFERER are sent by the visitor.
+					self::escape_shortcodes( $new_value );
 				}
 				break;
 
@@ -369,6 +418,27 @@ class FrmProFieldsHelper {
 		$shortcode_atts              = FrmShortcodeHelper::get_shortcode_attribute_array( stripslashes( $args['matches'][3][ $args['match_key'] ] ) );
 		$shortcode_atts['short_key'] = $args['matches'][0][ $args['match_key'] ];
 		FrmProContent::check_conditional_shortcode( $value, $args['new_value'], $shortcode_atts, 'get', 'if' );
+	}
+
+	/**
+	 * Encode the opening brackets in a value from the request, so a visitor cannot add a
+	 * shortcode that runs when the text around it is processed.
+	 *
+	 * @since 7.0.1
+	 *
+	 * @param mixed $value A string, or an array of strings.
+	 *
+	 * @return void
+	 */
+	public static function escape_shortcodes( &$value ) {
+		if ( is_array( $value ) ) {
+			array_walk_recursive( $value, array( self::class, 'escape_shortcodes' ) );
+			return;
+		}
+
+		if ( is_string( $value ) ) {
+			$value = str_replace( '[', '&#91;', $value );
+		}
 	}
 
 	/**
@@ -811,6 +881,8 @@ class FrmProFieldsHelper {
 			}
 
 			if ( is_array( $new_value ) ) {
+				// Escape any shortcodes in the submitted values to prevent them from processing.
+				self::escape_shortcodes( $new_value );
 				$value = $new_value;
 			} else {
 				if ( empty( $using_default ) ) {
@@ -954,6 +1026,7 @@ class FrmProFieldsHelper {
 		}
 
 		if ( $field->type === 'address' ) {
+			/** @var FrmFieldAddress $field_obj */
 			$field_obj = FrmFieldFactory::get_field_object( $field );
 			$value     = $field_obj->address_string_to_array( $value );
 		} elseif ( FrmField::is_field_with_multiple_values( $field ) && ( in_array( $field->type, array( 'data', 'lookup' ), true ) || ! in_array( $value, (array) $field->options ) ) ) {
@@ -1048,6 +1121,7 @@ class FrmProFieldsHelper {
 		}
 
 		self::maybe_use_default_value( $values );
+		self::maybe_restore_default_on_skipped_page( $values );
 		self::maybe_show_hidden_field( $field, $values, true );
 		self::prepare_post_fields( $field, $values );
 		self::add_field_javascript( $values );
@@ -1205,6 +1279,42 @@ class FrmProFieldsHelper {
 	}
 
 	/**
+	 * Keep the default value of a field that sits on a conditionally skipped page.
+	 *
+	 * Validation clears the value of a conditionally hidden field and writes that empty value back to
+	 * $_POST. On a multi page form the field is then re-rendered as a hidden input carrying the empty
+	 * value forward, and because a posted value takes precedence over the default, the default is lost
+	 * for the rest of the submission. It never comes back, even once the page is shown again.
+	 * See https://github.com/Strategy11/formidable-pro/issues/5470.
+	 *
+	 * The field is not on the current page, so this value is never shown to anyone. It only keeps the
+	 * default available for the moment the page is shown again. Validation still clears the value on
+	 * submit, so a field whose page is still skipped is saved without a value.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array $values Field values array, passed by reference.
+	 *
+	 * @return void
+	 */
+	private static function maybe_restore_default_on_skipped_page( &$values ) {
+		if ( ! $_POST ) {
+			// Nothing has been posted, so the default value is already in place.
+			return;
+		}
+
+		if ( FrmAppHelper::is_empty_value( $values['default_value'] ) || FrmAppHelper::is_not_empty_value( $values['value'] ) ) {
+			return;
+		}
+
+		if ( ! self::is_on_skipped_page( $values ) ) {
+			return;
+		}
+
+		$values['value'] = $values['default_value'];
+	}
+
+	/**
 	 * @param stdClass $field
 	 * @param array    $values
 	 *
@@ -1261,6 +1371,10 @@ class FrmProFieldsHelper {
 	private static function maybe_remove_separate_value( $field, &$opt ) {
 		// If we don't check for product, we lose the 'price' key of the product options array
 		if ( FrmField::is_field_type( $field, 'product' ) || ! is_array( $opt ) || ! isset( $opt['label'] ) || FrmProImages::has_image_options( $field ) ) {
+			return;
+		}
+
+		if ( isset( $opt['group'] ) && '' !== $opt['group'] ) {
 			return;
 		}
 
@@ -1327,18 +1441,12 @@ class FrmProFieldsHelper {
 
 		$tags = get_the_terms( $post_id, $values['taxonomy'] );
 
-		if ( ! $tags ) {
+		if ( ! $tags || is_wp_error( $tags ) ) {
 			$values['value'] = '';
 			return;
 		}
 
-		$names = array();
-
-		foreach ( $tags as $tag ) {
-			$names[] = $tag->name;
-		}
-
-		$values['value'] = implode( ', ', $names );
+		$values['value'] = implode( ', ', array_column( $tags, 'name' ) );
 	}
 
 	/**
@@ -1487,23 +1595,107 @@ class FrmProFieldsHelper {
 
 		self::maybe_initialize_global_rules_array();
 
-		$logic_rules = self::get_logic_rules_for_field( $field );
+		$field          = FrmProConditionalLogicController::prepare_logic_for_rules( $field );
+		$logic_rules    = self::get_logic_rules_for_field( $field );
+		$condition_keys = array();
+
+		// Match prepare_conditional_logic() and get_conditional_logic_outcomes() on submission.
+		$field['hide_field_cond'] = ! empty( $field['hide_field_cond'] ) ? (array) $field['hide_field_cond'] : array( '==' );
 
 		foreach ( $field['hide_field'] as $i => $logic_field_id ) {
+			if ( ! isset( $field['hide_field_cond'][ $i ] ) ) {
+				continue;
+			}
+
+			$static_outcome = FrmProConditionalLogicController::get_static_outcome(
+				array(
+					'field'    => $field,
+					'field_id' => $field['id'],
+					'key'      => $i,
+				)
+			);
+
+			if ( null !== $static_outcome ) {
+				// The outcome is already known, so the browser uses it as is and no field needs to be watched.
+				$add_field                   = true;
+				$condition_keys[]            = $i;
+				$logic_rules['conditions'][] = array(
+					'fieldId'       => (string) $logic_field_id,
+					'staticOutcome' => $static_outcome,
+				);
+				continue;
+			}
+
 			if ( ! self::maybe_initialize_logic_field_rules_by_id( $logic_field_id, $field ) ) {
 				continue;
 			}
 
 			$add_field = true;
 
-			self::add_condition_to_logic_rules( $field, $i, $logic_rules );
+			if ( self::add_condition_to_logic_rules( $field, $i, $logic_rules ) ) {
+				$condition_keys[] = $i;
+			}
 
-			self::add_to_logic_field_dependents( $logic_field_id, $field['id'] );
+			/**
+			 * Filters the fields watched by a condition, for example to also watch a field the value is compared to.
+			 *
+			 * @since 7.1
+			 *
+			 * @param array<int|string> $dependencies Field references to watch, like the condition's own field ID.
+			 * @param array             $field        The dependent field settings.
+			 * @param int|string        $i            The condition key.
+			 */
+			$dependencies = apply_filters( 'frm_conditional_logic_dependencies', array( $logic_field_id ), $field, $i );
+
+			if ( ! is_array( $dependencies ) ) {
+				$dependencies = array( $logic_field_id );
+			}
+
+			foreach ( $dependencies as $dependency ) {
+				if ( self::maybe_initialize_logic_field_rules_by_id( $dependency, $field ) ) {
+					list( $base_logic_field_id, ) = FrmProConditionalLogicController::get_logic_field_id_and_sub_key( $dependency );
+					self::add_to_logic_field_dependents( $base_logic_field_id, $field['id'] );
+				}
+			}
 		}
 		unset( $i, $logic_field_id );
 
 		if ( empty( $add_field ) ) {
 			return;
+		}
+
+		/**
+		 * Filters the conditional logic rules of a field before they are sent to the browser.
+		 *
+		 * This runs once for each field on a page load, after its conditions are added. The rules
+		 * can already hold the field's "dependents" when the field is also a trigger for other
+		 * fields, but never conditions from an earlier call, so "condition_keys" always matches
+		 * $logic_rules['conditions'] item for item.
+		 *
+		 * Set $logic_rules['filterOutcomes'] to true to have the browser dispatch the frmLogicOutcomes
+		 * event on the document each time this field's conditions are checked. Without it, the event
+		 * is not dispatched for the field.
+		 *
+		 * @since 7.1
+		 *
+		 * @param array $logic_rules The logic rules, including "anyAll" and "conditions".
+		 * @param array $args        {
+		 *
+		 *     @type array $field          The field the logic belongs to.
+		 *     @type array $condition_keys The field option key of each item in $logic_rules['conditions'], in the same order.
+		 * }
+		 */
+		$filtered_rules = apply_filters(
+			'frm_conditional_logic_rules',
+			$logic_rules,
+			array(
+				'field'          => $field,
+				'condition_keys' => $condition_keys,
+			)
+		);
+
+		if ( is_array( $filtered_rules ) ) {
+			$logic_rules = $filtered_rules;
 		}
 
 		// Add current field's logic rules to global rules array
@@ -1737,15 +1929,17 @@ class FrmProFieldsHelper {
 	private static function maybe_initialize_logic_field_rules_by_id( $logic_field_id, $dependent_field ) {
 		global $frm_vars;
 
-		if ( ! is_numeric( $logic_field_id ) ) {
+		list( $base_field_id, ) = FrmProConditionalLogicController::get_logic_field_id_and_sub_key( $logic_field_id );
+
+		if ( ! is_numeric( $base_field_id ) ) {
 			return false;
 		}
 
-		if ( isset( $frm_vars['rules'][ $logic_field_id ] ) ) {
+		if ( isset( $frm_vars['rules'][ $base_field_id ] ) ) {
 			return true;
 		}
 
-		$logic_field = self::get_field_from_conditional_logic( $logic_field_id );
+		$logic_field = self::get_field_from_conditional_logic( $base_field_id );
 
 		if ( ! $logic_field ) {
 			return false;
@@ -1760,14 +1954,17 @@ class FrmProFieldsHelper {
 	 * Add a row of conditional logic to the logic_rules array
 	 *
 	 * @since 2.01.0
+	 * @since 7.1 Returns whether the condition was added.
 	 *
 	 * @param array $field
 	 * @param int $i
 	 * @param array $logic_rules
+	 *
+	 * @return bool
 	 */
 	private static function add_condition_to_logic_rules( $field, $i, &$logic_rules ) {
 		if ( ! isset( $field['hide_opt'][ $i ] ) ) {
-			return;
+			return false;
 		}
 
 		if ( ! isset( $field['hide_field_cond'][ $i ] ) ) {
@@ -1779,6 +1976,8 @@ class FrmProFieldsHelper {
 			'operator' => $field['hide_field_cond'][ $i ],
 			'value'    => self::prepare_logic_setting( $field['hide_opt'][ $i ], $field ),
 		);
+
+		return true;
 	}
 
 	/**
@@ -1995,11 +2194,7 @@ class FrmProFieldsHelper {
 
 		$args       = apply_filters( 'frm_get_categories', $args, $field );
         $categories = get_categories( $args );
-        $options    = array();
-
-		foreach ( $categories as $cat ) {
-			$options[ $cat->term_id ] = $cat->name;
-		}
+        $options    = wp_list_pluck( $categories, 'name', 'term_id' );
 
 		$options = FrmProFieldsController::order_values( $options, array( 'dynamic_field' => $field ) );
 
@@ -2362,8 +2557,9 @@ class FrmProFieldsHelper {
 
 		$default_date = self::get_default_cal_date( $start_year, $end_year );
 
-		$locale = FrmField::get_option( $field, 'locale' );
-		$unique = FrmField::get_option( $field, 'unique' );
+		$locale       = FrmField::get_option( $field, 'locale' );
+		$unique       = FrmField::get_option( $field, 'unique' );
+		$allow_typing = FrmField::get_option( $field, 'allow_typing' );
 
 		$field = (array) $field;
 
@@ -2375,6 +2571,7 @@ class FrmProFieldsHelper {
 			'field_id'     => $field['id'],
 			'entry_id'     => $id,
 			'default_date' => $default_date,
+			'allow_typing' => '' === $allow_typing || (bool) $allow_typing,
 		);
 		$frm_vars['datepicker_loaded'][ $field_key ] = $field_js;
 	}
@@ -4083,7 +4280,7 @@ class FrmProFieldsHelper {
 						<?php esc_html_e( 'Medium', 'formidable' ); ?>
 					</option>
 					<option class="frm_subopt" value="<?php echo esc_attr( $field->field_key ); ?> size=large">
-						<?php esc_html_e( 'Large', 'formidable' ); ?>
+						<?php esc_html_e( 'Large', 'formidable-pro' ); ?>
 					</option>
 					<option class="frm_subopt" value="<?php echo esc_attr( $field->field_key ); ?> size=full">
 						<?php esc_html_e( 'Full Size', 'formidable-pro' ); ?>
@@ -4184,6 +4381,17 @@ class FrmProFieldsHelper {
 	}
 
 	/**
+	 * Feature detection for the field and page path filter.
+	 *
+	 * @since 7.1
+	 *
+	 * @return bool
+	 */
+	public static function supports_forward_branches() {
+		return true;
+	}
+
+	/**
 	 * Check if a field is conditionally hidden
 	 *
 	 * @param object $field
@@ -4192,6 +4400,27 @@ class FrmProFieldsHelper {
 	 * @return bool
 	 */
 	public static function is_field_hidden( $field, $values ) {
+		if ( 'form' === $field->type ) {
+			$subform = FrmForm::getOne( FrmField::get_option( $field, 'form_select' ) );
+
+			if ( $subform && FrmProNestedFormsController::is_hidden_embedded_draft( $subform, FrmFieldsHelper::convert_field_object_to_flat_array( $field ) ) ) {
+				return true;
+			}
+		}
+
+		/**
+		 * Skip a field or page before checking its visibility conditions.
+		 *
+		 * @since 7.1
+		 *
+		 * @param bool   $skipped Whether the field is outside the active path.
+		 * @param object $field   Field being evaluated.
+		 * @param array  $values  Entry values used for the path.
+		 */
+		if ( true === apply_filters( 'frm_field_is_skipped', false, $field, $values ) ) {
+			return true;
+		}
+
 		return ! self::is_field_conditionally_shown( $field, $values );
 	}
 
@@ -4213,7 +4442,9 @@ class FrmProFieldsHelper {
 		self::prepare_conditional_logic( $field );
 
 		$logic_outcomes = self::get_conditional_logic_outcomes( $field, $values );
-		$visible        = self::is_field_visible_from_logic_outcomes( $field, $logic_outcomes );
+
+		// With no condition left to check, like when every condition's field was deleted, the browser shows the field.
+		$visible = ! $logic_outcomes || self::is_field_visible_from_logic_outcomes( $field, $logic_outcomes );
 
 		if ( $visible && ! self::dynamic_field_has_options( $field, $values ) ) {
 			$visible = false;
@@ -4274,25 +4505,169 @@ class FrmProFieldsHelper {
 	 */
 	private static function get_conditional_logic_outcomes( $field, $values ) {
 		$logic_outcomes = array();
+		$flat_field     = null;
 
 		foreach ( $field->field_options['hide_field'] as $logic_key => $logic_field ) {
 			if ( ! isset( $field->field_options['hide_field_cond'][ $logic_key ] ) ) {
 				continue;
 			}
 
+			if ( null === $flat_field ) {
+				// Pass the same field shape that setup_conditional_fields() passes for browser rules.
+				$flat_field = FrmFieldsHelper::convert_field_object_to_flat_array( $field );
+			}
+
+			$static_outcome = FrmProConditionalLogicController::get_static_outcome(
+				array(
+					'field'    => $flat_field,
+					'field_id' => $field->id,
+					'key'      => $logic_key,
+				)
+			);
+
+			if ( null !== $static_outcome ) {
+				$logic_outcomes[ $logic_key ] = $static_outcome;
+				continue;
+			}
+
+			list( $base_logic_field_id, ) = FrmProConditionalLogicController::get_logic_field_id_and_sub_key( $logic_field );
+
+			if ( '' === (string) $base_logic_field_id ) {
+				// The browser skips a condition with no field selected, so skip it here too.
+				continue;
+			}
+
+			$logic_field_type = FrmField::get_type( $base_logic_field_id );
+
+			if ( ! $logic_field_type && is_numeric( $base_logic_field_id ) ) {
+				// The browser skips a condition whose field was deleted, so skip it here too.
+				continue;
+			}
+
 			$observed_value = self::get_observed_logic_value( $field, $values, $logic_field, $logic_key );
 			$logic_value    = self::get_conditional_logic_value( $field, $logic_key, $observed_value );
 
-			if ( 'date' === FrmField::get_type( $logic_field ) ) {
+			if ( 'date' === $logic_field_type ) {
 				$observed_value = self::prepare_date_value( $observed_value );
 				$logic_value    = self::prepare_date_value( $logic_value );
 			}
 
-			$operator         = $field->field_options['hide_field_cond'][ $logic_key ];
-			$logic_outcomes[] = FrmFieldsHelper::value_meets_condition( $observed_value, $operator, $logic_value );
+			$operator = $field->field_options['hide_field_cond'][ $logic_key ];
+			$met      = null;
+
+			if ( 'file' === $logic_field_type ) {
+				$has_file = self::file_logic_field_has_file( $field, $base_logic_field_id, $observed_value );
+				$met      = FrmProConditionalLogicController::file_condition_is_met( $has_file, $operator, $logic_value );
+			}
+
+			if ( null === $met ) {
+				$met = FrmFieldsHelper::value_meets_condition( $observed_value, $operator, $logic_value );
+			}
+
+			/**
+			 * Filters a condition's outcome using the submitted values.
+			 *
+			 * The observed and logic values in $args are the ones Pro compared, so a callback does
+			 * not need to read item_meta again. They are already resolved for repeater and embedded
+			 * form rows, combo sub fields, and default values on the first page load. The logic value
+			 * has its shortcodes like [date] and [get param=x] and "current_user" processed, and is
+			 * adjusted for Dynamic fields. When the condition's field is a Date field, both values
+			 * are converted to Y-m-d.
+			 *
+			 * @since 7.1
+			 *
+			 * @param bool       $outcome The outcome of Pro's comparison.
+			 * @param object     $field   The dependent field.
+			 * @param int|string $key     The condition key.
+			 * @param array      $values  The submitted entry values.
+			 * @param array      $args    {
+			 *
+			 *     @type mixed      $observed_value The submitted value of the condition's field. An array for multiple values.
+			 *     @type mixed      $logic_value    The prepared value from the condition's "hide_opt" setting.
+			 *     @type string     $operator       The comparison operator, like "==".
+			 *     @type int|string $logic_field    The condition's "hide_field" setting as saved, like "12" or "12_last".
+			 * }
+			 */
+			$met = apply_filters(
+				'frm_conditional_logic_condition_met',
+				$met,
+				$field,
+				$logic_key,
+				$values,
+				array(
+					'observed_value' => $observed_value,
+					'logic_value'    => $logic_value,
+					'operator'       => $operator,
+					'logic_field'    => $logic_field,
+				)
+			);
+
+			$logic_outcomes[ $logic_key ] = (bool) $met;
 		}
 
 		return $logic_outcomes;
+	}
+
+	/**
+	 * Check if a File Upload field used in conditional logic has a file. Without Dropzone
+	 * (disabled with the frm_load_dropzone hook), a new file is still in $_FILES while the
+	 * conditional logic is checked, so it is not in the submitted values yet.
+	 *
+	 * @since 7.1
+	 *
+	 * @param object     $field          The dependent field.
+	 * @param int|string $logic_field_id The File Upload field id.
+	 * @param mixed      $observed_value The submitted value of the File Upload field.
+	 *
+	 * @return bool
+	 */
+	private static function file_logic_field_has_file( $field, $logic_field_id, $observed_value ) {
+		if ( FrmProConditionalLogicController::file_value_has_file( $observed_value ) ) {
+			return true;
+		}
+
+		$file_names = array( 'file' . $logic_field_id );
+
+		if ( isset( $field->temp_id ) && $field->id != $field->temp_id ) {
+			// Match the "file{id}-{row}" input name of a File Upload field in the same repeater row.
+			$id_parts = explode( '-', $field->temp_id );
+
+			if ( isset( $id_parts[2] ) ) {
+				$file_names[] = 'file' . $logic_field_id . '-' . $id_parts[2];
+			}
+		}
+
+		foreach ( $file_names as $file_name ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			if ( isset( $_FILES[ $file_name ] ) && self::native_upload_has_file( $_FILES[ $file_name ] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check for at least one successfully received native upload.
+	 *
+	 * @since 7.1
+	 *
+	 * @param array $upload The native upload's names, temporary paths, and error codes.
+	 *
+	 * @return bool
+	 */
+	private static function native_upload_has_file( $upload ) {
+		$names  = (array) ( $upload['name'] ?? array() );
+		$errors = (array) ( $upload['error'] ?? array() );
+		$paths  = (array) ( $upload['tmp_name'] ?? array() );
+
+		foreach ( $names as $key => $name ) {
+			if ( $name && ! empty( $paths[ $key ] ) && isset( $errors[ $key ] ) && UPLOAD_ERR_OK === (int) $errors[ $key ] ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -4386,6 +4761,28 @@ class FrmProFieldsHelper {
 		$any_all = $field->field_options['any_all'] ?? 'any';
 		$visible = 'show' === $action;
 
+		if ( ! in_array( $action, array( 'show', 'hide', 'enable', 'disable' ), true ) ) {
+			// An effect from an add-on that is not active, like "require", never hides the field or discards its value.
+			return true;
+		}
+
+		/**
+		 * Allows the conditional logic outcomes to be joined another way, for example when the conditions are split into groups.
+		 *
+		 * Return true when the conditions are met, false when they are not, or null to join the outcomes with "any_all" as usual.
+		 *
+		 * @since 7.1
+		 *
+		 * @param bool|null $met            Null until the outcomes are joined.
+		 * @param array     $logic_outcomes The outcome of each condition, keyed like the field's "hide_field" option.
+		 * @param object    $field          The field the logic belongs to.
+		 */
+		$met = apply_filters( 'frm_conditional_logic_outcomes_met', null, $logic_outcomes, $field );
+
+		if ( is_bool( $met ) ) {
+			return $met ? $visible : ! $visible;
+		}
+
 		self::check_logic_outcomes( $any_all, $logic_outcomes, $visible );
 
 		return $visible;
@@ -4447,6 +4844,98 @@ class FrmProFieldsHelper {
 	}
 
 	/**
+	 * Returns true if loading the first page of a multi page form for the first time.
+	 *
+	 * @since 7.0
+	 *
+	 * @param object $field
+	 *
+	 * @return bool
+	 */
+	private static function is_initial_page_load( $field ) {
+		global $frm_vars;
+
+		if ( isset( $_POST['frm_next_page'] ) || isset( $_POST[ 'frm_page_order_' . $field->form_id ] ) ) {
+			// $_POST already has pagination info in it, so this isn't the initial page load.
+			return false;
+		}
+
+		return isset( $frm_vars['next_page'][ $field->form_id ] );
+	}
+
+	/**
+	 * @since 7.0
+	 *
+	 * @param int $field_order
+	 * @param int $form_id
+	 *
+	 * @return array
+	 */
+	private static function get_default_values_for_fields_on_first_page( $field_order, $form_id ) {
+		static $memoized = array();
+
+		if ( isset( $memoized[ $form_id ][ $field_order ] ) ) {
+			return $memoized[ $form_id ][ $field_order ];
+		}
+
+		$result = FrmDb::get_results(
+			'frm_fields',
+			array(
+				'field_order <-' => $field_order,
+				'form_id'        => $form_id,
+			),
+			'id,type,default_value'
+		);
+
+		$default_values = array();
+
+		foreach ( $result as $row ) {
+			$default_value = $row->default_value;
+			// Only types with array_allowed (checkbox, name, address, etc.) store this JSON/serialized.
+			FrmFieldsHelper::prepare_field_value( $default_value, $row->type );
+			$default_values[ $row->id ] = $default_value;
+		}
+
+		$memoized[ $form_id ][ $field_order ] = $default_values;
+
+		return $default_values;
+	}
+
+	/**
+	 * Returns the default value for a field.
+	 *
+	 * @since 7.0
+	 *
+	 * @param int $logic_field_id
+	 * @param int $field_order
+	 * @param int $form_id
+	 *
+	 * @return int|string
+	 */
+	private static function get_default_value_for_field( $logic_field_id, $field_order, $form_id ) {
+		$default_values = self::get_default_values_for_fields_on_first_page( $field_order, $form_id );
+		return $default_values[ $logic_field_id ] ?? '';
+	}
+
+	/**
+	 * Restricted to page break fields, since a default value is only meaningful for
+	 * deciding whether to skip a page. Other fields that check their own hidden state
+	 * (total, range, summary, entry validation, etc.) keep their existing behavior,
+	 * so this doesn't change what they consider hidden on the first page load.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array  $values
+	 * @param int    $logic_field_id
+	 * @param object $field
+	 *
+	 * @return bool
+	 */
+	private static function should_set_default_value( $values, $logic_field_id, $field ) {
+		return isset( $field->type ) && 'break' === $field->type && ! isset( $values['item_meta'][ $logic_field_id ] ) && self::is_initial_page_load( $field );
+	}
+
+	/**
 	 * Get the observed value from a logic field.
 	 *
 	 * @since 2.02.03
@@ -4461,15 +4950,21 @@ class FrmProFieldsHelper {
 	private static function get_observed_logic_value( $field, $values, $logic_field_id, $logic_key = false ) {
 		$observed_value = '';
 
-		if ( isset( $values['item_meta'][ $logic_field_id ] ) ) {
+		list( $base_field_id, $sub_field_key ) = FrmProConditionalLogicController::get_logic_field_id_and_sub_key( $logic_field_id );
+
+		if ( self::should_set_default_value( $values, $base_field_id, $field ) ) {
+			$values['item_meta'][ $base_field_id ] = self::get_default_value_for_field( $base_field_id, $field->field_order, $field->form_id );
+		}
+
+		if ( isset( $values['item_meta'][ $base_field_id ] ) ) {
 			// Logic field is not repeating/embedded
-			$observed_value = $values['item_meta'][ $logic_field_id ];
+			$observed_value = $values['item_meta'][ $base_field_id ];
 		} elseif ( isset( $field->temp_id ) && $field->id != $field->temp_id ) {
 			// Logic field is repeating/embedded
 			$id_parts = explode( '-', $field->temp_id );
 
-			if ( isset( $_POST['item_meta'][ $id_parts[1] ][ $id_parts[2] ] ) && isset( $_POST['item_meta'][ $id_parts[1] ][ $id_parts[2] ][ $logic_field_id ] ) ) {
-				$observed_value = wp_unslash( $_POST['item_meta'][ $id_parts[1] ][ $id_parts[2] ][ $logic_field_id ] );
+			if ( isset( $_POST['item_meta'][ $id_parts[1] ][ $id_parts[2] ] ) && isset( $_POST['item_meta'][ $id_parts[1] ][ $id_parts[2] ][ $base_field_id ] ) ) {
+				$observed_value = wp_unslash( $_POST['item_meta'][ $id_parts[1] ][ $id_parts[2] ][ $base_field_id ] );
 			}
 		} elseif ( false !== $logic_key && ! empty( $field->field_options['in_section'] ) ) {
 			$repeater_id = $field->field_options['in_section'];
@@ -4477,21 +4972,26 @@ class FrmProFieldsHelper {
 			if ( ! empty( $values['item_meta'][ $repeater_id ] ) ) {
 				$repeater_meta = $values['item_meta'][ $repeater_id ];
 
-				if ( ! empty( $repeater_meta[ $logic_key ][ $logic_field_id ] ) ) {
-					$observed_value = $repeater_meta[ $logic_key ][ $logic_field_id ];
+				if ( ! empty( $repeater_meta[ $logic_key ][ $base_field_id ] ) ) {
+					$observed_value = $repeater_meta[ $logic_key ][ $base_field_id ];
 				}
 			} else {
 				// Handle an embedded field inside of a section.
 				$embed_field_id = self::check_values_for_embed_field_id( $values, $field->form_id );
 
-				if ( -1 !== $embed_field_id && isset( $values['item_meta'][ $embed_field_id ][ $logic_key ][ $logic_field_id ] ) ) {
-					$observed_value = $values['item_meta'][ $embed_field_id ][ $logic_key ][ $logic_field_id ];
+				if ( -1 !== $embed_field_id && isset( $values['item_meta'][ $embed_field_id ][ $logic_key ][ $base_field_id ] ) ) {
+					$observed_value = $values['item_meta'][ $embed_field_id ][ $logic_key ][ $base_field_id ];
 				}
 			}
 		}
 
+		if ( false !== $sub_field_key ) {
+			// Match against a single sub field's value (e.g. Address's State, Name's Last) instead of the whole combo field.
+			return is_array( $observed_value ) && isset( $observed_value[ $sub_field_key ] ) ? $observed_value[ $sub_field_key ] : '';
+		}
+
 		// Flatten a name field observed value for conditional logic.
-		if ( is_array( $observed_value ) && 'name' === FrmField::get_type( $logic_field_id ) ) {
+		if ( is_array( $observed_value ) && 'name' === FrmField::get_type( $base_field_id ) ) {
 			return implode( ' ', $observed_value );
 		}
 
@@ -4572,7 +5072,8 @@ class FrmProFieldsHelper {
 	 * @return bool
 	 */
 	private static function is_dynamic_field( $field_id ) {
-		return FrmField::get_type( $field_id ) === 'data';
+		list( $base_field_id, ) = FrmProConditionalLogicController::get_logic_field_id_and_sub_key( $field_id );
+		return FrmField::get_type( $base_field_id ) === 'data';
 	}
 
 	/**
@@ -4799,6 +5300,10 @@ class FrmProFieldsHelper {
 			'id'    => $html_id,
 			'value' => $checked,
 		);
+
+		if ( 'file' === $field['original_type'] ) {
+			$html_atts['data-frmfile'] = $field['id'];
+		}
 		?>
 		<input <?php FrmAppHelper::array_to_html_params( $html_atts, true ); ?> <?php do_action( 'frm_field_input_html', $field ); ?> />
 		<?php
@@ -5229,47 +5734,52 @@ class FrmProFieldsHelper {
 
 	/**
 	 * @since 5.4.1
+	 * @since 7.0 This uses the Lite implementation when Lite is up to date.
 	 *
 	 * @return array<string,string>
 	 */
 	public static function get_autocomplete_options() {
+		if ( is_callable( 'FrmFieldsHelper::get_autocomplete_options' ) ) {
+			return FrmFieldsHelper::get_autocomplete_options();
+		}
+
 		return array(
-			'on'                   => __( 'On', 'formidable-pro' ),
-			'off'                  => __( 'Off', 'formidable-pro' ),
-			'additional-name'      => __( 'Additional name', 'formidable-pro' ),
-			'bday'                 => __( 'Birthday', 'formidable-pro' ),
-			'bday-day'             => __( 'Birthday day', 'formidable-pro' ),
-			'bday-month'           => __( 'Birthday month', 'formidable-pro' ),
-			'bday-year'            => __( 'Birthday year', 'formidable-pro' ),
+			'on'                   => __( 'On', 'formidable' ),
+			'off'                  => __( 'Off', 'formidable' ),
+			'additional-name'      => __( 'Additional name', 'formidable' ),
+			'bday'                 => __( 'Birthday', 'formidable' ),
+			'bday-day'             => __( 'Birthday day', 'formidable' ),
+			'bday-month'           => __( 'Birthday month', 'formidable' ),
+			'bday-year'            => __( 'Birthday year', 'formidable' ),
 			'country'              => __( 'Country', 'formidable' ),
-			'country-name'         => __( 'Country name', 'formidable-pro' ),
-			'current-password'     => __( 'Current password', 'formidable-pro' ),
+			'country-name'         => __( 'Country name', 'formidable' ),
+			'current-password'     => __( 'Current password', 'formidable' ),
 			'email'                => __( 'Email', 'formidable' ),
-			'family-name'          => __( 'Family name', 'formidable-pro' ),
-			'given-name'           => __( 'Given name', 'formidable-pro' ),
-			'honorific-prefix'     => __( 'Honorific prefix', 'formidable-pro' ),
-			'honorific-suffix'     => __( 'Honorific suffix', 'formidable-pro' ),
-			'impp'                 => __( 'IMPP', 'formidable-pro' ),
-			'language'             => __( 'Language', 'formidable-pro' ),
+			'family-name'          => __( 'Family name', 'formidable' ),
+			'given-name'           => __( 'Given name', 'formidable' ),
+			'honorific-prefix'     => __( 'Honorific prefix', 'formidable' ),
+			'honorific-suffix'     => __( 'Honorific suffix', 'formidable' ),
+			'impp'                 => __( 'IMPP', 'formidable' ),
+			'language'             => __( 'Language', 'formidable' ),
 			'name'                 => __( 'Name', 'formidable' ),
-			'new-password'         => __( 'New password', 'formidable-pro' ),
-			'one-time-code'        => __( 'One time code', 'formidable-pro' ),
-			'organization'         => __( 'Organization', 'formidable-pro' ),
-			'organization-title'   => __( 'Organization title', 'formidable-pro' ),
-			'photo'                => __( 'Photo', 'formidable-pro' ),
-			'postal-code'          => __( 'Postal Code', 'formidable-pro' ),
-			'sex'                  => __( 'Sex', 'formidable-pro' ),
-			'street-address'       => __( 'Street address', 'formidable-pro' ),
-			'tel'                  => __( 'Tel', 'formidable-pro' ),
-			'tel-area-code'        => __( 'Tel area code', 'formidable-pro' ),
-			'tel-country-code'     => __( 'Tel country code', 'formidable-pro' ),
-			'tel-extension'        => __( 'Tel extension', 'formidable-pro' ),
-			'tel-local'            => __( 'Tel local', 'formidable-pro' ),
-			'tel-national'         => __( 'Tel national', 'formidable-pro' ),
-			'transaction-amount'   => __( 'Transaction amount', 'formidable-pro' ),
-			'transaction-currency' => __( 'Transaction currency', 'formidable-pro' ),
-			'url'                  => __( 'URL', 'formidable-pro' ),
-			'username'             => __( 'Username', 'formidable-pro' ),
+			'new-password'         => __( 'New password', 'formidable' ),
+			'one-time-code'        => __( 'One time code', 'formidable' ),
+			'organization'         => __( 'Organization', 'formidable' ),
+			'organization-title'   => __( 'Organization title', 'formidable' ),
+			'photo'                => __( 'Photo', 'formidable' ),
+			'postal-code'          => __( 'Postal Code', 'formidable' ),
+			'sex'                  => __( 'Sex', 'formidable' ),
+			'street-address'       => __( 'Street address', 'formidable' ),
+			'tel'                  => __( 'Tel', 'formidable' ),
+			'tel-area-code'        => __( 'Tel area code', 'formidable' ),
+			'tel-country-code'     => __( 'Tel country code', 'formidable' ),
+			'tel-extension'        => __( 'Tel extension', 'formidable' ),
+			'tel-local'            => __( 'Tel local', 'formidable' ),
+			'tel-national'         => __( 'Tel national', 'formidable' ),
+			'transaction-amount'   => __( 'Transaction amount', 'formidable' ),
+			'transaction-currency' => __( 'Transaction currency', 'formidable' ),
+			'url'                  => __( 'URL', 'formidable' ),
+			'username'             => __( 'Username', 'formidable' ),
 		);
 	}
 
@@ -5443,6 +5953,10 @@ class FrmProFieldsHelper {
 	 * @return void
 	 */
 	public static function show_field_value_selector( $comparison, $selector_field_id, $selector_args ) {
+		if ( FrmProConditionalLogicController::echo_custom_value_selector( $comparison, $selector_args ) ) {
+			return;
+		}
+
 		$show_dropdown                  = in_array( $comparison, array( '==', '!=' ), true );
 		$selector_args['show_dropdown'] = $show_dropdown;
 
@@ -5856,6 +6370,7 @@ class FrmProFieldsHelper {
 	 */
 	public static function get_displayed_file_html( $ids, $size = 'thumbnail', $atts = array() ) {
 		_deprecated_function( __FUNCTION__, '3.0', 'FrmProFieldFile->get_displayed_file_html' );
+		/** @var FrmProFieldFile $field_obj */
 		$field_obj = FrmFieldFactory::get_field_type( 'file' );
 		return $field_obj->get_displayed_file_html( $ids, $size, $atts );
 	}

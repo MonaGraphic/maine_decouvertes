@@ -560,13 +560,24 @@ class FrmProXMLHelper {
 		$new_form_ids = array_map( 'intval', array_values( $imported['forms'] ) );
 
 		foreach ( array( 'form_select', 'get_values_form' ) as $setting ) {
-			$fields = FrmField::getAll(
-				array(
-					'fi.form_id'            => $new_form_ids,
-					'fi.field_options like' => '"' . $setting . '"',
-				),
-				'field_order'
+			$where = array(
+				'fi.form_id'            => $new_form_ids,
+				'fi.field_options like' => '"' . $setting . '"',
 			);
+
+			if ( 'form_select' === $setting ) {
+				$field_ids = FrmProFormRelation::get_form_field_ids( $new_form_ids );
+
+				if ( false !== $field_ids ) {
+					if ( ! $field_ids ) {
+						continue;
+					}
+
+					$where = array( 'fi.id' => $field_ids );
+				}
+			}
+
+			$fields = FrmField::getAll( $where, 'field_order' );
 
 			foreach ( $fields as $field ) {
 				if ( 'form_select' === $setting && ! self::form_select_holds_a_form_id( $field ) ) {

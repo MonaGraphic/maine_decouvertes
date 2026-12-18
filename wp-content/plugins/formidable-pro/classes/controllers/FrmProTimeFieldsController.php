@@ -25,6 +25,67 @@ class FrmProTimeFieldsController {
 	const STEP_UNIT_MILLISECOND = 'millisec';
 
 	/**
+	 * Render current time settings without saving or changing a cached field object.
+	 *
+	 * @since 7.0.1
+	 *
+	 * @return void
+	 */
+	public static function preview_time_field() {
+		FrmAppHelper::permission_check( 'frm_edit_forms' );
+		check_ajax_referer( 'frm_ajax', 'nonce' );
+
+		$field_id = FrmAppHelper::get_post_param( 'field_id', 0, 'absint' );
+		$field    = FrmField::getOne( $field_id );
+		$settings = FrmAppHelper::get_post_param( 'settings', array(), 'sanitize_text_field' );
+
+		if ( ! is_object( $field ) || 'time' !== $field->type || ! is_array( $settings ) ) {
+			wp_send_json_error();
+			return;
+		}
+
+		wp_send_json_success( array( 'html' => self::time_preview_html( $field, $settings ) ) );
+	}
+
+	/**
+	 * Apply only supported preview options to a detached copy of the persisted field.
+	 *
+	 * @since 7.0.1
+	 *
+	 * @param object $field    The persisted time field.
+	 * @param array  $settings The current builder settings.
+	 *
+	 * @return string The time field's builder markup.
+	 */
+	private static function time_preview_html( $field, array $settings ) {
+		$field = clone $field;
+		$keys  = array( 'clock', 'single_time', 'step_unit', 'step', 'start_time', 'end_time', 'placeholder', 'read_only' );
+
+		foreach ( $keys as $key ) {
+			if ( ! isset( $settings[ $key ] ) || ! is_scalar( $settings[ $key ] ) ) {
+				continue;
+			}
+
+			$value = sanitize_text_field( $settings[ $key ] );
+
+			if ( in_array( $key, array( 'start_time', 'end_time' ), true ) &&
+				! preg_match( '/^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d(?::\d{1,3})?)?$/', $value ) ) {
+				continue;
+			}
+			$field->field_options[ $key ] = $value;
+		}
+
+		if ( isset( $settings['default_value'] ) && is_scalar( $settings['default_value'] ) ) {
+			$field->default_value = sanitize_text_field( $settings['default_value'] );
+		}
+
+		$object = new FrmProFieldTime( $field );
+		ob_start();
+		$object->show_on_form_builder();
+		return (string) ob_get_clean();
+	}
+
+	/**
 	 * Disable used times in a single dropdown Time field when a Date is selected
 	 *
 	 * @since 2.03.08
@@ -41,6 +102,7 @@ class FrmProTimeFieldsController {
 
 		$remove = array();
 
+		/** @var FrmProFieldTime $field_obj */
 		$field_obj = FrmFieldFactory::get_field_type( 'time', $values );
 		$field_obj->get_disallowed_times( $values, $remove );
 

@@ -19,6 +19,13 @@ if ( empty( $field['form_select'] ) && $field['post_field'] !== 'post_category' 
 	return;
 }
 
+if ( ! empty( $field['options'] ) && ( FrmProChoiceImagesHelper::has_images( $field ) || FrmProImages::has_image_options( $field ) ) ) {
+	$field['value'] = $field['default_value'];
+	$field          = FrmProChoiceImagesHelper::prepare_field( $field );
+	require FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/front-end/image-options.php';
+	return;
+}
+
 if ( ! isset( $field['data_type'] ) || $field['data_type'] === 'data' ) {
 	?>
 	<span id="setup-message-<?php echo esc_attr( $field['id'] ); ?>">
@@ -46,7 +53,7 @@ if ( ! isset( $field['data_type'] ) || $field['data_type'] === 'data' ) {
 	</select>
 <?php
 } elseif ( $field['data_type'] === 'data' && is_numeric( $field['hide_opt'] ) ) {
-	echo FrmEntryMeta::get_entry_meta_by_field( $field['hide_opt'], $field['form_select'] );
+	FrmAppHelper::kses_echo( FrmProFieldsHelper::sanitize_entry_html( FrmEntryMeta::get_entry_meta_by_field( $field['hide_opt'], $field['form_select'] ), array_filter( array( FrmEntry::getOne( $field['hide_opt'] ) ) ) ), 'all' );
 } elseif ( $field['data_type'] === 'checkbox' ) {
 	$checked_values = $field['default_value'];
 

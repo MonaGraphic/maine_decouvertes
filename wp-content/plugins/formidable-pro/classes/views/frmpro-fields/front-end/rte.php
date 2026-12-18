@@ -10,8 +10,12 @@ if ( $field['default_value'] !== '' ) {
 }
 
 $rte_is_readonly = ! empty( $field['read_only'] );
+$rte_use_tiptap  = $field['type'] === 'rte' && FrmProFieldRte::use_tiptap( $field );
 
-if ( FrmAppHelper::is_admin() ) { ?>
+if ( $rte_use_tiptap ) {
+	// The modern editor is used for front-end forms, previews, and entry editing in the admin area.
+	include __DIR__ . '/tiptap.php';
+} elseif ( FrmAppHelper::is_admin() ) { ?>
 	<div id="<?php echo user_can_richedit() ? 'postdivrich' : 'postdiv'; ?>" class="postarea frm_full_rte">
 		<?php
 		$e_args['dfw'] = true;
@@ -62,10 +66,27 @@ if ( FrmAppHelper::is_admin() ) { ?>
 
 	if ( FrmProFieldRte::should_hide_link_button() ) {
 		$hide_link_button_callback = function ( $mce_init ) {
-			$mce_init['toolbar1'] = str_replace( ',link,', ',', $mce_init['toolbar1'] );
+			foreach ( array( 'toolbar1', 'toolbar2', 'toolbar3', 'toolbar4' ) as $toolbar ) {
+				if ( ! empty( $mce_init[ $toolbar ] ) && is_string( $mce_init[ $toolbar ] ) ) {
+					$buttons              = explode( ',', $mce_init[ $toolbar ] );
+					$mce_init[ $toolbar ] = implode( ',', array_diff( $buttons, array( 'link', 'unlink' ) ) );
+				}
+			}
+
+			if ( ! empty( $mce_init['plugins'] ) && is_string( $mce_init['plugins'] ) ) {
+				$plugins             = explode( ',', $mce_init['plugins'] );
+				$mce_init['plugins'] = implode( ',', array_diff( $plugins, array( 'link', 'wplink' ) ) );
+			}
+
 			return $mce_init;
 		};
+		$hide_quicktag_link        = function ( $settings ) {
+			$buttons             = explode( ',', $settings['buttons'] ?? 'strong,em,block,del,ins,img,ul,ol,li,code,more,close' );
+			$settings['buttons'] = implode( ',', array_diff( $buttons, array( 'link' ) ) );
+			return $settings;
+		};
 		add_filter( 'tiny_mce_before_init', $hide_link_button_callback );
+		add_filter( 'quicktags_settings', $hide_quicktag_link );
 	}
 
 	add_filter( 'format_for_editor', 'FrmProFieldRte::encode_all_quote_types' );
@@ -74,6 +95,7 @@ if ( FrmAppHelper::is_admin() ) { ?>
 
 	if ( isset( $hide_link_button_callback ) ) {
 		remove_filter( 'tiny_mce_before_init', $hide_link_button_callback );
+		remove_filter( 'quicktags_settings', $hide_quicktag_link );
 	}
 
 	// If submitting with Ajax or on preview page and tinymce is not loaded yet, load it now

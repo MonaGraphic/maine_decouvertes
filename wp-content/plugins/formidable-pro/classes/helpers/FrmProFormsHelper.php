@@ -21,24 +21,40 @@ class FrmProFormsHelper {
 	 * @param array $values
 	 */
 	public static function setup_edit_vars( $values ) {
-		$record = FrmForm::getOne( $values['id'] );
+		$record      = FrmForm::getOne( $values['id'] );
+		$use_request = self::can_use_posted_form_settings();
 
 		foreach ( array(
 			'logged_in' => $record->logged_in,
 			'editable'  => $record->editable,
 		) as $var => $default ) {
-			$values[ $var ] = FrmAppHelper::get_param( $var, $default, 'get', 'sanitize_text_field' );
+			$values[ $var ] = $use_request ? FrmAppHelper::get_param( $var, $default, 'get', 'sanitize_text_field' ) : $default;
 		}
 
 		foreach ( self::get_default_opts() as $opt => $default ) {
 			if ( ! isset( $values[ $opt ] ) ) {
-				$values[ $opt ] = $_POST && isset( $_POST['options'][ $opt ] ) ? sanitize_text_field( $_POST['options'][ $opt ] ) : $default;
+				$values[ $opt ] = $use_request && $_POST && isset( $_POST['options'][ $opt ] ) ? sanitize_text_field( $_POST['options'][ $opt ] ) : $default;
 			}
 
 			unset( $opt, $default );
 		}
 
 		return $values;
+	}
+
+	/**
+	 * Whether form settings may be read from the current request instead of the saved form.
+	 *
+	 * The form settings page shows the submitted settings again when they are not saved. Everywhere
+	 * else, including any front end page, only the saved settings are used so a visitor cannot change
+	 * a setting like the submit button label.
+	 *
+	 * @since 7.1
+	 *
+	 * @return bool
+	 */
+	public static function can_use_posted_form_settings() {
+		return FrmAppHelper::is_admin() && FrmAppHelper::current_user_can( 'frm_edit_forms' );
 	}
 
 	/**
@@ -186,6 +202,7 @@ class FrmProFormsHelper {
 				'options'             => array(
 					'dateFormat'    => $frmpro_settings->cal_date_format,
 					'fpDateFormat'  => $frmpro_settings->date_format,
+					'allowInput'    => ! isset( $options['allow_typing'] ) || (bool) $options['allow_typing'],
 					'changeMonth'   => 'true',
 					'changeYear'    => 'true',
 					'yearRange'     => $options['start_year'] . ':' . $options['end_year'],
@@ -404,8 +421,9 @@ echo $custom_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotE
 			'fieldsWithCalc' => array(),
 		);
 
-		$triggers = array();
-		$options  = array();
+		$triggers      = array();
+		$options       = array();
+		$source_fields = array();
 
 		foreach ( $frm_vars['calc_fields'] as $result => $field ) {
 			$calc_rules['fieldsWithCalc'][ $field['field_id'] ] = $result;
@@ -430,15 +448,23 @@ echo $custom_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotE
 					}
 				}
 
-				$calc_fields[ $val ] = FrmField::getOne( $val );
+				if ( ! isset( $source_fields[ $val ] ) ) {
+					$source_fields[ $val ] = FrmField::getOne( $val );
+				}
+
+				$calc_fields[ $val ] = $source_fields[ $val ];
 
 				if ( ! $calc_fields[ $val ] ) {
 					unset( $calc_fields[ $val ] );
 					continue;
 				}
 
-				$field_keys[ $calc_fields[ $val ]->id ] = self::get_field_call_for_calc( $calc_fields[ $val ], $field['parent_form_id'] );
-				$calc_rules['fieldKeys']                = $calc_rules['fieldKeys'] + $field_keys;
+				$field_id                = $calc_fields[ $val ]->id;
+				$field_keys[ $field_id ] = self::get_field_call_for_calc( $calc_fields[ $val ], $field['parent_form_id'] );
+
+				if ( ! isset( $calc_rules['fieldKeys'][ $field_id ] ) ) {
+					$calc_rules['fieldKeys'][ $field_id ] = $field_keys[ $field_id ];
+				}
 
 				if ( 'label' === $show && is_array( $calc_fields[ $val ]->options ) && is_array( reset( $calc_fields[ $val ]->options ) ) ) {
 					$calc                                = str_replace( $matches[0][ $match_key ], '[' . $calc_fields[ $val ]->id . ' show=' . $show . ']', $calc );
@@ -883,50 +909,57 @@ echo $custom_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotE
 		$frmpro_settings = FrmProAppHelper::get_settings();
 
 		$settings = array(
-			'edit_value'           => $frmpro_settings->update_value,
-			'edit_msg'             => $frmpro_settings->edit_msg,
-			'edit_action'          => 'message',
-			'edit_url'             => '',
-			'edit_page_id'         => 0,
-			'logged_in'            => 0,
-			'logged_in_role'       => '',
-			'editable'             => 0,
-			'save_draft'           => 0,
-			'edit_draft_role'      => '',
-			'draft_msg'            => __( 'Your draft has been saved.', 'formidable-pro' ),
-			'editable_role'        => '',
-			'open_editable_role'   => '-1',
-			'copy'                 => 0,
-			'single_entry'         => 0,
-			'single_entry_type'    => 'user',
-			'unique_email_id'      => 0,
-			'success_page_id'      => '',
-			'success_url'          => '',
-			'ajax_submit'          => 0,
-			'cookie_expiration'    => 720,
-			'draft_label'          => __( 'Save Draft', 'formidable-pro' ),
-			'transition'           => '',
-			'submit_align'         => '',
-			'submit_conditions'    => array(
+			'edit_value'                  => $frmpro_settings->update_value,
+			'edit_msg'                    => $frmpro_settings->edit_msg,
+			'edit_action'                 => 'message',
+			'edit_url'                    => '',
+			'edit_page_id'                => 0,
+			'logged_in'                   => 0,
+			'logged_in_role'              => '',
+			'editable'                    => 0,
+			'save_draft'                  => 0,
+			'edit_draft_role'             => '',
+			'draft_msg'                   => __( 'Your draft has been saved.', 'formidable-pro' ),
+			'editable_role'               => '',
+			'open_editable_role'          => '-1',
+			'copy'                        => 0,
+			'single_entry'                => 0,
+			'single_entry_type'           => 'user',
+			'single_entry_limit'          => 1,
+			// "forever", or a time period unit like "day" that is combined with the interval count.
+			'single_entry_interval'       => 'forever',
+			'single_entry_interval_count' => 1,
+			'unique_email_id'             => 0,
+			'success_page_id'             => '',
+			'success_url'                 => '',
+			'ajax_submit'                 => 0,
+			'cookie_expiration'           => 720,
+			'draft_label'                 => __( 'Save Draft', 'formidable-pro' ),
+			'transition'                  => '',
+			'submit_align'                => '',
+			'submit_conditions'           => array(
 				'show_hide'       => 'show',
 				'any_all'         => 'all',
 				'hide_field'      => array(),
 				'hide_opt'        => array(),
 				'hide_field_cond' => array(),
 			),
-			'open_status'          => '',
-			'closed_msg'           => '<p>' . esc_html__( 'This form is currently closed for submissions.', 'formidable-pro' ) . '</p>',
-			'open_date'            => current_time( 'Y-m-d H:i' ),
-			'close_date'           => '',
-			'max_entries'          => '',
-			'protect_files'        => 0,
-			'noindex_files'        => 0,
-			'rootline'             => '',
-			'pagination_position'  => '',
-			'rootline_titles_on'   => 0,
-			'rootline_titles'      => array(),
-			'rootline_lines_off'   => 0,
-			'rootline_numbers_off' => 0,
+			'open_status'                 => '',
+			'closed_msg'                  => '<p>' . esc_html__( 'This form is currently closed for submissions.', 'formidable-pro' ) . '</p>',
+			'open_date'                   => current_time( 'Y-m-d H:i' ),
+			'close_date'                  => '',
+			'max_entries'                 => '',
+			'protect_files'               => 0,
+			'upload_captcha'              => 0,
+			'noindex_files'               => 0,
+			'rootline'                    => '',
+			'pagination_position'         => '',
+			'rootline_titles_on'          => 0,
+			'rootline_titles'             => array(),
+			'rootline_lines_off'          => 0,
+			'rootline_numbers_off'        => 0,
+			'auto_delete_entries'         => 0,
+			'auto_delete_days'            => FrmProAutoDeleteEntriesController::DEFAULT_DAYS,
 		);
 
 		/**
@@ -955,6 +988,7 @@ echo $custom_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotE
 	public static function can_submit_form_now( $errors, $values ) {
 		global $frm_vars;
 
+		$errors           = FrmProSliderValidationController::validate_entry( $errors, $values );
 		$form             = FrmForm::getOne( $values['form_id'] );
 		$params           = isset( $frm_vars['form_params'] ) && is_array( $frm_vars['form_params'] ) && isset( $frm_vars['form_params'][ $values['form_id'] ] ) ? $frm_vars['form_params'][ $values['form_id'] ] : FrmForm::get_params( $values['form_id'] );
 		$values['action'] = $params['action'];
@@ -996,9 +1030,7 @@ echo $custom_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotE
 			return $has_error;
 		}
 
-		$frmpro_settings = FrmProAppHelper::get_settings();
-		$k               = 'single_entry';
-		$errors[ $k ]    = $frmpro_settings->already_submitted;
+		$errors['single_entry'] = FrmProFormEntryLimitHelper::get_single_entry_limit_message( $form->options );
 
 		return true;
 	}
@@ -1014,7 +1046,7 @@ echo $custom_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotE
 	private static function user_allowed_one_editable_entry( $form, &$errors ) {
 		$has_error          = false;
 		$user_ID            = get_current_user_id();
-		$user_limited_entry = $user_ID && $form->editable && self::check_single_entry_type( $form->options, 'user' ) && ! FrmAppHelper::is_admin();
+		$user_limited_entry = $user_ID && FrmProFormEntryLimitHelper::limits_to_one_editable_user_entry( $form ) && ! FrmAppHelper::is_admin();
 
 		if ( ! $user_limited_entry ) {
 			return $has_error;
@@ -1078,7 +1110,7 @@ echo $custom_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotE
 		} else {
 			$entry = FrmEntry::getOne( $id );
 
-			if ( $entry && ! empty( $entry->is_draft ) ) {
+			if ( $entry && ! empty( $entry->is_draft ) && ! FrmProEntry::is_spam( $entry ) ) {
 				$can_submit = true;
 			}
 		}
@@ -1133,11 +1165,11 @@ echo $custom_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotE
 		}
 
 		if ( ! $admin_entry ) {
-			if ( self::check_single_entry_type( $form->options, 'ip' ) && self::entry_for_ip_already_exists( $form->id ) ) {
+			if ( self::check_single_entry_type( $form->options, 'ip' ) && self::ip_single_entry_limit_reached( $form ) ) {
 				return false;
 			}
 
-			if ( self::check_single_entry_type( $form->options, 'cookie' ) && isset( $_COOKIE[ 'frm_form' . $form->id . '_' . COOKIEHASH ] ) ) {
+			if ( self::check_single_entry_type( $form->options, 'cookie' ) && self::cookie_single_entry_limit_reached( $form ) ) {
 				return false;
 			}
 		}
@@ -1160,8 +1192,14 @@ echo $custom_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotE
 		}
 
 		global $frm_vars;
-		$params   = isset( $frm_vars['form_params'] ) && is_array( $frm_vars['form_params'] ) && isset( $frm_vars['form_params'][ $form->id ] ) ? $frm_vars['form_params'][ $form->id ] : FrmForm::get_params( $form->id );
-		$action   = $params['action'];
+		$params = isset( $frm_vars['form_params'] ) && is_array( $frm_vars['form_params'] ) && isset( $frm_vars['form_params'][ $form->id ] ) ? $frm_vars['form_params'][ $form->id ] : FrmForm::get_params( $form->id );
+		$action = $params['action'];
+
+		if ( self::check_single_entry_type( $form->options, 'user' ) && ! FrmProFormEntryLimitHelper::is_default_single_entry_limit( $form->options ) ) {
+			// Editing an existing entry does not add to the count, so only block new entries.
+			return in_array( $action, array( 'new', 'create' ), true ) && FrmProFormEntryLimitHelper::single_entry_limit_reached( $form, array( 'user_id' => $user_ID ) );
+		}
+
 		$is_draft = ! self::check_single_entry_type( $form->options, 'user' );
 		$meta     = FrmProEntriesHelper::check_for_user_entry( $user_ID, $form, $is_draft );
 
@@ -1170,6 +1208,36 @@ echo $custom_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotE
 		}
 
 		return (bool) $meta;
+	}
+
+	/**
+	 * @since 7.0
+	 *
+	 * @param stdClass $form
+	 *
+	 * @return bool
+	 */
+	private static function ip_single_entry_limit_reached( $form ) {
+		if ( FrmProFormEntryLimitHelper::is_default_single_entry_limit( $form->options ) ) {
+			return self::entry_for_ip_already_exists( $form->id );
+		}
+
+		return FrmProFormEntryLimitHelper::single_entry_limit_reached( $form, array( 'ip' => FrmAppHelper::get_ip_address() ) );
+	}
+
+	/**
+	 * @since 7.0
+	 *
+	 * @param stdClass $form
+	 *
+	 * @return bool
+	 */
+	private static function cookie_single_entry_limit_reached( $form ) {
+		if ( FrmProFormEntryLimitHelper::is_default_single_entry_limit( $form->options ) ) {
+			return isset( $_COOKIE[ FrmProFormEntryLimitHelper::get_single_entry_cookie_name( $form->id ) ] );
+		}
+
+		return count( FrmProFormEntryLimitHelper::get_single_entry_cookie_records( $form ) ) >= FrmProFormEntryLimitHelper::get_single_entry_limit( $form->options );
 	}
 
 	/**
@@ -1718,6 +1786,6 @@ echo $custom_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotE
 	 * @return bool
 	 */
 	public static function is_block_or_page_builder_preview() {
-		return is_callable( 'FrmFormsHelper::is_block_or_page_builder_preview' ) ? FrmFormsHelper::is_block_or_page_builder_preview() : false;
+		return is_callable( 'FrmFormsHelper::is_block_or_page_builder_preview' ) && FrmFormsHelper::is_block_or_page_builder_preview();
 	}
 }

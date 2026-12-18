@@ -69,6 +69,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                                                 $field_type_obj = FrmFieldFactory::get_field_factory( $field );
 
                                                 if ( ! empty( $field_type_obj->is_combo_field ) ) { // Handle combo field.
+                                                    /** @var FrmFieldCombo $field_type_obj */
                                                     $headings = $field_type_obj->get_export_headings();
 
                                                     foreach ( $headings as $heading_key => $heading_label ) {

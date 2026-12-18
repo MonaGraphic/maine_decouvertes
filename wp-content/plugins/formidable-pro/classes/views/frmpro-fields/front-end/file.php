@@ -19,6 +19,10 @@ $input_name     = $field_name . ( $is_multiple ? '[]' : '' );
 if ( FrmField::is_read_only( $field ) ) {
 	// Read only file upload field shows the entry without an upload button
 	foreach ( (array) $media_ids as $media_id ) {
+		if ( ! is_numeric( $media_id ) || 'attachment' !== get_post_type( (int) $media_id ) ) {
+			// A deleted file would fail validation, and a read-only field gives no way to remove it.
+			continue;
+		}
 		?>
 <input type="hidden" <?php do_action( 'frm_field_input_html', $field ); ?> value="<?php echo esc_attr( $media_id ); ?>" name="<?php echo esc_attr( $input_name ); ?>" />
 <div class="frm_show_file_icon"><?php echo FrmProFieldsHelper::get_file_icon( $media_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
@@ -29,11 +33,9 @@ if ( FrmField::is_read_only( $field ) ) {
 
 	$extra_atts   = '';
 	$required_att = '';
-	$hidden_value = $media_ids;
 
 	if ( $is_multiple ) {
-		$hidden_value = '';
-		$extra_atts   = ' data-frmfile="' . esc_attr( $field['id'] ) . '" multiple="multiple" ';
+		$extra_atts = ' data-frmfile="' . esc_attr( $field['id'] ) . '" multiple="multiple" ';
 	}
 
 	if ( $is_required ) {
@@ -43,6 +45,7 @@ if ( FrmField::is_read_only( $field ) ) {
 
 	global $frm_vars;
 	$file_settings   = $frm_vars['dropzone_loaded'][ $file_name ];
+	$hidden_value    = $is_multiple ? '' : ( $file_settings['mockFiles'][0]['id'] ?? '' );
 	$file_size_range = $this->get_file_size_range( $file_settings['minFilesize'], $file_settings['maxFilesize'] );
 	?>
 <input type="hidden" <?php do_action( 'frm_field_input_html', $field ); ?> name="<?php echo esc_attr( $input_name ); ?>" <?php echo $required_att; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> value="<?php echo esc_attr( $hidden_value ); ?>" data-frmfile="<?php echo esc_attr( $field['id'] ); ?>" />
@@ -73,7 +76,16 @@ if ( FrmField::is_read_only( $field ) ) {
 							</span>
 						</div>
 						<a class="dz-remove frm_remove_link" href="javascript:undefined;" data-frm-remove="<?php echo esc_attr( $field_name ); ?>" title="<?php esc_attr_e( 'Remove file', 'formidable-pro' ); ?>">
-							<?php FrmProAppHelper::get_svg_icon( 'frm-close-icon', 'frmsvg frm-svg-icon', array( 'echo' => true ) ); ?>
+							<?php
+							FrmProAppHelper::get_svg_icon(
+								'frm-close-icon',
+								'frmsvg frm-svg-icon',
+								array(
+									'echo'        => true,
+									'aria-hidden' => 'true',
+								)
+							);
+							?>
 						</a>
 						<?php if ( $is_multiple ) { ?>
 							<input type="hidden" name="<?php echo esc_attr( $field_name ); ?>[]" value="<?php echo esc_attr( $file['id'] ); ?>" />
@@ -86,7 +98,16 @@ if ( FrmField::is_read_only( $field ) ) {
 	</div>
 	<div class="dz-message needsclick">
 		<?php $range_string = $this->get_range_string( $file_size_range ); ?>
-		<?php FrmProAppHelper::get_svg_icon( 'frm-upload-icon', 'frmsvg frm-svg-icon', array( 'echo' => true ) ); ?>
+		<?php
+		FrmProAppHelper::get_svg_icon(
+			'frm-upload-icon',
+			'frmsvg frm-svg-icon',
+			array(
+				'echo'        => true,
+				'aria-hidden' => 'true',
+			)
+		);
+		?>
 		<span class="frm_upload_text"><button type="button" aria-label="<?php echo esc_attr( $field['name'] . '. ' . $field['drop_msg'] . '. ' . $range_string ); ?>"><?php echo esc_html( $field['drop_msg'] ); ?></button></span>
 		<span class="frm_compact_text"><button type="button" aria-label="<?php echo esc_attr( $field['name'] . '. ' . $field['choose_msg'] . '. ' . $range_string ); ?>"><?php echo esc_html( $field['choose_msg'] ); ?></button></span>
 		<div class="frm_small_text">
@@ -95,4 +116,5 @@ if ( FrmField::is_read_only( $field ) ) {
 	</div>
 </div>
 	<?php
+	FrmProUploadCaptcha::maybe_show_not_configured_notice( $field );
 }

@@ -1,0 +1,144 @@
+.frmpro-slider-numbers {
+	display: inline-flex;
+	gap: 0.5em;
+	max-width: 100%;
+}
+
+.with_frm_style .frmpro-slider-numbers input.frmpro-slider-number {
+	flex: 1 1 6em;
+	width: 6em;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) fit-content(45%);
+	column-gap: 1em;
+	align-items: center;
+}
+
+/* Range sliders render their track and value inside an extra output wrapper. */
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)) > div:has(.frm-slider-wrapper) {
+	display: contents;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)) input[type="range"],
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)) .frm-slider-wrapper {
+	grid-area: 1 / 1;
+	min-width: 0;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)) div:has(.frmpro-slider-numbers):not(:has(.frm-slider-wrapper)) {
+	grid-area: 1 / 2;
+	min-width: 0;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)) .frm_description {
+	grid-area: 2 / 1;
+}
+
+.frm_range_container .frm_range_value[hidden],
+.frm_range_container .min-value[hidden],
+.frm_range_container .max-value[hidden] {
+	display: none;
+}
+
+/*
+ * Screen reader announcements for linked sliders, see announceOthers() in slider.js.
+ * The region also has frm_screen_reader, but that rule is missing when Formidable's
+ * front end styling is off, so keep it visually hidden here too.
+ */
+.frmpro-slider-live {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+/*
+ * A Value Position chosen on a slider with number boxes: the boxes stand in for
+ * the value label, so they go above or below the bar, aligned as chosen, instead
+ * of beside it.
+ */
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)).frmpro-numbers-top,
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)).frmpro-numbers-bottom {
+	grid-template-columns: minmax(0, 1fr);
+	row-gap: 0.5em;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)).frmpro-numbers-top input[type="range"] {
+	grid-area: 2 / 1;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)).frmpro-numbers-top div:has(.frmpro-slider-numbers):not(:has(.frm-slider-wrapper)) {
+	grid-area: 1 / 1;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)).frmpro-numbers-top .frm_description {
+	grid-area: 3 / 1;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)).frmpro-numbers-bottom div:has(.frmpro-slider-numbers):not(:has(.frm-slider-wrapper)) {
+	grid-area: 3 / 1;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)).frmpro-numbers-bottom .frm_description {
+	grid-area: 2 / 1;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)).frmpro-numbers-left div:has(.frmpro-slider-numbers):not(:has(.frm-slider-wrapper)) {
+	justify-self: start;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)).frmpro-numbers-center div:has(.frmpro-slider-numbers):not(:has(.frm-slider-wrapper)) {
+	justify-self: center;
+}
+
+.frm_range_container:has(.frmpro-slider-numbers):not(:has(.frmpro-slider-precise-preview.frm_hidden)).frmpro-numbers-right div:has(.frmpro-slider-numbers):not(:has(.frm-slider-wrapper)) {
+	justify-self: end;
+}
+
+/*
+ * Handles centered on their value, for every slider. The native thumb stays
+ * inside the track, and Formidable pins a double-handle slider's min handle by
+ * its left edge and the max handle by its right edge, so at the ends the handle
+ * sat wholly inside the bar. Here the center sits on the value, which puts half
+ * a handle past each end of the bar at the extremes.
+ *
+ * A native thumb travels the track minus its own width, so it is shifted by
+ * thumb-width * (position - 0.5); slider.js keeps --frmpro-p, 0 to 1, current.
+ * The input has no side padding or border so its box is the bar, which also
+ * makes the fill stop line up with the thumb.
+ */
+.frm_range_container:dir(rtl) {
+	--frmpro-flip: -1;
+}
+
+.frm_range_container input[type="range"][data-frmrange] {
+	padding-left: 0;
+	padding-right: 0;
+	border-left-width: 0;
+	border-right-width: 0;
+}
+
+.frm_range_container input[type="range"][data-frmrange]::-webkit-slider-thumb {
+	transform: translateX(calc(var(--slider-circle-size, 20px) * (var(--frmpro-p, .5) - .5) * var(--frmpro-flip, 1)));
+}
+
+.frm_range_container input[type="range"][data-frmrange]::-moz-range-thumb {
+	transform: translateX(calc(var(--slider-circle-size, 20px) * (var(--frmpro-p, .5) - .5) * var(--frmpro-flip, 1)));
+}
+
+.frm_range_container .frm-slider-handle.min-handle {
+	transform: translate(-50%, -50%);
+}
+
+.frm_range_container .frm-slider-handle.max-handle {
+	transform: translate(50%, -50%);
+}

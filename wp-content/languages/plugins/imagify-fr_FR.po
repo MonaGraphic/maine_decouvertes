@@ -2,7 +2,7 @@
 # This file is distributed under the same license as the Plugins - Imagify Image Optimization: Optimize Images | Compress &amp; Convert to WebP/AVIF - Stable (latest release) package.
 msgid ""
 msgstr ""
-"PO-Revision-Date: 2026-07-08 07:42:17+0000\n"
+"PO-Revision-Date: 2026-11-06 17:41:04+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -221,7 +221,7 @@ msgstr "Augmentez votre quota d’images et supprimez les limites de télécharg
 msgid "Choose the Perfect Plan for Your Needs"
 msgstr "Choisissez l’offre parfaite pour vos besoins."
 
-#: inc/classes/class-imagify-admin-ajax-post.php:1038 views/part-upsell.php:29
+#: inc/classes/class-imagify-admin-ajax-post.php:1047 views/part-upsell.php:29
 msgid "Unlock Imagify's full potential"
 msgstr "Déverrouillez tout le potentiel d’Imagify"
 
@@ -1188,12 +1188,12 @@ msgstr[1] "Il semble que vous avez %s images optimisées sans la version de nouv
 msgid "Scheduled actions are hooks triggered on a certain date and time."
 msgstr "Les actions planifiées sont des crochets déclenchés à une certaine date et à une certaine heure."
 
-#: inc/functions/common.php:402 views/button/re-optimize.php:22
+#: inc/functions/common.php:406 views/button/re-optimize.php:22
 #: views/button/re-optimize.php:23
 msgid "Smart"
 msgstr "Intelligent"
 
-#: inc/functions/common.php:404 views/button/re-optimize.php:21
+#: inc/functions/common.php:408 views/button/re-optimize.php:21
 msgid "Lossless"
 msgstr "Sans perte"
 
@@ -1206,7 +1206,7 @@ msgstr "Optimiser encore avec une compression de %s"
 msgid "To continue optimizing your images, you can upgrade your subscription."
 msgstr "Pour poursuivre l’optimisation de vos images, vous pouvez mettre à niveau votre abonnement."
 
-#: inc/functions/i18n.php:158
+#: inc/functions/i18n.php:159
 msgid "This coupon is not valid with this plan."
 msgstr "Ce code promo n’est pas valide avec cette offre."
 
@@ -1273,7 +1273,7 @@ msgstr "Les fichiers de nouvelle génération précédents n’ont pas pu être 
 msgid "The path to the selected files could not be retrieved."
 msgstr "Le chemin vers les fichiers sélectionnés n’ont pas pu être récupérés."
 
-#: inc/functions/i18n.php:123
+#: inc/functions/i18n.php:124
 msgid "Because the selected images did not have a backup copy, Imagify was unable to create next-gen versions."
 msgstr "Parce que les images sélectionnées n’avaient pas de copie de sauvegarde, Imagify n’a pas pu en créer des versions de nouvelle génération."
 
@@ -1310,11 +1310,6 @@ msgstr "L’URL du CDN est réglée à %1$s par %2$s."
 msgid "Your CDN URL is set to %1$s by the constant %2$s."
 msgstr "L’URL du CDN est réglée à %1$s par la constante %2$s."
 
-#. translators: 1 and 2 are <em> tag opening and closing.
-#: views/part-settings-webp.php:78
-msgid "Use &lt;picture&gt; tags %1$s(preferred)%2$s"
-msgstr "Utiliser des balises &lt;picture&gt; %1$s(préféré)%2$s"
-
 #: inc/admin/meta-boxes.php:59 inc/functions/admin-ui.php:549
 msgid "Processing..."
 msgstr "Traitement en cours…"
@@ -1332,24 +1327,24 @@ msgid "Our server returned an error (%s)."
 msgstr "Notre serveur a retourné une erreur (%s)."
 
 #. translators: 1: PHP class name, 2: version number.
-#: inc/functions/common.php:565
+#: inc/functions/common.php:569
 msgid "The called class %1$s is <strong>deprecated</strong> since version %2$s!"
 msgstr "La classe appelée %1$s est <strong>obsolète</strong> depuis la version %2$s !"
 
 #. translators: 1: PHP class name, 2: version number, 3: replacement class
 #. name.
-#: inc/functions/common.php:549
+#: inc/functions/common.php:553
 msgid "The called class %1$s is <strong>deprecated</strong> since version %2$s! Use %3$s instead."
 msgstr "La classe appelée %1$s est <strong>obsolète</strong> depuis la version %2$s ! Veuillez utiliser %3$s à la place."
 
 #. translators: 1: PHP class name, 2: PHP parent class name, 3: version number.
-#: inc/functions/common.php:529
+#: inc/functions/common.php:533
 msgid "The called class %1$s extending %2$s is <strong>deprecated</strong> since version %3$s!"
 msgstr "La classe appelée %1$s étendant %2$s est <strong>obsolète</strong> depuis la version %3$s !"
 
 #. translators: 1: PHP class name, 2: PHP parent class name, 3: version number,
 #. 4: replacement class name.
-#: inc/functions/common.php:512
+#: inc/functions/common.php:516
 msgid "The called class %1$s extending %2$s is <strong>deprecated</strong> since version %3$s! Use %4$s instead."
 msgstr "La classe appelée %1$s étendant %2$s est <strong>obsolète</strong> depuis la version %3$s ! Veuillez utiliser %4$s à la place."
 
@@ -1420,9 +1415,9 @@ msgstr "Pour utiliser cette version d’%1$s, veuillez mettre à niveau WordPres
 msgid "To use this %1$s version, please ask your web host how to upgrade your server to PHP %2$s or higher."
 msgstr "Pour utiliser cette version d’%1$s, veuillez demander à votre hébergeur web comment mettre à niveau votre serveur vers PHP %2$s ou supérieur."
 
-#: views/part-settings-webp.php:76
-msgid "Use rewrite rules"
-msgstr "Utiliser des règles de réécriture"
+#: views/part-settings-webp.php:78
+msgid "Use &lt;picture&gt; tags"
+msgstr "Utiliser des balises &lt;picture&gt;"
 
 #: views/input/selector.php:13
 msgid "Current value:"
@@ -1686,13 +1681,7 @@ msgstr "Ce média n’est pas valide."
 msgid "The first option adds rewrite rules to your site’s configuration file (%1$s) and does not alter your pages code. %2$sThis does not work with CDN though.%3$s"
 msgstr "La première option ajoute des règles de réécriture dans le fichier de configuration du site (%1$s) et n’altère pas le code de vos pages. %2$sCependant cela ne fonctionne pas avec un CDN.%3$s"
 
-#. translators: 1 and 2 are HTML tag names, 3 is a <strong> tag opening, 4 is
-#. the <strong> tag closing.
-#: views/part-settings-webp.php:155
-msgid "The second option replaces the %1$s tags with %2$s tags. %3$sThis is the preferred solution but some themes may break%4$s, so make sure to verify that everything seems fine."
-msgstr "La seconde option remplace les balises %1$s par des balises %2$s. %3$sCeci est la solution conseillée mais certains thèmes peuvent casser%4$s, donc assurez-vous que tout fonctionne correctement."
-
-#: inc/functions/i18n.php:122 inc/functions/i18n.php:276
+#: inc/functions/i18n.php:123 inc/functions/i18n.php:277
 msgid "All your optimized images already have a next-gen version. Congratulations!"
 msgstr "Toutes vos images optimisées ont déjà une version nouvelle génération. Félicitations !"
 
@@ -1722,8 +1711,8 @@ msgid "This media does not have files that can be converted to next-gen format."
 msgstr "Ce média n’a pas de fichier pouvant être converti au format de nouvelle génération."
 
 #. translators: %s is a "More info?" link.
-#: inc/deprecated/deprecated.php:628 inc/functions/i18n.php:114
-#: inc/functions/i18n.php:264
+#: inc/deprecated/deprecated.php:628 inc/functions/i18n.php:115
+#: inc/functions/i18n.php:265
 msgid "No php extensions are available to edit images on the server. ImageMagick or GD is required. %s"
 msgstr "Aucune extension php n’est disponible pour modifer les images sur le serveur. ImageMagick ou GD est requis. %s"
 
@@ -1777,15 +1766,15 @@ msgid "%1$sSelecting a folder will also optimize images in sub-folders.%2$s The 
 msgstr "%1$sSélectionner un dossier optimisera aussi les images des sous-dossiers.%2$s La seule exception est la \"Racine du site\" : seront optimisées uniquement les images situées directement à la racine du site (les sous-dossiers peuvent être optimisés séparément)."
 
 #. translators: %s is a formatted number, dont use %d.
-#: inc/functions/i18n.php:292
+#: inc/functions/i18n.php:293
 msgid "%s Media File(s) Optimized"
 msgstr "%s Média(s) Optimisé(s)"
 
-#: inc/functions/i18n.php:205
+#: inc/functions/i18n.php:206
 msgid "Optimized File"
 msgstr "Fichier optimisé"
 
-#: inc/functions/i18n.php:204
+#: inc/functions/i18n.php:205
 msgid "Original File"
 msgstr "Fichier original"
 
@@ -1835,8 +1824,8 @@ msgctxt "Media Files"
 msgid "Optimized"
 msgstr "Optimisés"
 
-#: inc/classes/class-imagify-admin-ajax-post.php:1331
-#: inc/functions/i18n.php:119 inc/functions/i18n.php:269
+#: inc/classes/class-imagify-admin-ajax-post.php:1340
+#: inc/functions/i18n.php:120 inc/functions/i18n.php:270
 msgid "Your API key is not valid!"
 msgstr "Votre clé API n’est pas valide !"
 
@@ -2041,11 +2030,11 @@ msgstr[1] "Vos thèmes sont déjà dans le processus d’optimisation. C’est p
 msgid "Original Size"
 msgstr "Taille originale"
 
-#: inc/functions/i18n.php:80
+#: inc/functions/i18n.php:81
 msgid "Some folders that do not contain any images are hidden."
 msgstr "Certains dossiers qui ne contiennent pas d’images sont masqués."
 
-#: inc/functions/i18n.php:77 views/part-settings-row-custom-folder.php:7
+#: inc/functions/i18n.php:78 views/part-settings-row-custom-folder.php:7
 msgctxt "custom folder"
 msgid "Remove"
 msgstr "Supprimer"
@@ -2072,46 +2061,46 @@ msgstr "Voir votre profil"
 msgid "Your Account"
 msgstr "Votre compte"
 
-#: inc/functions/i18n.php:296
+#: inc/functions/i18n.php:297
 msgid "Start the optimization"
 msgstr "Démarrer l’optimisation"
 
 #. translators: %s is a formatted number, dont use %d.
-#: inc/functions/i18n.php:294
+#: inc/functions/i18n.php:295
 msgid "%s Error(s)"
 msgstr "%s erreur(s)"
 
-#: inc/functions/i18n.php:290
+#: inc/functions/i18n.php:291
 msgid "Waiting other optimizations to finish."
 msgstr "En attente d’achèvement des autres optimisations."
 
-#: inc/functions/i18n.php:282
+#: inc/functions/i18n.php:283
 msgctxt "file"
 msgid "Already Optimized"
 msgstr "Déjà optimisé"
 
-#: inc/functions/i18n.php:125 inc/functions/i18n.php:280
+#: inc/functions/i18n.php:126 inc/functions/i18n.php:281
 msgid "The operation failed."
 msgstr "L’opération a échouée."
 
-#: inc/classes/class-imagify-admin-ajax-post.php:1339
-#: inc/functions/i18n.php:120 inc/functions/i18n.php:270
+#: inc/classes/class-imagify-admin-ajax-post.php:1348
+#: inc/functions/i18n.php:121 inc/functions/i18n.php:271
 msgid "You have used all your credits!"
 msgstr "Vous avez utilisé tout votre crédit !"
 
-#: inc/functions/i18n.php:84
+#: inc/functions/i18n.php:85
 msgid "Added! All Good!"
 msgstr "Ajouté ! C’est parfait !"
 
-#: inc/functions/i18n.php:82
+#: inc/functions/i18n.php:83
 msgid "Choose the folders to optimize"
 msgstr "Choisissez les dossiers à optimiser"
 
-#: inc/functions/i18n.php:78 inc/functions/i18n.php:81
+#: inc/functions/i18n.php:79 inc/functions/i18n.php:82
 msgid "Select Folders"
 msgstr "Sélectionnez les dossiers"
 
-#: inc/functions/i18n.php:79
+#: inc/functions/i18n.php:80
 msgid "Select one or several folders to optimize."
 msgstr "Sélectionnez un ou plusieurs dossiers à optimiser."
 
@@ -2190,11 +2179,6 @@ msgstr "Dossier"
 #: inc/classes/class-imagify-files-list-table.php:436
 msgid "File"
 msgstr "Fichier"
-
-#: inc/classes/class-imagify-files-list-table.php:421
-#: views/button/refresh-status.php:25
-msgid "Refresh status"
-msgstr "Mettre à jour l’état"
 
 #: inc/classes/class-imagify-files-list-table.php:387
 msgid "All Folders"
@@ -2278,7 +2262,7 @@ msgstr "Ce fichier n’est pas un dossier."
 msgid "This folder doesn't exist."
 msgstr "Ce dossier n’existe pas."
 
-#: inc/classes/class-imagify-admin-ajax-post.php:1027
+#: inc/classes/class-imagify-admin-ajax-post.php:1036
 msgid "Couldn't get user data."
 msgstr "Les données utilisateur n’ont pu être récupérées."
 
@@ -2300,7 +2284,7 @@ msgid "NextGen Galleries"
 msgstr "Galeries NextGen"
 
 #: inc/deprecated/deprecated.php:619 inc/functions/api.php:234
-#: inc/functions/i18n.php:111 inc/functions/i18n.php:261
+#: inc/functions/i18n.php:112 inc/functions/i18n.php:262
 msgid "cURL is not available on the server."
 msgstr "cURL n’est pas disponible sur le serveur."
 
@@ -2329,6 +2313,11 @@ msgstr "Vous pouvez aussi ré-optimiser vos médias depuis votre %1$smédiathèq
 #: inc/classes/class-imagify-views.php:276 views/part-settings-library.php:10
 msgid "Media Library"
 msgstr "Médiathèque"
+
+#: inc/classes/class-imagify-files-list-table.php:421
+#: views/button/refresh-status.php:25
+msgid "Refresh status"
+msgstr "Actualiser l’état"
 
 #: inc/functions/api.php:241
 msgid "This account already exists."
@@ -2363,7 +2352,7 @@ msgstr "Ce média ne dispose pas des données nécessaires et ne peut être opti
 msgid "You are not allowed to optimize this file."
 msgstr "Vous n’avez pas l’autorisation d’optimiser ce fichier."
 
-#: inc/functions/i18n.php:224
+#: inc/functions/i18n.php:225
 msgid "Optimize Missing Sizes"
 msgstr "Optimiser les tailles manquantes"
 
@@ -2453,19 +2442,19 @@ msgid_plural "%d thumbnails failed to be created"
 msgstr[0] "%d création de miniature a échouée."
 msgstr[1] "%d créations de miniatures ont échouées."
 
-#: inc/classes/class-imagify-admin-ajax-post.php:921
+#: inc/classes/class-imagify-admin-ajax-post.php:930
 msgid "Coupon is empty."
 msgstr "Le code promo est vide."
 
-#: inc/classes/class-imagify-admin-ajax-post.php:895
+#: inc/classes/class-imagify-admin-ajax-post.php:904
 msgid "Wrongly formatted response from our server."
 msgstr "Réponse mal formatée de la part de notre serveur."
 
-#: inc/classes/class-imagify-admin-ajax-post.php:845
+#: inc/classes/class-imagify-admin-ajax-post.php:854
 msgid "Empty API key."
 msgstr "Clé API vide."
 
-#: inc/classes/class-imagify-admin-ajax-post.php:810
+#: inc/classes/class-imagify-admin-ajax-post.php:819
 msgid "Not a valid email address."
 msgstr "Adresse de messagerie non valide."
 
@@ -2485,10 +2474,10 @@ msgstr "Adresse de messagerie vide."
 #: inc/classes/class-imagify-admin-ajax-post.php:556
 #: inc/classes/class-imagify-admin-ajax-post.php:587
 #: inc/classes/class-imagify-admin-ajax-post.php:706
-#: inc/classes/class-imagify-admin-ajax-post.php:1075
-#: inc/classes/class-imagify-admin-ajax-post.php:1081
-#: inc/classes/class-imagify-admin-ajax-post.php:1089
-#: inc/classes/class-imagify-admin-ajax-post.php:1100
+#: inc/classes/class-imagify-admin-ajax-post.php:1084
+#: inc/classes/class-imagify-admin-ajax-post.php:1090
+#: inc/classes/class-imagify-admin-ajax-post.php:1098
+#: inc/classes/class-imagify-admin-ajax-post.php:1109
 #: inc/deprecated/classes/class-imagify-admin-ajax-post-deprecated.php:120
 #: inc/deprecated/classes/class-imagify-admin-ajax-post-deprecated.php:195
 #: inc/deprecated/classes/class-imagify-regenerate-thumbnails-deprecated.php:49
@@ -2600,21 +2589,21 @@ msgid "The file path is empty."
 msgstr "Le chemin du fichier est vide."
 
 #. translators: %s is a number. Don't use %d.
-#: inc/functions/i18n.php:287
+#: inc/functions/i18n.php:288
 msgid "%s error(s)"
 msgstr "%s erreur(s)"
 
 #. translators: %s is a number. Don't use %d.
-#: inc/functions/i18n.php:284
+#: inc/functions/i18n.php:285
 msgid "%s file(s)"
 msgstr "%s fichier(s)"
 
-#: inc/functions/i18n.php:281
+#: inc/functions/i18n.php:282
 msgctxt "adjective"
 msgid "Complete"
 msgstr "Terminé"
 
-#: inc/functions/i18n.php:278
+#: inc/functions/i18n.php:279
 msgid "Optimizing"
 msgstr "Optimisation"
 
@@ -2644,7 +2633,7 @@ msgid_plural "%s Errors"
 msgstr[0] "%s erreur"
 msgstr[1] "%s erreurs"
 
-#: inc/functions/i18n.php:285
+#: inc/functions/i18n.php:286
 msgctxt "noun"
 msgid "Notice"
 msgstr "Notification"
@@ -2676,25 +2665,25 @@ msgstr "Vous avez optimisé %s des images de votre site"
 msgid "Special Offer<br><strong>Until %s</strong>"
 msgstr "Offre spéciale<br><strong>Jusqu’au %s</strong>"
 
-#: inc/functions/i18n.php:149
+#: inc/functions/i18n.php:150
 msgid "Error with checking this coupon."
 msgstr "Erreur en vérifiant ce code promo."
 
-#: inc/functions/i18n.php:156
+#: inc/functions/i18n.php:157
 msgid "Something went wrong with getting our updated offers. Please retry later."
 msgstr "Quelque chose s’est mal déroulé en tentant de récupérer les offres à jour. Merci de réessayer plus tard."
 
 #. translators: 1 is a percentage, 2 is a coupon code.
-#: inc/functions/i18n.php:152
+#: inc/functions/i18n.php:153
 msgctxt "coupon validated"
 msgid "%1$s off with %2$s"
 msgstr "%1$s de réduction avec %2$s"
 
-#: inc/functions/i18n.php:157
+#: inc/functions/i18n.php:158
 msgid "If you have a <strong>coupon code</strong><br> use it here:"
 msgstr "Si vous avez un <strong>code promo</strong><br> utilisez-le ici :"
 
-#: inc/functions/i18n.php:48
+#: inc/functions/i18n.php:49
 msgid "You need to specify your API key!"
 msgstr "Vous devez indiquer une clé API !"
 
@@ -2720,7 +2709,7 @@ msgid "Choose plan"
 msgstr "Choisir l’offre"
 
 #: inc/Dependencies/ActionScheduler/classes/ActionScheduler_ListTable.php:133
-#: inc/functions/i18n.php:57
+#: inc/functions/i18n.php:58
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -2735,15 +2724,15 @@ msgstr "Si vous avez plus de %s images, vous devrez lancer l’optimisation en m
 msgid "%1$sCongratulations%2$s, you have optimized %1$s%3$s images%2$s and improved your website's speed by reducing your images size."
 msgstr "%1$sFélicitations%2$s, vous avez optimisé %1$s%3$s images%2$s et amélioré le temps de chargement de votre site en réduisant le poids de vos images."
 
-#: inc/functions/i18n.php:206 views/button/compare-images.php:12
+#: inc/functions/i18n.php:207 views/button/compare-images.php:12
 msgid "Compare Original VS Optimized"
 msgstr "Comparer Originale VS Optimisée"
 
-#: inc/functions/i18n.php:126 inc/functions/i18n.php:288
+#: inc/functions/i18n.php:127 inc/functions/i18n.php:289
 msgid "Oops, There is something wrong!"
 msgstr "Oups, une erreur est survenue !"
 
-#: inc/functions/i18n.php:127 inc/functions/i18n.php:289
+#: inc/functions/i18n.php:128 inc/functions/i18n.php:290
 msgid "An unknown error occurred when we tried to get all your unoptimized media files. Try again and if the issue still persists, please contact us!"
 msgstr "Une erreur inconnue est survenue lorsque nous tentions d’obtenir tous vos médias non optimisés. Essayez de nouveau et si le problème persiste, contactez-nous !"
 
@@ -2763,13 +2752,13 @@ msgstr "Réduisez drastiquement la taille de vos images sans perte de qualité, 
 msgid "%s is not writable."
 msgstr "%s n’est pas accessible en écriture."
 
-#: inc/deprecated/deprecated.php:640 inc/functions/i18n.php:118
-#: inc/functions/i18n.php:268
+#: inc/deprecated/deprecated.php:640 inc/functions/i18n.php:119
+#: inc/functions/i18n.php:269
 msgid "Sorry, our servers are temporarily unavailable. Please, try again in a couple of minutes."
 msgstr "Désolé, nos serveurs sont temporairement inaccessibles. Nous vous recommandons de ré-essayer dans quelques minutes."
 
 #: classes/Optimization/File.php:561 inc/deprecated/deprecated.php:635
-#: inc/functions/i18n.php:117 inc/functions/i18n.php:267
+#: inc/functions/i18n.php:118 inc/functions/i18n.php:268
 msgid "External HTTP requests are blocked."
 msgstr "Les requêtes HTTP externes sont bloquées."
 
@@ -2858,7 +2847,7 @@ msgstr "Photographie originale, environ %s"
 msgid "Optimized photography about %s"
 msgstr "Photographie optimisée, environ %s"
 
-#: inc/functions/i18n.php:201 views/modal-settings-visual-comparison.php:66
+#: inc/functions/i18n.php:202 views/modal-settings-visual-comparison.php:66
 #: views/modal-settings-visual-comparison.php:76
 #: views/modal-settings-visual-comparison.php:96
 #: views/modal-settings-visual-comparison.php:117
@@ -2866,7 +2855,7 @@ msgid "File Size:"
 msgstr "Poids du fichier :"
 
 #: inc/classes/class-imagify-files-list-table.php:605
-#: inc/functions/admin-ui.php:74 inc/functions/i18n.php:202
+#: inc/functions/admin-ui.php:74 inc/functions/i18n.php:203
 #: views/modal-settings-visual-comparison.php:80
 #: views/modal-settings-visual-comparison.php:100
 #: views/modal-settings-visual-comparison.php:121
@@ -2912,7 +2901,7 @@ msgstr "Ce niveau permet d’optimiser sans perte, vos images seront optimisées
 msgid "If you want the perfect quality for your images, we recommend you that mode."
 msgstr "Si vous souhaitez des images d’une qualité parfaite, nous vous recommandons ce niveau."
 
-#: inc/functions/i18n.php:203 views/modal-payment.php:116
+#: inc/functions/i18n.php:204 views/modal-payment.php:116
 #: views/modal-settings-infos.php:52 views/modal-settings-partners-infos.php:13
 #: views/modal-settings-visual-comparison.php:135
 #: views/part-settings-analytics.php:45
@@ -2975,7 +2964,7 @@ msgid "This option is recommended to reduce larger images. You can save up to 80
 msgstr "Cette option est recommandée pour réduire les images trop grandes. Vous pouvez économiser jusqu’à 80%% du poids après le redimensionnement. La nouvelle largeur ne doit pas être inférieure à la plus grande largeur de vos miniatures, qui est actuellement de %dpx."
 
 #: classes/Optimization/File.php:751 inc/deprecated/deprecated.php:629
-#: inc/functions/i18n.php:115 inc/functions/i18n.php:265
+#: inc/functions/i18n.php:116 inc/functions/i18n.php:266
 #: views/page-settings.php:182
 msgid "More info?"
 msgstr "Plus d’infos ?"
@@ -3079,7 +3068,8 @@ msgid "Don't have an Imagify account yet? Optimize your images by creating an ac
 msgstr "Vous n’avez pas encore de compte Imagify ? Optimiser vos images en créant un compte en quelques secondes !"
 
 #: views/admin/admin-bar-status.php:45 views/notice-footer.php:6
-#: views/notice-welcome-steps.php:10 views/part-upsell.php:98
+#: views/notice-mcp-adapter.php:21 views/notice-welcome-steps.php:10
+#: views/part-upsell.php:98
 msgid "Dismiss this notice"
 msgstr "Fermer ce message"
 
@@ -3159,7 +3149,7 @@ msgstr "Normal"
 msgid "Imagif’em all"
 msgstr "Imagif’em all"
 
-#: inc/functions/i18n.php:295
+#: inc/functions/i18n.php:296
 msgid "Information"
 msgstr "Informations"
 
@@ -3207,33 +3197,33 @@ msgstr "Clé API non valide"
 msgid "Bulk Optimization"
 msgstr "Optimisation en masse"
 
-#: inc/functions/i18n.php:121 inc/functions/i18n.php:273
+#: inc/functions/i18n.php:122 inc/functions/i18n.php:274
 msgid "Hold on!"
 msgstr "Halte-là !"
 
-#: inc/functions/i18n.php:275
+#: inc/functions/i18n.php:276
 msgid "All your media files have been optimized by Imagify. Congratulations!"
 msgstr "Tous vos médias ont été optimisés par Imagify. Félicitations !"
 
-#: inc/functions/i18n.php:257
+#: inc/functions/i18n.php:258
 msgid "Unoptimized"
 msgstr "Non optimisées"
 
-#: inc/functions/i18n.php:258
+#: inc/functions/i18n.php:259
 msgid "Optimized"
 msgstr "Optimisées"
 
-#: inc/functions/i18n.php:83 inc/functions/i18n.php:124
-#: inc/functions/i18n.php:259 inc/functions/i18n.php:279
+#: inc/functions/i18n.php:84 inc/functions/i18n.php:125
+#: inc/functions/i18n.php:260 inc/functions/i18n.php:280
 msgid "Error"
 msgstr "Erreur"
 
-#: inc/functions/i18n.php:272
+#: inc/functions/i18n.php:273
 msgid "We are trying to get your unoptimized media files, it may take time depending on the number of files."
 msgstr "Nous sommes en train de récupérer vos médias non-optimisés, cela peut prendre du temps en fonction du nombre de fichiers."
 
-#: inc/admin/meta-boxes.php:77 inc/functions/i18n.php:207
-#: inc/functions/i18n.php:223 inc/functions/i18n.php:345
+#: inc/admin/meta-boxes.php:77 inc/functions/i18n.php:208
+#: inc/functions/i18n.php:224 inc/functions/i18n.php:346
 #: views/button/optimize.php:24
 msgid "Optimize"
 msgstr "Optimiser"
@@ -3257,27 +3247,27 @@ msgstr "Type de compte"
 msgid "You have %s space credit left"
 msgstr "Il vous reste %s de crédit"
 
-#: inc/functions/i18n.php:47
+#: inc/functions/i18n.php:48
 msgid "Connect me"
 msgstr "Connectez-moi"
 
-#: inc/functions/i18n.php:72
+#: inc/functions/i18n.php:73
 msgid "Check in progress..."
 msgstr "Vérification en cours…"
 
-#: inc/functions/i18n.php:50 inc/functions/i18n.php:74
+#: inc/functions/i18n.php:51 inc/functions/i18n.php:75
 msgid "Your API key is valid. You can now configure the Imagify settings to optimize your images."
 msgstr "Votre clé API est valide. Vous pouvez maintenant configurer les réglages d’Imagify pour optimiser vos images."
 
-#: inc/functions/i18n.php:71 views/part-settings-account.php:73
+#: inc/functions/i18n.php:72 views/part-settings-account.php:73
 msgid "Your API key is valid."
 msgstr "Votre clé API est valide."
 
-#: inc/functions/i18n.php:76
+#: inc/functions/i18n.php:77
 msgid "If you keep this option deactivated, you won't be able to re-optimize your images to another compression level and restore your original images in case of need."
 msgstr "Si vous gardez cette option désactivée, vous ne serez pas en mesure de réoptimiser vos images à un autre niveau de compression et de restaurer vos images originales en cas de besoin."
 
-#: inc/classes/class-imagify-admin-ajax-post.php:1034
+#: inc/classes/class-imagify-admin-ajax-post.php:1043
 #: views/admin/admin-bar-status.php:41
 msgid "Oops, It's Over!"
 msgstr "Oups, c’est fini !"
@@ -3292,22 +3282,22 @@ msgid "Sign Up"
 msgstr "S’inscrire"
 
 #. translators: Don't use escaped HTML entities here (like &nbsp;).
-#: inc/functions/i18n.php:42 inc/functions/i18n.php:49
-#: inc/functions/i18n.php:73
+#: inc/functions/i18n.php:43 inc/functions/i18n.php:50
+#: inc/functions/i18n.php:74
 msgid "Congratulations!"
 msgstr "Félicitations !"
 
 #. translators: Don't use escaped HTML entities here (like &nbsp;).
-#: inc/functions/i18n.php:45
+#: inc/functions/i18n.php:46
 msgid "Connect to Imagify!"
 msgstr "Se connecter à Imagify !"
 
-#: inc/functions/i18n.php:225 inc/functions/i18n.php:346
+#: inc/functions/i18n.php:226 inc/functions/i18n.php:347
 #: views/button/restore.php:25
 msgid "Restore Original"
 msgstr "Restaurer l’original"
 
-#: inc/functions/i18n.php:271
+#: inc/functions/i18n.php:272
 msgid "Please wait..."
 msgstr "Un peu d’attente…"
 
@@ -3315,20 +3305,20 @@ msgstr "Un peu d’attente…"
 msgid "Enter your email to get an API key:"
 msgstr "Saisissez votre e-mail pour recevoir votre clé API :"
 
-#: inc/functions/i18n.php:43
+#: inc/functions/i18n.php:44
 msgid "Your account has been successfully created. Please check your mailbox, you are going to receive an email with API key."
 msgstr "Votre compte a été créé avec succès. Vérifiez votre boîte de réception, vous allez recevoir un e-mail avec votre clé API."
 
-#: inc/classes/class-imagify-admin-ajax-post.php:1036
+#: inc/classes/class-imagify-admin-ajax-post.php:1045
 #: views/admin/admin-bar-status.php:39
 msgid "Oops, It's almost over!"
 msgstr "Oups, c’est bientôt fini !"
 
-#: inc/functions/i18n.php:75
+#: inc/functions/i18n.php:76
 msgid "Don't Need a Parachute?"
 msgstr "Pas besoin d’un parachute ?"
 
-#: inc/functions/i18n.php:46
+#: inc/functions/i18n.php:47
 msgid "Paste your API key below:"
 msgstr "Copiez votre clé API ci-dessous :"
 

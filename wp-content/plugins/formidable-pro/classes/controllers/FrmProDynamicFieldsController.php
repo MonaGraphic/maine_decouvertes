@@ -293,16 +293,22 @@ class FrmProDynamicFieldsController {
 		 */
 		$include_drafts = apply_filters( 'frm_dynamic_field_include_drafts', self::EXCLUDE_DRAFTS, array( 'field' => $values ) );
 
+		$where = array( 'fi.id' => intval( $values['form_select'] ) );
+
 		if ( self::INCLUDE_ALL === $include_drafts ) {
-			return;
+			if ( ! class_exists( 'FrmSpamEntriesHelper' ) ) {
+				return;
+			}
+
+			// Every status except spam.
+			$where = FrmProEntry::exclude_spam( $where );
+		} else {
+			$where['is_draft'] = self::get_status_to_include( $include_drafts );
 		}
 
 		$item_ids_to_include = FrmDb::get_col(
 			"{$wpdb->prefix}frm_items it INNER JOIN {$wpdb->prefix}frm_fields fi ON it.form_id = fi.form_id",
-			array(
-				'fi.id'    => intval( $values['form_select'] ),
-				'is_draft' => self::get_status_to_include( $include_drafts ),
-			),
+			$where,
 			'it.id'
 		);
 
@@ -311,10 +317,10 @@ class FrmProDynamicFieldsController {
 			return;
 		}
 
-		$item_ids_to_include = array_map( 'intval', $item_ids_to_include );
+		$item_ids_to_include = array_fill_keys( $item_ids_to_include, true );
 
 		foreach ( $metas as $index => $meta ) {
-			if ( isset( $meta->item_id ) && ! in_array( (int) $meta->item_id, $item_ids_to_include, true ) ) {
+			if ( isset( $meta->item_id ) && ! isset( $item_ids_to_include[ $meta->item_id ] ) ) {
 				unset( $metas[ $index ] );
 			}
 		}

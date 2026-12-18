@@ -35,6 +35,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<input type="text" id="frm_already_submitted" name="frm_already_submitted" class="frm8 frm_form_field" value="<?php echo esc_attr( $frmpro_settings->already_submitted ); ?>" />
 </p>
 
+<p class="frm_grid_container">
+	<label for="frm_submission_limit_reached" class="frm4 frm_form_field">
+		<?php esc_html_e( 'Submission Limit Message', 'formidable-pro' ); ?>
+		<?php FrmAppHelper::tooltip_icon( __( 'The message shown when the maximum submission count or time period limit is reached. Use [limit] to include the submission count and time period.', 'formidable-pro' ) ); ?>
+	</label>
+	<input type="text" id="frm_submission_limit_reached" name="frm_submission_limit_reached" class="frm8 frm_form_field" value="<?php echo esc_attr( $frmpro_settings->submission_limit_reached ); ?>" />
+</p>
+
 <p>
 	<label for="frm_repeater_row_delete_confirmation" class="frm_left_label"><?php esc_html_e( 'Repeater row delete confirmation', 'formidable-pro' ); ?>
 		<?php FrmAppHelper::tooltip_icon( __( 'The confirmation message displayed when deleting a Repeater row.', 'formidable-pro' ) ); ?>

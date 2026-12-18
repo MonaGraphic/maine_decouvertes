@@ -92,7 +92,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					changeYear: true,
 					enableTime: true,
 					onReady: function( selectedDates, dateStr, instance ) {
-						instance.calendarContainer.classList.add( 'frm-datepicker' );
+						instance.calendarContainer.classList.add( 'frm-datepicker', 'with_frm_style' );
 					}
 				});
 			});

@@ -28,10 +28,33 @@ if ( ! defined( 'ABSPATH' ) ) {
 					continue;
 				}
 
-				$selected = isset( $condition['hide_field'] ) && (int) $ff->id === (int) $condition['hide_field'];
-				?>
-				<option value="<?php echo esc_attr( $ff->id ); ?>"<?php selected( $selected ); ?>><?php echo esc_html( $ff->name ); ?></option>
-				<?php
+				// Address has no sensible whole-field meaning here ("any part matches" is confusing
+				// when city/state/zip aren't interchangeable), so only its sub fields are offered.
+				// Name keeps its pre-existing whole-field option (it flattens to a full name, see
+				// FrmProFormActionsController::narrow_observed_value_to_sub_field()).
+				if ( 'address' !== $ff->type ) {
+					$selected = isset( $condition['hide_field'] ) && (string) $ff->id === (string) $condition['hide_field'];
+					?>
+					<option value="<?php echo esc_attr( $ff->id ); ?>"<?php selected( $selected ); ?>><?php echo esc_html( FrmProConditionalLogicController::get_logic_field_name( $ff ) ); ?></option>
+					<?php
+				}
+
+				$ff_type_obj = FrmFieldFactory::get_field_object( $ff );
+
+				if ( ! method_exists( $ff_type_obj, 'get_sub_fields' ) ) {
+					unset( $ff );
+					continue;
+				}
+
+				// Let a combo field's individual sub fields (e.g. Address's State, Name's Last) be selected as the trigger.
+				foreach ( $ff_type_obj->get_sub_fields() as $sub_key => $sub_field ) {
+					$sub_field_value = $ff->id . '_' . $sub_key;
+					$selected        = isset( $condition['hide_field'] ) && $sub_field_value === (string) $condition['hide_field'];
+					?>
+					<option value="<?php echo esc_attr( $sub_field_value ); ?>"<?php selected( $selected ); ?>><?php echo esc_html( FrmProConditionalLogicController::get_logic_field_name( $ff ) . ' (' . $sub_field['label'] . ')' ); ?></option>
+					<?php
+				}
+
 				unset( $ff );
 			}
 			?>
@@ -83,6 +106,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			FrmProFieldsHelper::show_field_value_selector( $condition['hide_field_cond'], $selector_field_id, $selector_args );
 		?></span>
 	</p>
+	<?php do_action( 'frm_after_form_action_logic_row', $names, $condition, $id ); ?>
 	<p class="frm1 frm_form_field">
 		<a href="javascript:void(0)" class="frm_remove_tag" data-removeid="<?php echo esc_attr( $id ); ?>" <?php echo ! empty( $showlast ) ? 'data-showlast="' . esc_attr( $showlast ) . '"' : ''; ?> <?php echo ! empty( $hidelast ) ? 'data-hidelast="' . esc_attr( $hidelast ) . '"' : ''; ?>><?php FrmAppHelper::icon_by_class( 'frmfont frm_minus1_icon' ); ?></a>
 		<a href="javascript:void(0)" class="frm_add_tag frm_add_<?php echo esc_attr( $type ); ?>_logic" data-emailkey="<?php echo esc_attr( $key ); ?>"><?php FrmAppHelper::icon_by_class( 'frmfont frm_plus1_icon' ); ?></a>

@@ -42,7 +42,7 @@ class FrmProFormsListHelper extends FrmFormsListHelper {
 	 */
 	public function column_application( $form ) {
 		$application_ids = $this->get_application_ids_for_form_id( $form->id );
-		return FrmProApplicationsHelper::get_application_tags_html( array_unique( $application_ids ) );
+		return FrmProApplicationsHelper::get_form_applications_column_html( (int) $form->id, array_unique( $application_ids ), 'trash' !== $this->status );
 	}
 
 	/**

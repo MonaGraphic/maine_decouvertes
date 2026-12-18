@@ -1,7 +1,7 @@
 # User Switching
 
-Stable tag: 1.12.2
-Tested up to: 7.1
+Stable tag: 1.13.0
+Tested up to: 7.2
 License: GPL v2 or later
 Tags: users, user switching, fast user switching, multisite, woocommerce
 Contributors: johnbillion
@@ -33,6 +33,8 @@ Note: User Switching supports versions of WordPress up to three years old, and P
  * Implements the nonce security system in WordPress, meaning only those who intend to switch users can switch.
  * Full support for user session validation where appropriate.
  * Full support for HTTPS.
+
+User Switching does not facilitate privilege escalation. A user can only switch into an account which they already have the ability to edit. See the [FAQ](https://wordpress.org/plugins/user-switching/faq/) for more details about security and safety.
 
 ### Usage
 
@@ -76,7 +78,7 @@ See also the FAQ for some questions relating to privacy and safety when switchin
 
 User Switching aims to be fully accessible to all of its users. It implements best practices for web accessibility, outputs semantic and structured markup, adheres to the default styles and accessibility guidelines of WordPress, uses the accessibility APIs provided by WordPress and web browsers where appropriate, and is fully accessible via keyboard.
 
-User Switching should adhere to Web Content Accessibility Guidelines (WCAG) 2.0 at level AA when used with a recent version of WordPress where its admin area itself adheres to these guidelines. If you've experienced or identified an accessibility issue in User Switching, please open a thread in [the User Switching plugin support forum](https://wordpress.org/support/plugin/user-switching/) and I'll address it swiftly.
+User Switching should adhere to Web Content Accessibility Guidelines (WCAG) 2.0 at level AA when used with a recent version of WordPress where the admin area itself adheres to these guidelines. If you've experienced or identified an accessibility issue in User Switching, please open a thread in [the User Switching plugin support forum](https://wordpress.org/support/plugin/user-switching/) and I'll address it swiftly.
 
 ## Screenshots
 
@@ -134,6 +136,8 @@ No. This can be enabled though by installing the [User Switching for Regular Adm
 ### Can the ability to switch accounts be granted to other users or roles?
 
 Yes. The `switch_users` meta capability can be explicitly granted to a user or a role to allow them to switch users regardless of whether or not they have the `edit_users` capability. For practical purposes, the user or role will also need the `list_users` capability so they can access the Users menu in the WordPress admin area.
+
+On Multisite, a user who is not a Super Admin cannot switch to a Super Admin, even if they have the `switch_users` capability.
 
 ~~~php
 add_filter( 'user_has_cap', function( $allcaps, $caps, $args, $user ) {
@@ -353,6 +357,20 @@ Do not report security issues on the WordPress.org support forums or via email. 
 [I am accepting sponsorships via the GitHub Sponsors program](https://github.com/sponsors/johnbillion) and any support you can give will help me maintain this plugin and keep it free for everyone.
 ## Changelog ##
 
+### 1.13.0 (8 December 2026) ###
+
+* Confirms support for WordPress 7.2
+* Bumps the minimum supported version of WordPress to 6.4
+
+
+### 1.12.3 (28 November 2026) ###
+
+* Prevented users who are not Super Admins from switching to a Super Admin on Multisite when they've been granted the `switch_users` capability
+* The originating user's session is now destroyed when a switched user logs out
+* Switch-back cookies are now browser session cookies when Remember Me was not checked
+* Uses the new people icon from the WordPress 7.2 icon library, with a Dashicons fallback
+
+
 ### 1.12.2 (29 August 2026) ###
 
 * Fixed a `useSelect` warning triggered by the command palette integration
@@ -395,17 +413,6 @@ Do not report security issues on the WordPress.org support forums or via email. 
 
 * Confirms support for WordPress 6.8
 * Minor code quality improvements
-
-### 1.9.1 (5 December 2024) ###
-
-* Fixes the `wp_login` and `wp_logout` parameter usage which could cause a fatal error when passed an unexpected value.
-
-### 1.9.0 (21 November 2024) ###
-
-* Introduces a confirmation message when a user attempts to switch into an account which somebody else is already switched into. Helpful for teams of support engineers who switch into customer accounts.
-* Confirms support for WordPress 6.7.
-* Confirms support for PHP 8.4.
-* Various code quality improvements.
 
 ### Earlier versions ###
 

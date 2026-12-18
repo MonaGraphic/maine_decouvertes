@@ -102,7 +102,8 @@ if ( 'select' === $field['data_type'] ) {
 
 	foreach ( $saved_value_array as $k => $v ) {
 		$saved_value_array[ $k ] = FrmProFieldLookup::filter_lookup_saved_value( $v, $field );
-		$displayed_value_array[] = FrmProFieldLookup::filter_lookup_displayed_value( $v, $field );
+		$label                   = FrmProFieldLookup::filter_lookup_displayed_value( $v, $field );
+		$displayed_value_array[] = FrmProLookupFieldsController::sanitize_lookup_label( $label, $v, $field );
 	}
 
 	$saved_value     = implode( ', ', $saved_value_array );

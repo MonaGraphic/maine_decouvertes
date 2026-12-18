@@ -25,6 +25,39 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 	?>
 
+	<?php
+	if ( class_exists( 'FrmBuilderSelectHelper' ) ) {
+		global $frm_vars;
+		$roles                      = $frm_vars['editable_roles'] ?? get_editable_roles();
+		$frm_vars['editable_roles'] = $roles;
+		$visibility_options         = array( '' => __( 'Everyone', 'formidable' ) );
+
+		foreach ( $roles as $role_name => $details ) {
+			$visibility_options[ $role_name ] = translate_user_role( $details['name'] );
+		}
+		$visibility_options['loggedin']  = __( 'Logged-in Users', 'formidable-pro' );
+		$visibility_options['loggedout'] = __( 'Logged-out Users', 'formidable-pro' );
+		$selected_visibility             = array();
+
+		// Preserve higher-role selections for legacy string values.
+		foreach ( array_keys( $visibility_options ) as $value ) {
+			if ( FrmProAppHelper::selected( $field['admin_only'], $value, false ) ) {
+				$selected_visibility[] = $value;
+			}
+		}
+
+		FrmBuilderSelectHelper::render(
+			array(
+				'name'     => 'field_options[admin_only_' . $field['id'] . '][]',
+				'id'       => 'field_options_admin_only_' . $field['id'],
+				'multiple' => 'multiple',
+				'class'    => 'frm_multiselect',
+			),
+			$visibility_options,
+			$selected_visibility
+		);
+	} else {
+		?>
 	<select name="field_options[admin_only_<?php echo absint( $field['id'] ); ?>][]" id="field_options_admin_only_<?php echo absint( $field['id'] ); ?>" multiple="multiple" class="frm_multiselect">
 		<option value="" <?php FrmProAppHelper::selected( $field['admin_only'], '' ); ?>><?php esc_html_e( 'Everyone', 'formidable' ); ?></option>
 		<?php FrmAppHelper::roles_options( $field['admin_only'] ); ?>
@@ -35,4 +68,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php esc_html_e( 'Logged-out Users', 'formidable-pro' ); ?>
 		</option>
 	</select>
+		<?php
+	}
+	?>
 </p>

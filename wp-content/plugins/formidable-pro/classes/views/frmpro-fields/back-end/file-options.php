@@ -88,11 +88,38 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</p>
 	</div>
 	<p class="frm_form_field restrict_box_<?php echo absint( $field['id'] ); ?> <?php echo ( $field['restrict'] == 1 ? '' : 'frm_hidden' ); ?>">
+		<?php
+		if ( class_exists( 'FrmBuilderSelectHelper' ) ) {
+			$file_type_options   = array();
+			$selected_file_types = array();
+
+			foreach ( $mimes as $ext_preg => $mime ) {
+				$file_type_value                       = $ext_preg . '|||' . $mime;
+				$file_type_options[ $file_type_value ] = str_replace( '|', ', ', $ext_preg );
+
+				if ( isset( $field['ftypes'][ $ext_preg ] ) ) {
+					$selected_file_types[] = $file_type_value;
+				}
+			}
+			FrmBuilderSelectHelper::render(
+				array(
+					'name'     => 'field_options[ftypes_' . $field['id'] . '][]',
+					'multiple' => 'multiple',
+					'class'    => 'frm_multiselect',
+				),
+				$file_type_options,
+				$selected_file_types
+			);
+		} else {
+			?>
 		<select name="field_options[ftypes_<?php echo esc_attr( $field['id'] ); ?>][]" multiple="multiple" class="frm_multiselect">
 			<?php foreach ( $mimes as $ext_preg => $mime ) { ?>
 				<option value="<?php echo esc_attr( $ext_preg . '|||' . $mime ); ?>" <?php echo isset( $field['ftypes'][ $ext_preg ] ) ? ' selected="selected"' : ''; ?>><?php echo esc_html( str_replace( '|', ', ', $ext_preg ) ); ?></option>
 			<?php } ?>
 		</select>
+			<?php
+		}
+		?>
 	</p>
 	<?php } ?>
 

@@ -83,8 +83,10 @@ class FrmProDashboardController {
 	 * @return void
 	 */
 	private static function register_assets() {
-		$version = FrmProDb::$plug_version;
-		wp_register_script( self::ASSETS_HANDLE_NAME, FrmProAppHelper::plugin_url() . '/js/dashboard.js', array( 'formidable_admin', 'formidable-dashboard' ), $version, true );
+		$version      = FrmProDb::$plug_version;
+		$dependencies = array( 'formidable_admin', 'formidable-dashboard', 'wp-i18n' );
+		wp_register_script( self::ASSETS_HANDLE_NAME, FrmProAppHelper::plugin_url() . '/js/dashboard.js', $dependencies, $version, true );
+		wp_set_script_translations( self::ASSETS_HANDLE_NAME, 'formidable-pro', FrmProAppHelper::plugin_path() . '/languages' );
 		wp_register_style( self::ASSETS_HANDLE_NAME, FrmProAppHelper::plugin_url() . '/css/admin/dashboardpro.css', array(), $version );
 	}
 

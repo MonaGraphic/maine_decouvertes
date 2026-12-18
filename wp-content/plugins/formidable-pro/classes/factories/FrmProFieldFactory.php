@@ -31,6 +31,9 @@ class FrmProFieldFactory {
 			case 'user_id':
 				$selector = new FrmProFieldUserIDValueSelector( $field_id, $selector_args );
 				break;
+			case 'file':
+				$selector = new FrmProFieldFileValueSelector( $field_id, $selector_args );
+				break;
 			default:
 				$selector = new FrmProFieldValueSelector( $field_id, $selector_args );
 		}

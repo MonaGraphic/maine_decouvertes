@@ -42,11 +42,11 @@ class FrmProEntriesHelper {
 
 		global $frm_vars;
 
-		if ( ( $form->editable && FrmProFormsHelper::check_single_entry_type( $form->options, 'user' ) ) || ! empty( $form->options['save_draft'] ) ) {
+		if ( FrmProFormEntryLimitHelper::limits_to_one_editable_user_entry( $form ) || ! empty( $form->options['save_draft'] ) ) {
 			if ( $action === 'update' && $form->id == FrmAppHelper::get_param( 'form_id', '', 'get', 'absint' ) ) {
 				// Don't change the action if this is the wrong form.
 			} else {
-				$checking_drafts = ! empty( $form->options['save_draft'] ) && ( ! $form->editable || ! FrmProFormsHelper::check_single_entry_type( $form->options, 'user' ) );
+				$checking_drafts = ! empty( $form->options['save_draft'] ) && ! FrmProFormEntryLimitHelper::limits_to_one_editable_user_entry( $form );
 				$meta            = self::check_for_user_entry( $user_ID, $form, $checking_drafts );
 
 				if ( $meta ) {
@@ -89,6 +89,8 @@ class FrmProEntriesHelper {
 
 		if ( $is_draft ) {
 			$query['is_draft'] = 1;
+		} else {
+			$query = FrmProEntry::exclude_spam( $query, '' );
 		}
 
 		return FrmDb::get_col( 'frm_items', $query );
@@ -147,6 +149,11 @@ class FrmProEntriesHelper {
 		$user_ID = get_current_user_id();
 
 		if ( ! $user_ID || ! $form || ( is_object( $entry ) && $entry->form_id != $form->id ) ) {
+			return false;
+		}
+
+		if ( is_object( $entry ) && FrmProEntry::is_spam( $entry ) ) {
+			// Spam entries cannot be edited.
 			return false;
 		}
 
@@ -209,6 +216,8 @@ class FrmProEntriesHelper {
 			$where_key           = is_numeric( $entry ) ? 'it.id' : 'item_key';
 			$where[ $where_key ] = $entry;
 		}
+
+		$where = FrmProEntry::exclude_spam( $where );
 
 		return FrmEntry::getAll( $where, ' ORDER BY created_at DESC', 1, true );
 	}
@@ -308,13 +317,11 @@ class FrmProEntriesHelper {
 	 * @since 4.0
 	 *
 	 * @param int|stdClass|string $form
-	 * @param array               $args
 	 */
-	private static function show_list_entry_buttons( $form, $args = array() ) {
+	private static function show_list_entry_buttons( $form ) {
 		$form_id = is_numeric( $form ) ? $form : $form->id;
 		echo '<div class="actions alignleft frm-button-group">';
 		self::insert_download_csv_button( $form_id );
-		self::delete_all_button( $form_id, $args );
 		echo '</div>';
 	}
 
@@ -433,15 +440,21 @@ class FrmProEntriesHelper {
 		$field_value = array();
 
 		foreach ( $child_entries as $child_entry ) {
+			$atts['entry']   = $child_entry;
 			$atts['item_id'] = $child_entry->id;
 			$atts['post_id'] = $child_entry->post_id;
 
 			// Get the value for this field -- check for post values as well.
 			$entry_val = FrmProEntryMetaHelper::get_post_or_meta_value( $child_entry, $field );
 
+			if ( FrmProEntry::is_spam( $child_entry ) ) {
+				$entry_val = FrmSpamEntriesHelper::escape_value( $entry_val );
+			}
+
 			if ( $entry_val || '0' === $entry_val ) {
 				// For each entry get display_value.
-				$field_value[] = FrmEntriesHelper::display_value( $entry_val, $field, $atts );
+				$display_value = FrmEntriesHelper::display_value( $entry_val, $field, $atts );
+				$field_value[] = FrmProEntry::is_spam( $child_entry ) ? FrmSpamEntriesHelper::escape_value( $display_value ) : $display_value;
 			}
 
 			unset( $child_entry );
@@ -562,7 +575,7 @@ class FrmProEntriesHelper {
 	/**
 	 * @param bool             $footer
 	 * @param false|int|string $form_id
-	 * @param array            $args
+	 * @param array            $args Legacy table options retained for compatibility.
 	 *
 	 * @return void
 	 */
@@ -575,34 +588,20 @@ class FrmProEntriesHelper {
 			return;
 		}
 
-		self::show_list_entry_buttons( $form_id, $args );
+		self::show_list_entry_buttons( $form_id );
 		do_action( 'frm_before_entries_table', $form_id );
 	}
 
 	/**
-	 * @since 4.0
+	 * The link that downloads a CSV of every entry the list matches, as filtered by the current search.
+	 *
+	 * @since 7.1
 	 *
 	 * @param int|string $form_id
-	 * @param array $args
+	 *
+	 * @return string
 	 */
-	private static function delete_all_button( $form_id, $args = array() ) {
-		if ( ! apply_filters( 'frm_show_delete_all', current_user_can( 'frm_delete_entries' ), $form_id ) ) {
-			return;
-		}
-
-		$entries_count = $args['entries_count'] ?? 0;
-		$verify        = $args['bulk_delete_confirmation_message'] ?? '';
-
-		?>
-		<span class="frm_uninstall">
-			<a href="<?php echo esc_url( wp_nonce_url( '?page=formidable-entries&frm_action=destroy_all' . ( $form_id ? '&form=' . absint( $form_id ) : '' ) ) ); ?>" class="button frm-button-secondary" data-loaded-from="entries-list" data-total-entries="<?php echo esc_attr( $entries_count ); ?>" data-frmverify="<?php echo esc_attr( $verify ); ?>" data-frmverify-btn="frm-button-red">
-				<?php esc_html_e( 'Delete All Entries', 'formidable-pro' ); ?>
-			</a>
-		</span>
-		<?php
-	}
-
-	private static function insert_download_csv_button( $form_id ) {
+	public static function get_csv_download_url( $form_id ) {
 		$page_params = array(
 			'frm_action' => 0,
 			'action'     => 'frm_entries_csv',
@@ -611,13 +610,13 @@ class FrmProEntriesHelper {
 
 		$s = FrmAppHelper::get_param( 's', '', 'request', 'sanitize_text_field' );
 
-		if ( $s ) {
+		if ( '' !== $s ) {
 			$page_params['s'] = $s;
 		}
 
 		$search = FrmAppHelper::get_param( 'search', '', 'request', 'sanitize_text_field' );
 
-		if ( $search ) {
+		if ( '' !== $search ) {
 			$page_params['search'] = $search;
 		}
 
@@ -627,8 +626,12 @@ class FrmProEntriesHelper {
 			$page_params['fid'] = $fid;
 		}
 
+		return add_query_arg( $page_params, admin_url( 'admin-ajax.php' ) );
+	}
+
+	private static function insert_download_csv_button( $form_id ) {
 		?>
-		<a href="<?php echo esc_url( add_query_arg( $page_params, admin_url( 'admin-ajax.php' ) ) ); ?>" class="button frm-button-secondary">
+		<a href="<?php echo esc_url( self::get_csv_download_url( $form_id ) ); ?>" class="button frm-button-secondary">
 			<?php esc_html_e( 'Download CSV', 'formidable-pro' ); ?>
 		</a>
 		<?php
@@ -1049,6 +1052,18 @@ class FrmProEntriesHelper {
 			$split    = explode( '-', $search_param );
 			$timezone = wp_timezone();
 
+			if ( preg_match( '/^\d{4}$/', $search_param ) ) {
+				// DateTime reads a bare year as a time of day, so build the range from the first of the year.
+				$utc   = new DateTimeZone( 'UTC' );
+				$start = new DateTime( $search_param . '-01-01 00:00:00', $timezone );
+				$end   = ( clone $start )->modify( '+1 year' );
+
+				return array(
+					'it.' . $fid . ' >' => $start->setTimezone( $utc )->format( 'Y-m-d H:i:s' ),
+					'it.' . $fid . ' <' => $end->setTimezone( $utc )->format( 'Y-m-d H:i:s' ),
+				);
+			}
+
 			try {
 				$datetime = new DateTime( $search_param, $timezone );
 			} catch ( Exception $e ) {
@@ -1327,13 +1342,7 @@ class FrmProEntriesHelper {
 			return array();
 		}
 
-		$meta_keys = array();
-
-		foreach ( $action->post_content['post_custom_fields'] as $meta ) {
-			$meta_keys[] = $meta['meta_name'];
-		}
-
-		return $meta_keys;
+		return array_column( $action->post_content['post_custom_fields'], 'meta_name' );
 	}
 
 	/**
@@ -1424,7 +1433,7 @@ class FrmProEntriesHelper {
 			$target_form_ids = FrmDb::get_col( 'frm_fields', array( 'id' => $target_field_ids ), 'form_id' );
 
 			if ( $target_form_ids ) {
-				$post_ids = FrmDb::get_col( 'frm_items', array( 'form_id' => $target_form_ids ), 'post_id' );
+				$post_ids = FrmDb::get_col( 'frm_items', FrmProEntry::exclude_spam( array( 'form_id' => $target_form_ids ), '' ), 'post_id' );
 			}
 		}
 
@@ -1466,7 +1475,7 @@ class FrmProEntriesHelper {
 	 */
 	public static function get_entry_navigation( $current_entry_id, $form_id, $action ) {
 		// Get all the ids from the entries of the form.
-		$entry_ids = (array) FrmDb::get_col( 'frm_items', array( 'form_id' => $form_id ), 'id', array( 'order_by' => 'created_at DESC' ) );
+		$entry_ids = (array) FrmDb::get_col( 'frm_items', self::get_entry_navigation_where( $current_entry_id, $form_id ), 'id', array( 'order_by' => 'created_at DESC' ) );
 
 		// Get the count of all entries.
 		$total_entries_count = count( $entry_ids );
@@ -1488,6 +1497,28 @@ class FrmProEntriesHelper {
 
 		// Include the navigation view.
 		require FrmProAppHelper::plugin_path() . '/classes/views/frmpro-entries/navigation.php';
+	}
+
+	/**
+	 * Spam and non-spam entries are paged separately. A spam entry pages through the other spam
+	 * entries, and any other entry skips the spam entries.
+	 *
+	 * @since 7.0
+	 *
+	 * @param int $current_entry_id The ID of the current entry.
+	 * @param int $form_id          The ID of the form that the entries belong to.
+	 *
+	 * @return array
+	 */
+	private static function get_entry_navigation_where( $current_entry_id, $form_id ) {
+		$where = array( 'form_id' => $form_id );
+
+		if ( FrmProEntry::is_spam( $current_entry_id ) ) {
+			$where['is_draft'] = FrmSpamEntriesHelper::SPAM_ENTRY_STATUS;
+			return $where;
+		}
+
+		return FrmProEntry::exclude_spam( $where, '' );
 	}
 
 	/**

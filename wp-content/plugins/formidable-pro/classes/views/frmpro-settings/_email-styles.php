@@ -16,7 +16,7 @@ $frm_settings = FrmProAppHelper::get_settings();
 $image_sizes = array(
 	''       => __( 'Small', 'formidable' ),
 	'medium' => __( 'Medium', 'formidable' ),
-	'large'  => __( 'Large', 'formidable' ),
+	'large'  => __( 'Large', 'formidable-pro' ),
 );
 
 $image_alignments = array(

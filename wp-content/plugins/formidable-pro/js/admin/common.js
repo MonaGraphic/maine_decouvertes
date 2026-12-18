@@ -1,6 +1,49 @@
 ( function() {
 	function addEventListeners() {
 		document.addEventListener( 'change', handleChangeEvent );
+		document.addEventListener( 'click', handleClickEvent );
+	}
+
+	/**
+	 * @since 7.1
+	 *
+	 * @param {Event} event
+	 * @return {void}
+	 */
+	function handleClickEvent( event ) {
+		const addButton = event.target.closest?.( '.frm_pro_add_after_pay_row' );
+		if ( addButton ) {
+			event.preventDefault();
+			addAfterPayRow( addButton );
+		}
+	}
+
+	/**
+	 * Add an After Payment row to a Lite payment action from its template.
+	 *
+	 * @since 7.1
+	 *
+	 * @param {HTMLElement} addButton The clicked Add button.
+	 * @return {void}
+	 */
+	function addAfterPayRow( addButton ) {
+		const rows = document.getElementById( addButton.dataset.rows );
+		const template = rows?.querySelector( '.frm_pro_after_pay_template' );
+		const body = rows?.querySelector( '.frm_pro_after_pay_body' );
+		if ( ! template || ! body ) {
+			return;
+		}
+
+		let rowNum = 0;
+		body.querySelectorAll( '.frm_pro_after_pay_row' ).forEach( row => {
+			rowNum = Math.max( rowNum, parseInt( row.dataset.row, 10 ) + 1 || 0 );
+		} );
+
+		body.insertAdjacentHTML( 'beforeend', template.innerHTML.replaceAll( '__ROW__', rowNum ) );
+
+		document.getElementById( `${ addButton.dataset.rows.replace( /_rows$/, '' ) }_add` )?.classList.add( 'frm_hidden' );
+		rows.classList.remove( 'frm_hidden' );
+		rows.style.display = '';
 	}
 
     function handleChangeEvent( event ) {

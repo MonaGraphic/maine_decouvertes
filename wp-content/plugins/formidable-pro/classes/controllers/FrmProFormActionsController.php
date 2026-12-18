@@ -121,8 +121,11 @@ class FrmProFormActionsController {
 		$notification = $action->post_content;
 		$stop         = false;
 
-		if ( empty( $notification['conditions'] ) ) {
-			return $stop;
+		// With no conditions, the action always runs. Otherwise an add-on can check the conditions first.
+		$filtered_stop = ! empty( $notification['conditions'] ) ? FrmProConditionalLogicController::get_filtered_action_conditions_stop( $notification['conditions'], $entry, $action ) : $stop;
+
+		if ( is_bool( $filtered_stop ) ) {
+			return $filtered_stop;
 		}
 
         $met = array();
@@ -136,10 +139,7 @@ class FrmProFormActionsController {
 				continue;
 			}
 
-			self::prepare_logic_value( $condition['hide_opt'], $entry );
-
-			$observed_value = self::get_value_from_entry( $entry, $condition['hide_field'] );
-            $stop           = FrmFieldsHelper::value_meets_condition( $observed_value, $condition['hide_field_cond'], $condition['hide_opt'] );
+			$stop = FrmProConditionalLogicController::action_condition_is_met( $condition, $entry, $action, $k );
 
 			if ( $notification['conditions']['send_stop'] === 'send' ) {
 				$stop = $stop ? false : true;
@@ -192,19 +192,23 @@ class FrmProFormActionsController {
 	 *
 	 * @since 4.06.02
 	 * @since 5.4.4 access was changed from private to public.
+	 * @since 7.0 Supports a sub field reference (e.g. Address's State, Name's Last), stored as
+	 *            "{field_id}_{sub_field_key}".
 	 *
-	 * @param object $entry
-	 * @param int    $field_id
+	 * @param object     $entry
+	 * @param int|string $field_id
 	 *
 	 * @return array|bool|mixed|string
 	 */
 	public static function get_value_from_entry( $entry, $field_id ) {
+		list( $base_field_id, $sub_field_key ) = FrmProConditionalLogicController::get_logic_field_id_and_sub_key( $field_id );
+
 		$observed_value = '';
 
-		if ( isset( $entry->metas[ $field_id ] ) ) {
-			$observed_value = $entry->metas[ $field_id ];
+		if ( isset( $entry->metas[ $base_field_id ] ) ) {
+			$observed_value = $entry->metas[ $base_field_id ];
 		} elseif ( FrmAppHelper::pro_is_installed() ) {
-			$field = FrmField::getOne( $field_id );
+			$field = FrmField::getOne( $base_field_id );
 
 			if ( $entry->post_id ) {
 				$observed_value = FrmProEntryMetaHelper::get_post_or_meta_value(
@@ -220,10 +224,37 @@ class FrmProFormActionsController {
 			}
 		}
 
+		$observed_value = self::narrow_observed_value_to_sub_field( $observed_value, $base_field_id, $sub_field_key );
+
 		/**
 		 * @since 4.06.02
 		 */
 		return apply_filters( 'frm_action_logic_value', $observed_value, compact( 'entry', 'field_id' ) );
+	}
+
+	/**
+	 * Narrow a combo field's observed value (e.g. Address, Name) down to a single sub field when the
+	 * logic reference targets one, or flatten a Name field's array value to a full name string when
+	 * it targets the whole field. Mirrors FrmProFieldsHelper::get_observed_logic_value().
+	 *
+	 * @since 7.0
+	 *
+	 * @param array|string $observed_value
+	 * @param int|string   $base_field_id
+	 * @param false|string $sub_field_key
+	 *
+	 * @return array|string
+	 */
+	private static function narrow_observed_value_to_sub_field( $observed_value, $base_field_id, $sub_field_key ) {
+		if ( false !== $sub_field_key ) {
+			return is_array( $observed_value ) && isset( $observed_value[ $sub_field_key ] ) ? $observed_value[ $sub_field_key ] : '';
+		}
+
+		if ( is_array( $observed_value ) && 'name' === FrmField::get_type( $base_field_id ) ) {
+			return implode( ' ', $observed_value );
+		}
+
+		return $observed_value;
 	}
 
 	/**
@@ -329,7 +360,7 @@ class FrmProFormActionsController {
 	 * @return array
 	 */
 	public static function remove_incomplete_logic( $settings ) {
-		if ( isset( $settings['post_content']['conditions'] ) ) {
+		if ( isset( $settings['post_content']['conditions'] ) && is_array( $settings['post_content']['conditions'] ) ) {
 			self::remove_logic_without_field( $settings['post_content']['conditions'] );
 		}
 
@@ -372,7 +403,7 @@ class FrmProFormActionsController {
 	 */
 	private static function has_valid_conditions( $conditions ) {
 		self::remove_logic_without_field( $conditions );
-		return count( $conditions ) > 2;
+		return (bool) array_filter( array_keys( $conditions ), 'is_numeric' );
 	}
 
 	public static function fill_action_options( $action, $type ) {
@@ -574,7 +605,6 @@ class FrmProFormActionsController {
             $values['id']     = $form_id;
         }
 
-        $echo = false;
         include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-form-actions/_post_taxonomy_row.php';
         wp_die();
     }
@@ -777,7 +807,7 @@ class FrmProFormActionsController {
 			);
 			?>
 			<label id="frm_attach_pdf_label" for="frm_attach_pdf" class="frm_noallow">
-				<?php esc_html_e( 'Attach PDF of entry to email', 'formidable-pro' ); ?>
+				<?php esc_html_e( 'Attach PDF of entry to email', 'formidable' ); ?>
 			</label>
 		</div>
 		<?php

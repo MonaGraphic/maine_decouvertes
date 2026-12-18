@@ -6,6 +6,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class FrmProXMLController {
 
+	/**
+	 * True while the saved CSV columns are being looked up.
+	 *
+	 * @since 7.2
+	 *
+	 * @var bool
+	 */
+	private static $resolving_saved_columns = false;
+
+	/**
+	 * Saved CSV columns already looked up in this request, keyed by user and form ID.
+	 * Each lookup lists every column and runs the export filters, so it should only happen once.
+	 *
+	 * @since 7.2
+	 *
+	 * @var array
+	 */
+	private static $saved_columns = array();
+
 	public static function route( $continue, $action ) {
 		if ( $action === 'import_csv' ) {
 			self::import_csv();
@@ -46,10 +65,12 @@ class FrmProXMLController {
 			return esc_html__( 'Upload your Formidable XML or CSV file to import forms, entries, and views into this site. Note: If your imported form/entry/view key and creation date match an item on your site, that item will be updated. You cannot undo this action.', 'formidable-pro' );
 		}
 
-		return sprintf(
+		return strval(
+			sprintf(
 				// Translators: 1: Menu name
-			esc_html__( 'Upload your %1$s XML or CSV file to import forms, entries, and views into this site. Note: If your imported form/entry/view key and creation date match an item on your site, that item will be updated. You cannot undo this action.', 'formidable-pro' ),
-			FrmAppHelper::get_menu_name()
+				esc_html__( 'Upload your %1$s XML or CSV file to import forms, entries, and views into this site. Note: If your imported form/entry/view key and creation date match an item on your site, that item will be updated. You cannot undo this action.', 'formidable-pro' ),
+				FrmAppHelper::get_menu_name()
+			)
 		);
 	}
 
@@ -61,10 +82,12 @@ class FrmProXMLController {
 			return esc_html__( 'Choose a Formidable XML or any CSV file', 'formidable-pro' );
 		}
 
-		return sprintf(
+		return strval(
+			sprintf(
 				// Translators: 1: Menu name
-			__( 'Choose a %1$s XML or any CSV file', 'formidable-pro' ),
-			FrmAppHelper::get_menu_name()
+				__( 'Choose a %1$s XML or any CSV file', 'formidable-pro' ),
+				FrmAppHelper::get_menu_name()
+			)
 		);
 	}
 
@@ -91,7 +114,6 @@ class FrmProXMLController {
 	 */
 	public static function csv_opts( $forms ) {
 		$csv_del = FrmAppHelper::get_param( 'csv_del', ',', 'get', 'sanitize_text_field' );
-		$form_id = FrmAppHelper::get_param( 'form_id', '', 'get', 'absint' );
 
 		if ( is_object( $forms ) ) {
 			// do_action resets an array with a single object in it
@@ -152,12 +174,38 @@ class FrmProXMLController {
 	}
 
 	/**
-	 * @param array $atts
+	 * @param array $query The query used to select exported entries.
+	 * @param array $atts  The form, search and selected-entry export options.
+	 *
+	 * @return array
 	 */
 	public static function csv_filter( $query, $atts ) {
-		if ( ! empty( $atts['search'] ) && ! $atts['item_id'] ) {
+		if ( '1' === FrmAppHelper::get_param( 'select_all', '', 'get', 'sanitize_text_field' ) ) {
+			$nonce       = FrmAppHelper::get_param( 'select_all_nonce', '', 'get', 'sanitize_text_field' );
+			$query['id'] = array( 0 );
+
+			if ( wp_verify_nonce( $nonce, FrmProEntriesController::SELECT_ALL_NONCE ) ) {
+				if ( FrmProEntriesController::matches_every_entry_in_form( (int) $atts['form_id'] ) ) {
+					// The query is already limited to the form, so listing every id in it adds nothing.
+					unset( $query['id'] );
+					return $query;
+				}
+
+				$params    = FrmForm::get_admin_params( $atts['form_id'] );
+				$entry_ids = FrmProEntriesController::get_matching_entry_ids( $params );
+
+				if ( $entry_ids ) {
+					$query['id'] = $entry_ids;
+				}
+			}
+
+			return $query;
+		}
+
+		if ( isset( $atts['search'] ) && '' !== $atts['search'] && ! $atts['item_id'] ) {
 			return FrmProEntriesHelper::get_search_str( $query, $atts['search'], $atts['form_id'], $atts['fid'] );
 		}
+
 		return $query;
 	}
 
@@ -338,7 +386,6 @@ class FrmProXMLController {
 		// Import csv to entries
 		$import_count = 250;
 		$media_id     = FrmAppHelper::get_param( 'frm_import_file', '', 'get', 'absint' );
-		$current_path = get_attached_file( $media_id );
 		$row          = FrmAppHelper::get_param( 'row', 0, 'get', 'absint' );
 		$csv_del      = FrmAppHelper::get_param( 'csv_del', ',', 'get', 'sanitize_text_field' );
 		$csv_files    = FrmAppHelper::get_param( 'csv_files', ',', 'get', 'absint' );
@@ -493,7 +540,7 @@ class FrmProXMLController {
 	 * @return bool
 	 */
 	private static function exporting_specific_columns_only() {
-		return isset( $_GET['columns'] );
+		return isset( $_GET['columns'] ) || self::get_saved_columns();
 	}
 
 	/**
@@ -505,14 +552,9 @@ class FrmProXMLController {
 		$field_ids = array();
 
 		foreach ( self::get_custom_columns() as $key ) {
-			if ( is_numeric( $key ) ) {
-				$field_ids[] = $key;
-			} elseif ( str_ends_with( $key, '_label' ) ) {
-				$stripped_key = str_replace( '_label', '', $key );
-
-				if ( is_numeric( $stripped_key ) ) {
-					$field_ids[] = $stripped_key;
-				}
+			// Combo sub-fields and repeater columns retain the root field ID.
+			if ( preg_match( '/^(\d+)(?:_|\[|$)/', $key, $matches ) ) {
+				$field_ids[] = $matches[1];
 			}
 		}
 
@@ -525,6 +567,47 @@ class FrmProXMLController {
 	 * @return array
 	 */
 	private static function get_custom_columns() {
+		if ( ! isset( $_GET['columns'] ) ) {
+			return self::get_saved_columns();
+		}
 		return explode( ',', FrmAppHelper::get_param( 'columns', '', 'get', 'sanitize_text_field' ) );
+	}
+
+	/**
+	 * Gets the current user's saved column selection when the export asks for it.
+	 * Long selections are saved before the download instead of being sent in the URL.
+	 *
+	 * @since 7.2
+	 *
+	 * @return array
+	 */
+	private static function get_saved_columns() {
+		if ( self::$resolving_saved_columns || ! FrmAppHelper::get_param( 'saved_columns', '', 'get', 'absint' ) ) {
+			return array();
+		}
+
+		$form_id   = FrmAppHelper::get_param( 'form', 0, 'get', 'absint' );
+		$cache_key = get_current_user_id() . '_' . $form_id;
+
+		if ( isset( self::$saved_columns[ $cache_key ] ) ) {
+			return self::$saved_columns[ $cache_key ];
+		}
+
+		$form = FrmForm::getOne( $form_id );
+
+		if ( ! $form ) {
+			return array();
+		}
+
+		// Listing the columns runs the export filters again, so they must see every column.
+		self::$resolving_saved_columns = true;
+
+		try {
+			self::$saved_columns[ $cache_key ] = FrmProCSVExportController::get_saved_columns( $form );
+		} finally {
+			self::$resolving_saved_columns = false;
+		}
+
+		return self::$saved_columns[ $cache_key ];
 	}
 }

@@ -56,6 +56,10 @@ DEFAULT_HTML;
 	}
 
 	public function validate( $args ) {
+		if ( is_array( $args['value'] ) ) {
+			return array( 'field' . $args['id'] => FrmFieldsHelper::get_error_msg( $this->field, 'invalid' ) );
+		}
+
 		$parent_errors = parent::validate( $args );
 
 		if ( $parent_errors ) {

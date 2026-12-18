@@ -130,7 +130,9 @@ class FrmProFormsController {
 	 * @return void
 	 */
 	public static function enqueue_pro_web_components_script() {
-		wp_enqueue_script( 'wp-color-picker-alpha', FrmProAppHelper::plugin_url() . '/js/admin/settings/wp-color-picker-alpha.js', array( 'wp-color-picker' ), '3.0.4', true );
+		if ( ! FrmProAppHelper::use_lite_color_picker() ) {
+			wp_enqueue_script( 'wp-color-picker-alpha', FrmProAppHelper::plugin_url() . '/js/admin/settings/wp-color-picker-alpha.js', array( 'wp-color-picker' ), '3.0.4', true );
+		}
 		wp_enqueue_script( 'formidable-pro-web-components' );
 	}
 
@@ -339,10 +341,14 @@ class FrmProFormsController {
 	 * Check if the form is loaded after the wp_footer hook.
 	 * If it is, we'll need to make sure the scripts are loaded.
 	 *
+	 * @param array $params Parameters for the rendered form.
+	 *
 	 * @return void
 	 */
-	public static function after_footer_loaded() {
+	public static function after_footer_loaded( $params = array() ) {
 		global $frm_vars;
+
+		FrmProSliderFrontendController::maybe_enqueue_assets( $params );
 
 		if ( empty( $frm_vars['footer_loaded'] ) ) {
 			wp_enqueue_script( 'formidablepro' );
@@ -400,12 +406,25 @@ class FrmProFormsController {
 	public static function add_form_options( $values ) {
 		global $frm_vars;
 
-		$post_types     = FrmProAppHelper::get_custom_post_types();
 		$has_file_field = FrmField::get_all_types_in_form( $values['id'], 'file', 2, 'include' );
 		$email_fields   = FrmField::get_all_types_in_form( $values['id'], 'email' );
 		$values         = self::prepare_single_entry_settings( $values, $email_fields );
 
 		require FrmProAppHelper::plugin_path() . '/classes/views/frmpro-forms/add_form_options.php';
+	}
+
+	/**
+	 * Show the auto-delete entries setting in the GDPR form settings.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array $values       Form values.
+	 * @param bool  $gdpr_enabled Whether GDPR is enabled in global settings.
+	 *
+	 * @return void
+	 */
+	public static function add_gdpr_options( $values, $gdpr_enabled = true ) {
+		require FrmProAppHelper::plugin_path() . '/classes/views/frmpro-forms/gdpr-auto-delete-options.php';
 	}
 
 	/**
@@ -465,6 +484,11 @@ class FrmProFormsController {
 			return $values;
 		}
 
+		if ( ! FrmProFormEntryLimitHelper::is_default_single_entry_limit( $values ) ) {
+			// A unique field is the same as one entry forever, so it cannot represent any other limit.
+			return $values;
+		}
+
 		$unique_email_field_id = self::get_unique_email_field_id( $email_fields );
 
 		if ( ! $unique_email_field_id ) {
@@ -509,9 +533,6 @@ class FrmProFormsController {
 		$page_fields = FrmField::get_all_types_in_form( $values['id'], 'break' );
 
 		if ( $page_fields ) {
-			$hide_rootline_class       = ! empty( $values['rootline'] ) ? '' : 'frm_hidden';
-			$hide_rootline_title_class = ! empty( $values['rootline_titles_on'] ) ? '' : 'frm_hidden';
-			$i                         = 1;
 			require FrmProAppHelper::plugin_path() . '/classes/views/frmpro-forms/form_page_options.php';
 		}
 
@@ -690,9 +711,12 @@ class FrmProFormsController {
 			if ( $user_ID ) {
 				$frm_vars['editing_entry'] = FrmDb::get_var(
 					'frm_items',
-					array(
-						'form_id' => $atts['id'],
-						'user_id' => $user_ID,
+					FrmProEntry::exclude_spam(
+						array(
+							'form_id' => $atts['id'],
+							'user_id' => $user_ID,
+						),
+						''
 					),
 					'id',
 					array( 'order_by' => 'created_at DESC' )
@@ -793,7 +817,7 @@ class FrmProFormsController {
 
 		$style = FrmStylesController::get_form_style( $form->id );
 
-		if ( is_object( $style ) && ! empty( $style->post_content['bg_image_id'] ) ) {
+		if ( is_object( $style ) && is_array( $style->post_content ) && ! empty( $style->post_content['bg_image_id'] ) ) {
 			echo ' frm_with_bg_image ';
 		}
 
@@ -859,6 +883,7 @@ class FrmProFormsController {
 			echo '<input type="hidden" name="frm_saving_draft" class="frm_saving_draft" value="" />';
 		}
 		FrmProFormState::maybe_render_state_field();
+		FrmProUploadSession::render_input( $form );
 		FrmProFieldCaptcha::render_checked_response();
 	}
 
@@ -1442,7 +1467,7 @@ class FrmProFormsController {
 			),
 			'font_size'     => array(
 				'val'   => '',
-				'label' => __( 'Font size', 'formidable' ),
+				'label' => __( 'Font size', 'formidable-pro' ),
 				'type'  => 'text',
 			),
 			'text_color'    => array(
@@ -1663,7 +1688,8 @@ class FrmProFormsController {
 		}
 		unset( $opt, $default );
 
-		$post_values = wp_unslash( $_POST );
+		// Only the saved form settings are used when an entry is edited outside the form settings page.
+		$post_values = FrmProFormsHelper::can_use_posted_form_settings() ? wp_unslash( $_POST ) : array();
 
 		if ( ! isset( $values['custom_style'] ) ) {
 			$values['custom_style'] = FrmAppHelper::custom_style_value( $post_values );
@@ -1732,6 +1758,16 @@ class FrmProFormsController {
 	 * @return void
 	 */
 	private static function clear_field_transient_for_parent_forms( $form_id ) {
+		$parent_ids = FrmProFormRelation::get_parent_form_ids( $form_id, 'form' );
+
+		if ( false !== $parent_ids ) {
+			foreach ( $parent_ids as $parent_id ) {
+				FrmField::delete_form_transient( $parent_id );
+			}
+
+			return;
+		}
+
 		// Get every embed form field with this form selected in its "form_select" field option value.
 		// These are all parent forms that need to their transients cleared.
 		$substring  = 's:11:"form_select";s:';
@@ -1894,11 +1930,12 @@ class FrmProFormsController {
 	public static function before_update_form_settings( $id ) {
 		$form                        = FrmForm::getOne( $id );
 		$email_setting_before_update = self::get_email_id_from_options( $form->options );
+		$was_default_limit           = FrmProFormEntryLimitHelper::is_default_single_entry_limit( $form->options );
 
 		add_action(
 			'frm_update_form',
-			function ( $id, $values ) use ( $email_setting_before_update ) {
-				self::check_unique_single_entry_email_type( $email_setting_before_update, $values );
+			function ( $id, $values ) use ( $email_setting_before_update, $was_default_limit ) {
+				self::check_unique_single_entry_email_type( $email_setting_before_update, $values, $was_default_limit );
 			},
 			10,
 			2
@@ -1907,15 +1944,17 @@ class FrmProFormsController {
 
 	/**
 	 * Check options for unique_email_id and only return it if the form is set to one entry per email.
+	 * Other limits are checked when the entry is validated, so the email field is not flagged as unique for them.
 	 *
 	 * @since 6.8.3
+	 * @since 7.0 Only returns the field ID for the default one entry forever limit.
 	 *
 	 * @param array $options
 	 *
 	 * @return string
 	 */
 	private static function get_email_id_from_options( $options ) {
-		if ( FrmProFormsHelper::check_single_entry_type( $options, 'email' ) && ! empty( $options['unique_email_id'] ) ) {
+		if ( FrmProFormsHelper::check_single_entry_type( $options, 'email' ) && ! empty( $options['unique_email_id'] ) && FrmProFormEntryLimitHelper::is_default_single_entry_limit( $options ) ) {
 			return $options['unique_email_id'];
 		}
 
@@ -1928,18 +1967,22 @@ class FrmProFormsController {
 	 * The option to limit entries by email address is really just another way of making email fields unique.
 	 *
 	 * @since 6.8.3
+	 * @since 7.0 Added the $was_default_limit parameter.
 	 *
 	 * @param string $old_email_field_id
-	 * @param array  $new_values Form settings values.
+	 * @param array  $new_values        Form settings values.
+	 * @param bool   $was_default_limit True if the form used the default one entry forever limit before the update.
 	 *
 	 * @return void
 	 */
-	private static function check_unique_single_entry_email_type( $old_email_field_id, $new_values ) {
+	private static function check_unique_single_entry_email_type( $old_email_field_id, $new_values, $was_default_limit = true ) {
 		if ( empty( $new_values['options'] ) || ! is_array( $new_values['options'] ) ) {
 			return;
 		}
 
-		if ( ! $old_email_field_id ) {
+		// The settings page only shows a unique email field as the selected limit when using the default limit.
+		// For other limits, a field flagged as unique in its own settings is left alone.
+		if ( ! $old_email_field_id && $was_default_limit ) {
 			// Check if a unique field exists and use that for the $old_email_field_id if the setting is technically empty.
 			$email_fields          = FrmField::get_all_types_in_form( $new_values['id'], 'email' );
 			$unique_email_field_id = self::get_unique_email_field_id( $email_fields );

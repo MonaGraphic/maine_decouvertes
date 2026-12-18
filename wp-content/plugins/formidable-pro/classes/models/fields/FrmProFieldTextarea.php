@@ -32,6 +32,10 @@ class FrmProFieldTextarea extends FrmFieldTextarea {
 	public function front_field_input( $args, $shortcode_atts ) {
 		$input_html = parent::front_field_input( $args, $shortcode_atts );
 
+		// A bracket escaped to stop a shortcode from running gets its & encoded again, so show it as [ instead of &#91;.
+		// The zero-padded entity is one WordPress does not turn back into [ after do_shortcode().
+		$input_html = str_replace( '&amp;#91;', '&#091;', $input_html );
+
 		if ( ! empty( $this->field['auto_grow'] ) ) {
 			$input_html = preg_replace( '/<textarea/', '<textarea data-auto-grow="' . esc_attr( $this->field['auto_grow'] ) . '" ', $input_html, 1 );
 		}

@@ -224,6 +224,7 @@ class FrmProAddressesController extends FrmProComboFieldsController {
 
 	/**
 	 * Maps Country name to Country code.
+	 * Lite 6.34 and later own the map, so use it when it is there.
 	 *
 	 * @since 6.11
 	 *
@@ -232,11 +233,23 @@ class FrmProAddressesController extends FrmProComboFieldsController {
 	 * @return string $country_code Country code.
 	 */
 	public static function get_country_code( $country ) {
+		if ( version_compare( FrmAppHelper::plugin_version(), '6.34', '>=' ) ) {
+			$country_code = FrmAddressesController::get_country_code( $country );
+
+			if ( '' !== $country_code ) {
+				return $country_code;
+			}
+			// Lite versions before 7.2 are missing some countries that Pro's map has.
+		}
+
 		self::maybe_define_country_codes();
 		return self::$country_codes[ $country ] ?? '';
 	}
 
 	/**
+	 * Define the country code map used with Lite versions before 6.34, and for countries an older Lite map is missing.
+	 * Remove it once Pro requires a Lite version with the full map. Add new countries in Lite.
+	 *
 	 * @since 6.11
 	 *
 	 * @return void

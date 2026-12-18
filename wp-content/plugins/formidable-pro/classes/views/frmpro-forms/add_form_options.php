@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<p class="frm4 frm_form_field">
 		<label for="single_entry">
 			<input type="checkbox" name="options[single_entry]" id="single_entry" value="1" <?php checked( $values['single_entry'], 1 ); ?> />
-			<?php printf( esc_html__( 'Limit number of entries %1$sto one per%2$s', 'formidable-pro' ), '<span class="frm-single-entry-setting' . esc_attr( $values['single_entry'] ? '' : ' frm_invisible' ) . '">', '</span>' ); ?>
+			<?php printf( esc_html__( 'Limit number of entries %1$sper%2$s', 'formidable-pro' ), '<span class="frm-single-entry-setting' . esc_attr( $values['single_entry'] ? '' : ' frm_invisible' ) . '">', '</span>' ); ?>
 		</label>
 	</p>
 	<p
@@ -46,6 +46,87 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php } ?>
 			</select>
 	</p>
+	<?php
+	$single_entry_interval_count  = FrmProFormEntryLimitHelper::get_single_entry_interval_count( $values );
+	$single_entry_interval        = FrmProFormEntryLimitHelper::get_single_entry_interval( $values );
+	$single_entry_interval_params = array(
+		'id'    => 'frm_single_entry_interval',
+		'class' => 'frm-single-entry-interval-setting frm_grid_container',
+	);
+	$single_entry_per_params      = array(
+		'class' => 'frm-single-entry-interval-count-setting',
+	);
+	$single_entry_limit_params    = array(
+		'type'              => 'number',
+		'id'                => 'single_entry_limit',
+		'name'              => 'options[single_entry_limit]',
+		'value'             => FrmProFormEntryLimitHelper::get_single_entry_limit( $values ),
+		'min'               => 1,
+		'step'              => 1,
+		'class'             => 'frm-single-entry-limit',
+		'data-cookie-limit' => FrmProFormEntryLimitHelper::MAX_COOKIE_ENTRIES,
+	);
+
+	if ( FrmProFormsHelper::check_single_entry_type( $values, 'cookie' ) ) {
+		$single_entry_limit_params['max'] = FrmProFormEntryLimitHelper::MAX_COOKIE_ENTRIES;
+	}
+
+	$single_entry_count_params = array(
+		'type'       => 'number',
+		'id'         => 'single_entry_interval_count',
+		'name'       => 'options[single_entry_interval_count]',
+		'value'      => $single_entry_interval_count,
+		'min'        => 1,
+		'step'       => 1,
+		'class'      => 'frm-single-entry-limit frm-single-entry-interval-count-setting',
+		'aria-label' => __( 'Time period length', 'formidable-pro' ),
+	);
+
+	if ( ! $values['single_entry'] ) {
+		$single_entry_interval_params['class'] .= ' frm_hidden';
+	}
+
+	if ( 'forever' === $single_entry_interval ) {
+		$single_entry_per_params['class']   .= ' frm_hidden';
+		$single_entry_count_params['class'] .= ' frm_hidden';
+	}
+	?>
+	<div <?php FrmAppHelper::array_to_html_params( $single_entry_interval_params, true ); ?>>
+		<p class="frm4 frm_indent_opt frm_first">
+			<label for="single_entry_limit">
+				<?php esc_html_e( 'Maximum Entries', 'formidable-pro' ); ?>
+			</label>
+		</p>
+		<p class="frm8 frm-flex frm-items-center frm-gap-xs">
+			<input <?php FrmAppHelper::array_to_html_params( $single_entry_limit_params, true ); ?> />
+			<span <?php FrmAppHelper::array_to_html_params( $single_entry_per_params, true ); ?>><?php esc_html_e( 'per', 'formidable-pro' ); ?></span>
+			<input <?php FrmAppHelper::array_to_html_params( $single_entry_count_params, true ); ?> />
+			<select id="single_entry_interval" name="options[single_entry_interval]" class="frm-w-auto" aria-label="<?php esc_attr_e( 'Time period', 'formidable-pro' ); ?>">
+				<?php
+				FrmProHtmlHelper::echo_dropdown_option(
+					__( 'in total', 'formidable-pro' ),
+					'forever' === $single_entry_interval,
+					array(
+						'value' => 'forever',
+					)
+				);
+
+				foreach ( FrmProFormEntryLimitHelper::get_single_entry_interval_units() as $unit => $unit_labels ) {
+					FrmProHtmlHelper::echo_dropdown_option(
+						1 === $single_entry_interval_count ? $unit_labels[0] : $unit_labels[1],
+						$unit === $single_entry_interval,
+						array(
+							'value'         => $unit,
+							'data-singular' => $unit_labels[0],
+							'data-plural'   => $unit_labels[1],
+						)
+					);
+				}
+				?>
+			</select>
+		</p>
+	</div>
+	<?php unset( $single_entry_interval_count, $single_entry_interval, $single_entry_interval_params, $single_entry_per_params, $single_entry_count_params, $single_entry_limit_params ); ?>
 	<?php if ( FrmProFormsHelper::should_show_disable_on_choice_limit_setting( $values['fields'] ) ) { ?>
 	<p class="frm_form_field">
 		<label for="disable_on_choice_limit">

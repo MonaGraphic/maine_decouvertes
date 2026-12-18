@@ -218,7 +218,22 @@
 	top: 6px;
 }
 
-.frm-datepicker.flatpickr-calendar:not(.frm-datepicker-custom-theme) .flatpickr-current-month .cur-month,
-.frm-datepicker.flatpickr-calendar:not(.frm-datepicker-custom-theme) .numInputWrapper .cur-year {
+.frm-datepicker.flatpickr-calendar:not(.frm-datepicker-custom-theme) .flatpickr-current-month .cur-month {
 	color: var(--date-head-color);
+}
+
+/* Keep the year control readable against the calendar header. */
+.frm-datepicker.flatpickr-calendar:not(.frm-datepicker-custom-theme) .flatpickr-current-month .numInputWrapper {
+	background: var(--bg-color);
+}
+
+.frm-datepicker.flatpickr-calendar:not(.frm-datepicker-custom-theme) .flatpickr-current-month .cur-year {
+	color: var(--text-color);
+	background: transparent;
+}
+
+.frm-datepicker.flatpickr-calendar:not(.frm-datepicker-custom-theme) .flatpickr-current-month .numInputWrapper:focus-within {
+	border-color: var(--border-color-active);
+	outline: 2px solid var(--border-color-active);
+	outline-offset: 2px;
 }

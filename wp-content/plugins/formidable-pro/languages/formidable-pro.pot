@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Formidable Forms Pro plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: Formidable Forms Pro 6.35\n"
+"Project-Id-Version: Formidable Forms Pro 7.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/formidable-pro\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-09T14:25:33+00:00\n"
+"POT-Creation-Date: 2026-12-10T16:30:46+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: formidable-pro\n"
@@ -35,50 +35,458 @@ msgstr ""
 msgid "Strategy11"
 msgstr ""
 
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:45
+msgid "List Applications"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:46
+msgid "List all Formidable applications. Returns each id, name, item counts, and dates. Use the id for get-application or list-application-items."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:58
+msgid "Array of application objects."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:79
+msgid "Get Application"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:80
+msgid "Retrieve one application by ID. Returns its name, item counts, and dates. Use list-application-items for the items themselves."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:91
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:164
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:279
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:322
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:382
+msgid "Application ID. Required."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:116
+msgid "Numeric application ID"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:120
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:178
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:243
+#: js/admin/applications/applications.js:520
+#: js/admin/applications/new_application_modal.js:68
+msgid "Application name"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:124
+msgid "Number of published forms in the application"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:128
+msgid "Number of views in the application"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:132
+msgid "Number of pages in the application"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:136
+msgid "Creation date in MySQL format, or an empty string when unknown"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:140
+msgid "Last modified date in MySQL format, or an empty string when unknown"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:155
+msgid "List Application Items"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:156
+msgid "List all forms, views, and pages in an application."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:170
+msgid "Application object with items array."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:174
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:239
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:289
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:341
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:401
+msgid "Application ID"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:182
+msgid "Array of items in the application"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:188
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:345
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:405
+msgid "Item ID"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:192
+msgid "Item name"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:196
+msgid "Item type (form, view, or page)"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:219
+#: js/admin/applications/common.js:138
+msgid "Create Application"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:220
+msgid "Create a new Formidable application. Applications are used to organize forms, views, and pages."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:228
+msgid "Application name. Required."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:235
+msgid "Created application object with id and name."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:247
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:293
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:353
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:413
+#: classes/controllers/FrmProAbilitiesStylesController.php:148
+msgid "Success message"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:267
+#: js/admin/applications/applications.js:341
+#: js/admin/applications/common.js:158
+#: js/admin/applications/common.js:168
+msgid "Delete Application"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:268
+msgid "Delete a Formidable application. Forms, views, and pages will remain but will no longer be associated with this application."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:285
+msgid "Response with application_id and message."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:313
+msgid "Add Item to Application"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:314
+msgid "Add a form, view, or page to an application."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:326
+msgid "ID of the item to add (form, view, or page ID). Required."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:330
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:390
+msgid "Type of item (form, view, or page). Required."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:337
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:397
+msgid "Response with application_id, item_id, item_type, and message."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:349
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:409
+msgid "Item type"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:373
+msgid "Remove Item from Application"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:374
+msgid "Remove a form, view, or page from an application."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:386
+msgid "ID of the item to remove (form, view, or page ID). Required."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:554
+msgid "An application name is required."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:564
+msgid "Failed to create the application."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:570
+msgid "Application created successfully."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:600
+msgid "Failed to delete the application."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:605
+msgid "Application deleted successfully."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:658
+msgid "Invalid item type. Use form, view, or page."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:675
+msgid "Item added to application successfully."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:676
+msgid "Item removed from application successfully."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:694
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:734
+msgid "That form does not exist."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:779
+msgid "That view does not exist."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:780
+msgid "That page does not exist."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesApplicationsController.php:804
+msgid "That application does not exist."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:41
+msgid "Create Entry"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:42
+msgid "Create a new Formidable entry (form submission). Use list-forms to find the form_id, and list-fields to see available field keys for the form."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:53
+msgid "Form ID or form_key to submit the entry to. Required. Use list-forms to find available forms."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:57
+msgid "Field values keyed by field ID or field_key. Use list-fields for a form's keys. Example: {\"field_key1\": \"value1\"}"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:65
+msgid "Set to 1 to save the entry as a draft."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:69
+msgid "WordPress user ID, login, or email to record as the entry author. Only applied when the caller can edit entries."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:76
+msgid "Entry creation date in MySQL format (Y-m-d H:i:s). Defaults to the current time."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:82
+msgid "Created entry object or error response."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:101
+msgid "Update Entry"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:102
+msgid "Update an existing Formidable entry."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:118
+msgid "Field values keyed by field ID or field key."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:124
+msgid "Updated entry object."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:146
+msgid "A form id or form key is required to create an entry."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:288
+msgid "The user_id does not match an existing user."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:456
+msgid "Entry update failed."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesEntriesController.php:475
+msgid "Invalid entry ID."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStatsController.php:39
+msgid "Get Field Stats"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStatsController.php:40
+msgid "Calculate statistics across entries for one or more fields. Supports total, count, average, median, star, maximum, minimum, unique, and deviation."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStatsController.php:51
+msgid "The statistic to calculate."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStatsController.php:56
+msgid "A field ID or field key, or a comma-separated list of field IDs/keys. Required. Use list-fields to find available fields."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStatsController.php:65
+msgid "Statistics keyed by the requested field ID/key."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStatsController.php:92
+msgid "A field ID is required."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:39
+msgid "Create Style"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:40
+msgid "Create a new Formidable style with optional settings."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:48
+msgid "Style name. Defaults to \"New Style\" if not provided."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:52
+msgid "Style settings array containing colors, fonts, spacing, etc. Defaults to default style settings if not provided."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:62
+msgid "Created style object with comprehensive properties."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:80
+#: js/admin/settings/style-settings.js:118
+#: js/admin/settings/style-settings.js:144
+msgid "Delete Style"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:81
+msgid "Delete a Formidable style. Cannot delete the default style. Forms using it are switched to the default style."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:95
+msgid "Deleted style object, with reassigned_form_ids listing the forms moved to the default style."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:113
+msgid "Assign Style to Form"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:114
+msgid "Assign a style to a form. Use list-forms to find the form_id, and list-styles to find the style_id."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:122
+msgid "Form ID or form_key. Required."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:126
+msgid "Style ID or post_name to assign to the form. Use 0 to disable custom style. Required."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:132
+msgid "Response with form_id, style_id, and message."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:136
+msgid "Form ID"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:140
+msgid "Assigned style ID"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:144
+msgid "Previous style ID"
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:194
+msgid "Style creation failed."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:237
+msgid "That style could not be deleted. The default style cannot be deleted."
+msgstr ""
+
+#. translators: %d: number of forms
+#: classes/controllers/FrmProAbilitiesStylesController.php:253
+msgid "%d form used this style and now uses the default style."
+msgid_plural "%d forms used this style and now use the default style."
+msgstr[0] ""
+msgstr[1] ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:330
+#: classes/controllers/FrmProAbilitiesStylesController.php:347
+msgid "Invalid target style."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:360
+msgid "Invalid style value."
+msgstr ""
+
+#: classes/controllers/FrmProAbilitiesStylesController.php:381
+msgid "Style assigned to form successfully."
+msgstr ""
+
 #: classes/controllers/FrmProAddonsController.php:88
 msgid "Uninstall"
 msgstr ""
 
-#: classes/controllers/FrmProAddonsController.php:377
+#: classes/controllers/FrmProAddonsController.php:384
 msgid "Your account license has expired and is no longer qualified for important security updates."
 msgstr ""
 
 #. translators: %s: Duration until license expires (ie 5 days, 1 hour)
-#: classes/controllers/FrmProAddonsController.php:393
+#: classes/controllers/FrmProAddonsController.php:400
 msgid "Your account license expires in %s."
 msgstr ""
 
-#: classes/controllers/FrmProAddonsController.php:555
+#: classes/controllers/FrmProAddonsController.php:562
 msgid "Your plugins have been installed and activated."
 msgstr ""
 
-#: classes/controllers/FrmProAddonsController.php:685
+#: classes/controllers/FrmProAddonsController.php:692
 msgid "Heads up! Your license has expired"
 msgstr ""
 
-#: classes/controllers/FrmProAddonsController.php:686
+#: classes/controllers/FrmProAddonsController.php:693
 msgid "An active license is needed to access new features, add-ons, plugin updates, and our world class support!"
 msgstr ""
 
-#: classes/controllers/FrmProAddonsController.php:708
+#: classes/controllers/FrmProAddonsController.php:715
 msgid "Renew License Now"
 msgstr ""
 
 #. translators: %1$s: HTML break line + open link, %2$s: HTML start b tag, %3$s: HTML close b tag & link
-#: classes/controllers/FrmProAddonsController.php:736
+#: classes/controllers/FrmProAddonsController.php:743
 msgid "Your version of Formidable Forms has been altered and may contain malware!%1$sSwitch to the official version now for %2$s50%% off%3$s"
 msgstr ""
 
-#: classes/controllers/FrmProAddonsController.php:749
+#: classes/controllers/FrmProAddonsController.php:756
 msgid "Heads up! Your plugin has been altered!"
 msgstr ""
 
-#: classes/controllers/FrmProAddonsController.php:760
+#: classes/controllers/FrmProAddonsController.php:767
 msgid "Get 50% Off!"
 msgstr ""
 
 #. translators: %1$s: Comma-separated short add-on names, %2$s: Start link HTML, %3$s: End link HTML
-#: classes/controllers/FrmProAddonsController.php:1074
+#: classes/controllers/FrmProAddonsController.php:1081
 msgid "The following Formidable add-ons require an active Pro license: %1$s. %2$sActivate your license%3$s to use them."
 msgstr ""
 
@@ -90,32 +498,49 @@ msgstr ""
 msgid "Formidable Tag"
 msgstr ""
 
-#: classes/controllers/FrmProAppController.php:1047
+#: classes/controllers/FrmProAppController.php:1154
 msgid "New! Date fields now support a new Date Range option. This requires that Flatpickr is selected as the active Date Picker Library in Global Settings."
 msgstr ""
 
+#: classes/controllers/FrmProAppController.php:1155
+msgid "Update Now"
+msgstr ""
+
 #. translators: %1$s: Start link HTML, %2$s: End link HTML
-#: classes/controllers/FrmProAppController.php:1075
+#: classes/controllers/FrmProAppController.php:1182
 msgid "Formidable Forms installed, but not yet activated. %1$sAdd your license key now%2$s to start enjoying all the premium features."
 msgstr ""
 
-#: classes/controllers/FrmProApplicationsController.php:534
+#: classes/controllers/FrmProApplicationsController.php:164
+msgid "This form could not be found."
+msgstr ""
+
+#: classes/controllers/FrmProApplicationsController.php:170
+#: js/admin/list.js:313
+msgid "Please select at least one application."
+msgstr ""
+
+#: classes/controllers/FrmProApplicationsController.php:182
+msgid "The selected applications could not be found. They may have been deleted. Reload the page and try again."
+msgstr ""
+
+#: classes/controllers/FrmProApplicationsController.php:585
 msgid "There was an error reading the form template"
 msgstr ""
 
-#: classes/controllers/FrmProApplicationTaxonomyController.php:428
+#: classes/controllers/FrmProApplicationTaxonomyController.php:430
 msgid "(child)"
 msgstr ""
 
-#: classes/controllers/FrmProApplicationTaxonomyController.php:429
+#: classes/controllers/FrmProApplicationTaxonomyController.php:431
 msgid "Repeater Form"
 msgstr ""
 
-#: classes/controllers/FrmProApplicationTaxonomyController.php:432
+#: classes/controllers/FrmProApplicationTaxonomyController.php:434
 msgid "Embedded Form"
 msgstr ""
 
-#: classes/controllers/FrmProApplicationTaxonomyController.php:552
+#: classes/controllers/FrmProApplicationTaxonomyController.php:554
 msgid "Unable to create application"
 msgstr ""
 
@@ -134,36 +559,52 @@ msgid_plural "%1$s Applications"
 msgstr[0] ""
 msgstr[1] ""
 
-#: classes/controllers/FrmProConditionalLogicController.php:81
+#: classes/controllers/FrmProConditionalLogicController.php:22
+msgid "has a file"
+msgstr ""
+
+#: classes/controllers/FrmProConditionalLogicController.php:23
+msgid "has no file"
+msgstr ""
+
+#: classes/controllers/FrmProConditionalLogicController.php:411
 msgid "Show this button"
 msgstr ""
 
-#: classes/controllers/FrmProConditionalLogicController.php:82
+#: classes/controllers/FrmProConditionalLogicController.php:412
 msgid "Hide this button"
 msgstr ""
 
-#: classes/controllers/FrmProConditionalLogicController.php:83
+#: classes/controllers/FrmProConditionalLogicController.php:413
 msgid "Enable this button"
 msgstr ""
 
-#: classes/controllers/FrmProConditionalLogicController.php:84
+#: classes/controllers/FrmProConditionalLogicController.php:414
 msgid "Disable this button"
 msgstr ""
 
-#: classes/controllers/FrmProConditionalLogicController.php:89
+#: classes/controllers/FrmProConditionalLogicController.php:419
 msgid "Do not skip next page"
 msgstr ""
 
-#: classes/controllers/FrmProConditionalLogicController.php:89
+#: classes/controllers/FrmProConditionalLogicController.php:419
 msgid "Show"
 msgstr ""
 
-#: classes/controllers/FrmProConditionalLogicController.php:90
+#: classes/controllers/FrmProConditionalLogicController.php:420
 msgid "Skip next page"
 msgstr ""
 
-#: classes/controllers/FrmProConditionalLogicController.php:90
+#: classes/controllers/FrmProConditionalLogicController.php:420
 msgid "Hide"
+msgstr ""
+
+#: classes/controllers/FrmProConditionalLogicController.php:730
+msgid "Any"
+msgstr ""
+
+#: classes/controllers/FrmProConditionalLogicController.php:737
+msgid "Match any or all conditions"
 msgstr ""
 
 #: classes/controllers/FrmProCreditCardsController.php:60
@@ -196,178 +637,244 @@ msgstr ""
 msgid "CVC"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:119
+#: classes/controllers/FrmProCSVExportController.php:146
+msgid "Select at least one column to export."
+msgstr ""
+
+#: classes/controllers/FrmProEntriesController.php:129
 msgid "Draft was Successfully Created"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:121
+#: classes/controllers/FrmProEntriesController.php:131
 msgid "Entry was Successfully Created"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:174
+#: classes/controllers/FrmProEntriesController.php:187
 msgid "Draft was Successfully Updated"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:176
+#: classes/controllers/FrmProEntriesController.php:189
 msgid "Entry was Successfully Updated"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:179
+#: classes/controllers/FrmProEntriesController.php:192
 msgid "Go Back to Entries"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:197
+#: classes/controllers/FrmProEntriesController.php:211
 msgid "Entry was Successfully Duplicated"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:199
+#: classes/controllers/FrmProEntriesController.php:213
 msgid "There was a problem duplicating that entry"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:275
+#: classes/controllers/FrmProEntriesController.php:290
 msgid "Entry was successfully duplicated"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:416
+#: classes/controllers/FrmProEntriesController.php:533
 msgid "No form was found"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:425
+#: classes/controllers/FrmProEntriesController.php:542
+#: classes/controllers/FrmProEntriesController.php:593
 msgid "No entries were specified"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:1578
+#. translators: %d: number of entries deleted.
+#: classes/controllers/FrmProEntriesController.php:686
+msgid "%d entry was deleted."
+msgid_plural "%d entries were deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of entries on this page.
+#: classes/controllers/FrmProEntriesController.php:780
+msgid "All %d entries on this page are selected."
+msgstr ""
+
+#. translators: %d: number of entries.
+#: classes/controllers/FrmProEntriesController.php:782
+msgid "Select all %d entries"
+msgstr ""
+
+#. translators: %d: number of entries.
+#: classes/controllers/FrmProEntriesController.php:784
+msgid "Select all %d matching entries"
+msgstr ""
+
+#. translators: %d: number of entries.
+#: classes/controllers/FrmProEntriesController.php:786
+msgid "All %d entries are selected."
+msgstr ""
+
+#. translators: %d: number of entries.
+#: classes/controllers/FrmProEntriesController.php:788
+msgid "All %d matching entries are selected."
+msgstr ""
+
+#: classes/controllers/FrmProEntriesController.php:789
+msgid "Clear selection"
+msgstr ""
+
+#: classes/controllers/FrmProEntriesController.php:1948
 msgid "Create Entry in Form"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:1636
+#: classes/controllers/FrmProEntriesController.php:2006
 msgid "Copied from Post"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:1694
-#: classes/controllers/FrmProEntriesController.php:1845
+#: classes/controllers/FrmProEntriesController.php:2064
+#: classes/controllers/FrmProEntriesController.php:2225
 msgid "You are trying to access an entry that does not exist."
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:1837
-#: classes/controllers/FrmProEntriesController.php:1893
+#: classes/controllers/FrmProEntriesController.php:2217
+#: classes/controllers/FrmProEntriesController.php:2276
 msgid "You can't edit the entry"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:1838
+#: classes/controllers/FrmProEntriesController.php:2218
 msgid "You are trying to edit an entry that does not exist"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:1894
+#: classes/controllers/FrmProEntriesController.php:2277
 msgid "Your license has expired. Renew your license to continue editing entries."
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:2244
+#: classes/controllers/FrmProEntriesController.php:2636
 msgid "Entries Successfully Deleted"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:2248
+#: classes/controllers/FrmProEntriesController.php:2640
 msgid "No Entries Selected"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:2328
+#: classes/controllers/FrmProEntriesController.php:2729
 msgid "No Entries Found"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:2329
-#: classes/controllers/FrmProEntriesController.php:2794
-#: classes/controllers/FrmProEntriesController.php:2877
-#: classes/controllers/FrmProEntriesController.php:3452
+#: classes/controllers/FrmProEntriesController.php:2730
+#: classes/controllers/FrmProEntriesController.php:3204
+#: classes/controllers/FrmProEntriesController.php:3287
+#: classes/controllers/FrmProEntriesController.php:3863
 msgid "Are you sure you want to delete that entry?"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:2348
+#: classes/controllers/FrmProEntriesController.php:2749
 msgid "There are no matching fields. Please check your formresults shortcode to make sure you are using the correct form and field IDs."
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:3359
+#: classes/controllers/FrmProEntriesController.php:3770
 msgid "Front-end editing is disabled."
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:3392
+#: classes/controllers/FrmProEntriesController.php:3803
 msgid "You are missing options in your shortcode. A field_id is required."
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:3570
+#: classes/controllers/FrmProEntriesController.php:3981
 msgid "You are missing options in your shortcode. field_id is required."
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:3951
+#: classes/controllers/FrmProEntriesController.php:4465
 msgid "There was an error deleting that entry"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:3975
+#: classes/controllers/FrmProEntriesController.php:4489
 msgid "Resent to %s"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:3978
+#: classes/controllers/FrmProEntriesController.php:4492
 msgid "Resent to No one! You do not have permission"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:4001
+#: classes/controllers/FrmProEntriesController.php:4515
 msgid "Not receiving emails?"
 msgstr ""
 
-#: classes/controllers/FrmProEntriesController.php:4003
+#: classes/controllers/FrmProEntriesController.php:4517
 msgid "Setup SMTP."
 msgstr ""
 
-#: classes/controllers/FrmProFieldsController.php:261
-#: classes/helpers/FrmProFieldsHelper.php:1404
+#: classes/controllers/FrmProFieldsController.php:293
+#: classes/helpers/FrmProFieldsHelper.php:1512
 msgid "All choices have reached their entry limit"
 msgstr ""
 
-#: classes/controllers/FrmProFieldsController.php:333
+#: classes/controllers/FrmProFieldsController.php:365
 msgid "Field ID is required"
 msgstr ""
 
-#: classes/controllers/FrmProFieldsController.php:341
+#: classes/controllers/FrmProFieldsController.php:373
 msgid "Field options are required"
 msgstr ""
 
-#: classes/controllers/FrmProFieldsController.php:696
+#: classes/controllers/FrmProFieldsController.php:729
 msgid "Select options"
 msgstr ""
 
 #. translators: %1$s: Field type. %2$s: Field type. %3$s: Field type
-#: classes/controllers/FrmProFieldsController.php:936
+#: classes/controllers/FrmProFieldsController.php:968
 msgid "%1$s Range: Enables the %2$s range option for %3$s fields"
 msgstr ""
 
 #. translators: %s: Alignment option label
-#: classes/controllers/FrmProFieldsController.php:1013
+#: classes/controllers/FrmProFieldsController.php:1048
 msgid "Use Style (%s)"
 msgstr ""
 
-#: classes/controllers/FrmProFieldsController.php:1032
+#: classes/controllers/FrmProFieldsController.php:1067
 msgid "Two Columns"
 msgstr ""
 
-#: classes/controllers/FrmProFieldsController.php:1033
+#: classes/controllers/FrmProFieldsController.php:1068
 msgid "Three Columns"
 msgstr ""
 
-#: classes/controllers/FrmProFieldsController.php:1034
+#: classes/controllers/FrmProFieldsController.php:1069
 msgid "Four Columns"
 msgstr ""
 
-#: classes/controllers/FrmProFieldsController.php:1268
+#: classes/controllers/FrmProFieldsController.php:1302
 #: classes/views/frmpro-fields/options-form-before.php:55
 msgid "Select a taxonomy on the Form Actions tab of the Form Settings page"
 msgstr ""
 
-#: classes/controllers/FrmProFieldsController.php:2007
-#: classes/controllers/FrmProFieldsController.php:2013
+#: classes/controllers/FrmProFieldsController.php:2062
+#: classes/controllers/FrmProFieldsController.php:2068
 msgid "Show form uploads"
 msgstr ""
 
-#: classes/controllers/FrmProFieldsController.php:2012
+#: classes/controllers/FrmProFieldsController.php:2067
 msgid "Hide form uploads"
+msgstr ""
+
+#. translators: %d: Number of fields
+#: classes/controllers/FrmProFieldValueAccessController.php:305
+msgid "%d more field has a default value that visitors no longer see. Review or dismiss the warnings above to see it."
+msgid_plural "%d more fields have default values that visitors no longer see. Review or dismiss the warnings above to see them."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %1$s: Field name, %2$s: Form name
+#: classes/controllers/FrmProFieldValueAccessController.php:376
+msgid "Visitors no longer see the default value of the \"%1$s\" field in the \"%2$s\" form."
+msgstr ""
+
+#: classes/controllers/FrmProFieldValueAccessController.php:381
+msgid "Its [frm-field-value] shortcode reads another entry, which only that entry's owner and users who can view entries can now see."
+msgstr ""
+
+#. translators: %1$s: HTML open link, %2$s: HTML close link
+#: classes/controllers/FrmProFieldValueAccessController.php:393
+msgid "If the looked up data is meant to be public, %1$slearn how to allow it%2$s."
+msgstr ""
+
+#: classes/controllers/FrmProFieldValueAccessController.php:408
+msgid "Review the field"
 msgstr ""
 
 #: classes/controllers/FrmProFormActionsController.php:70
@@ -414,529 +921,533 @@ msgstr ""
 msgid "this action if"
 msgstr ""
 
-#: classes/controllers/FrmProFormActionsController.php:712
-#: classes/controllers/FrmProFormActionsController.php:741
+#: classes/controllers/FrmProFormActionsController.php:742
+#: classes/controllers/FrmProFormActionsController.php:771
 msgid "Post type is empty"
 msgstr ""
 
-#: classes/controllers/FrmProFormActionsController.php:780
-msgid "Attach PDF of entry to email"
-msgstr ""
-
-#: classes/controllers/FrmProFormActionsController.php:801
+#: classes/controllers/FrmProFormActionsController.php:831
 msgid "ACF integration"
 msgstr ""
 
-#: classes/controllers/FrmProFormActionsController.php:816
+#: classes/controllers/FrmProFormActionsController.php:846
 msgid "Map form fields to Advanced Custom Fields"
 msgstr ""
 
-#: classes/controllers/FrmProFormActionsController.php:902
+#: classes/controllers/FrmProFormActionsController.php:932
 msgid "Run this action for"
 msgstr ""
 
-#: classes/controllers/FrmProFormActionsController.php:904
+#: classes/controllers/FrmProFormActionsController.php:934
 msgid "Main entry"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:424
+#: classes/controllers/FrmProFormsController.php:443
 msgid "Abandonment roles"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:427
-#: classes/views/frmpro-fields/back-end/visibility.php:35
+#: classes/controllers/FrmProFormsController.php:446
+#: classes/views/frmpro-fields/back-end/visibility.php:39
+#: classes/views/frmpro-fields/back-end/visibility.php:68
 msgid "Logged-out Users"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:615
+#: classes/controllers/FrmProFormsController.php:636
 msgid "Current Date"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:616
+#: classes/controllers/FrmProFormsController.php:637
 msgid "Current Time"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:618
+#: classes/controllers/FrmProFormsController.php:639
 msgid "Login"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:623
+#: classes/controllers/FrmProFormsController.php:644
 msgid "User Meta"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:624
+#: classes/controllers/FrmProFormsController.php:645
 msgid "User Role"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:626
+#: classes/controllers/FrmProFormsController.php:647
 #: classes/views/frmpro-form-actions/post_options.php:34
 msgid "Post Title"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:627
+#: classes/controllers/FrmProFormsController.php:648
 msgid "Author Email"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:628
+#: classes/controllers/FrmProFormsController.php:649
 msgid "Post Meta"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:630
+#: classes/controllers/FrmProFormsController.php:651
 msgid "Increment"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:632
+#: classes/controllers/FrmProFormsController.php:653
 msgid "GET/POST"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:633
+#: classes/controllers/FrmProFormsController.php:654
 msgid "A variable from the URL or value posted from previous page."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:633
+#: classes/controllers/FrmProFormsController.php:654
 msgid "Replace 'whatever' with the parameter name. In url.com?product=form, the variable is 'product'. You would use [get param=product] in your field."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:637
+#: classes/controllers/FrmProFormsController.php:658
 msgid "A variable from the PHP SERVER array."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:637
+#: classes/controllers/FrmProFormsController.php:658
 msgid "Replace 'whatever' with the parameter name. To get the url of the current page, use [server param=\"REQUEST_URI\"] in your field."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:905
+#: classes/controllers/FrmProFormsController.php:930
 #: classes/models/fields/FrmProFieldBreak.php:52
 msgid "Previous"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:927
-#: classes/helpers/FrmProFormsHelper.php:907
+#: classes/controllers/FrmProFormsController.php:952
+#: classes/helpers/FrmProFormsHelper.php:937
 #: classes/views/frmpro-forms/save-draft-options.php:49
 msgid "Save Draft"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:950
+#: classes/controllers/FrmProFormsController.php:975
 #: classes/models/fields/FrmProFieldSubmit.php:30
 msgid "Start Over"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1022
+#: classes/controllers/FrmProFormsController.php:1047
 msgid "Equals"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1023
+#: classes/controllers/FrmProFormsController.php:1048
 msgid "Does not equal"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1024
+#: classes/controllers/FrmProFormsController.php:1049
 msgid "Contains"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1025
+#: classes/controllers/FrmProFormsController.php:1050
 msgid "Does not contain"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1026
+#: classes/controllers/FrmProFormsController.php:1051
 msgid "Is greater than"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1027
+#: classes/controllers/FrmProFormsController.php:1052
 msgid "Is greater than or equal to"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1028
+#: classes/controllers/FrmProFormsController.php:1053
 msgid "Is less than"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1029
+#: classes/controllers/FrmProFormsController.php:1054
 msgid "Is less than or equal to"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1041
+#: classes/controllers/FrmProFormsController.php:1066
 msgid "Clickable Links"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1043
+#: classes/controllers/FrmProFormsController.php:1068
 msgid "Remove Links"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1044
+#: classes/controllers/FrmProFormsController.php:1069
 msgid "Removes the automatic links to category pages"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1047
+#: classes/controllers/FrmProFormsController.php:1072
 msgid "Sanitize"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1048
+#: classes/controllers/FrmProFormsController.php:1073
 msgid "Replaces spaces with dashes and lowercases all. Use if adding an HTML class or ID"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1051
+#: classes/controllers/FrmProFormsController.php:1076
 msgid "Sanitize URL"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1052
+#: classes/controllers/FrmProFormsController.php:1077
 msgid "Replaces all HTML entities with a URL safe string."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1055
+#: classes/controllers/FrmProFormsController.php:1080
 msgid "Truncate"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1056
+#: classes/controllers/FrmProFormsController.php:1081
 msgid "Truncate text with a link to view more. If using Both (dynamic), the link goes to the detail page. Otherwise, it will show in-place."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1058
+#: classes/controllers/FrmProFormsController.php:1083
 msgid "More Text"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1060
+#: classes/controllers/FrmProFormsController.php:1085
 msgid "Time Ago"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1061
+#: classes/controllers/FrmProFormsController.php:1086
 msgid "How long ago a date was in minutes, hours, days, months, or years."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1064
+#: classes/controllers/FrmProFormsController.php:1089
 msgid "Date Offset"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1065
+#: classes/controllers/FrmProFormsController.php:1090
 msgid "Add or remove time from the selected date for date calculations."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1067
+#: classes/controllers/FrmProFormsController.php:1092
 msgid "# Format"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1070
+#: classes/controllers/FrmProFormsController.php:1095
 msgid "Show the saved value for fields with separate values."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1073
+#: classes/controllers/FrmProFormsController.php:1098
 msgid "Remove HTML"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1074
+#: classes/controllers/FrmProFormsController.php:1099
 msgid "Remove all HTML added into your form before display"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1077
+#: classes/controllers/FrmProFormsController.php:1102
 msgid "Keep JS"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1078
+#: classes/controllers/FrmProFormsController.php:1103
 msgid "Javascript from your form entries are automatically removed. Add this option only if you trust those submitting entries."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1241
+#: classes/controllers/FrmProFormsController.php:1266
 msgid "Graph"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1242
+#: classes/controllers/FrmProFormsController.php:1267
 msgid "Insert a Graph"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1246
+#: classes/controllers/FrmProFormsController.php:1271
 msgid "Add a Search Form"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1249
+#: classes/controllers/FrmProFormsController.php:1274
 msgid "Single Entry"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1250
+#: classes/controllers/FrmProFormsController.php:1275
 msgid "Display a Single Entry"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1253
+#: classes/controllers/FrmProFormsController.php:1278
 msgid "List of Entries"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1254
+#: classes/controllers/FrmProFormsController.php:1279
 msgid "Display a List of Entries"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1285
+#: classes/controllers/FrmProFormsController.php:1310
 msgid "Make read-only fields editable"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1304
+#: classes/controllers/FrmProFormsController.php:1329
 msgid "Use Formidable styling"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1308
+#: classes/controllers/FrmProFormsController.php:1333
 msgid "Customize search button"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1313
+#: classes/controllers/FrmProFormsController.php:1338
 msgid "The ID of the page with the search results"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1332
+#: classes/controllers/FrmProFormsController.php:1357
 msgid "Select a form and field:"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1351
+#: classes/controllers/FrmProFormsController.php:1376
 msgid "Graph Type"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1354
+#: classes/controllers/FrmProFormsController.php:1379
 msgid "Column"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1355
+#: classes/controllers/FrmProFormsController.php:1380
 msgid "Horizontal Bar"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1356
+#: classes/controllers/FrmProFormsController.php:1381
 msgid "Pie"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1357
+#: classes/controllers/FrmProFormsController.php:1382
 msgid "Line"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1358
+#: classes/controllers/FrmProFormsController.php:1383
 msgid "Area"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1359
+#: classes/controllers/FrmProFormsController.php:1384
 msgid "Scatter"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1360
+#: classes/controllers/FrmProFormsController.php:1385
 msgid "Histogram"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1362
+#: classes/controllers/FrmProFormsController.php:1387
 msgid "Stepped Area"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1363
+#: classes/controllers/FrmProFormsController.php:1388
 msgid "Geographical Map"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1368
+#: classes/controllers/FrmProFormsController.php:1393
 msgid "Data Type"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1384
-#: classes/controllers/FrmProFormsController.php:1465
+#: classes/controllers/FrmProFormsController.php:1409
+#: classes/controllers/FrmProFormsController.php:1490
 msgid "Background color"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1389
+#: classes/controllers/FrmProFormsController.php:1414
 msgid "Graph title"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1394
+#: classes/controllers/FrmProFormsController.php:1419
 msgid "Title font size"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1399
+#: classes/controllers/FrmProFormsController.php:1424
 msgid "Title font name"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1404
+#: classes/controllers/FrmProFormsController.php:1429
 msgid "Turn your pie graph three-dimensional"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1409
+#: classes/controllers/FrmProFormsController.php:1434
 msgid "When using dates for the x_axis parameter, you can include dates with a zero value."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1413
+#: classes/controllers/FrmProFormsController.php:1438
 msgid "Include a legend with the graph"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1420
+#: classes/controllers/FrmProFormsController.php:1445
 msgid "Insert an entry ID/key:"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1429
+#: classes/controllers/FrmProFormsController.php:1454
 msgid "Include user info like browser and IP"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1433
+#: classes/controllers/FrmProFormsController.php:1458
 msgid "Include rows for blank fields"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1437
+#: classes/controllers/FrmProFormsController.php:1462
 msgid "Do not include any HTML"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1441
+#: classes/controllers/FrmProFormsController.php:1466
 msgid "Use RTL format"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1450
+#: classes/controllers/FrmProFormsController.php:1470
+msgid "Font size"
+msgstr ""
+
+#: classes/controllers/FrmProFormsController.php:1475
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:429
+#: js/src/rich-text/toolbar.js:430
 msgid "Text color"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1455
+#: classes/controllers/FrmProFormsController.php:1480
 msgid "Border width"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1460
+#: classes/controllers/FrmProFormsController.php:1485
 msgid "Border color"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1470
+#: classes/controllers/FrmProFormsController.php:1495
 msgid "Alternate background color"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1482
+#: classes/controllers/FrmProFormsController.php:1507
 msgid "Field ID/key for labels"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1489
-#: classes/controllers/FrmProLookupFieldsController.php:27
-#: classes/models/fields/FrmProFieldData.php:73
+#: classes/controllers/FrmProFormsController.php:1514
+#: classes/controllers/FrmProLookupFieldsController.php:51
+#: classes/models/fields/FrmProFieldData.php:76
 msgid "List"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1490
+#: classes/controllers/FrmProFormsController.php:1515
 msgid "Drop down"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1491
+#: classes/controllers/FrmProFormsController.php:1516
 msgid "Expanding archive"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1497
+#: classes/controllers/FrmProFormsController.php:1522
 msgid "Privacy"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1499
+#: classes/controllers/FrmProFormsController.php:1524
 msgid "Only include the entries the current user created"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1500
+#: classes/controllers/FrmProFormsController.php:1525
 msgid "Include all entries"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1505
+#: classes/controllers/FrmProFormsController.php:1530
 msgid "The ID of the page to link to"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1511
+#: classes/controllers/FrmProFormsController.php:1536
 msgid "Link action"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1513
+#: classes/controllers/FrmProFormsController.php:1538
 msgid "Edit if allowed"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1514
+#: classes/controllers/FrmProFormsController.php:1539
 msgid "View only"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1519
+#: classes/controllers/FrmProFormsController.php:1544
 msgid "Delete link label"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1524
+#: classes/controllers/FrmProFormsController.php:1549
 msgid "Delete confirmation message"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1530
+#: classes/controllers/FrmProFormsController.php:1555
 msgid "Send users to"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1532
+#: classes/controllers/FrmProFormsController.php:1557
 msgid "A page"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1533
+#: classes/controllers/FrmProFormsController.php:1558
 msgid "An anchor on the page with id=\"[key]\""
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1534
+#: classes/controllers/FrmProFormsController.php:1559
 msgid "The entry in the back-end"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1539
+#: classes/controllers/FrmProFormsController.php:1564
 msgid "URL parameter (?entry=5)"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1545
+#: classes/controllers/FrmProFormsController.php:1570
 msgid "Identify the entry by"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1547
+#: classes/controllers/FrmProFormsController.php:1572
 msgid "Entry key"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1553
+#: classes/controllers/FrmProFormsController.php:1578
 msgid "Add HTML classes"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1558
+#: classes/controllers/FrmProFormsController.php:1583
 msgid "Label on first option in the dropdown"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1563
+#: classes/controllers/FrmProFormsController.php:1588
 msgid "Include draft entries"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1583
+#: classes/controllers/FrmProFormsController.php:1608
 msgid "Detail Link"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1584
+#: classes/controllers/FrmProFormsController.php:1609
 msgid "Edit Entry Link"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1585
+#: classes/controllers/FrmProFormsController.php:1610
 msgid "Entry Count"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1586
+#: classes/controllers/FrmProFormsController.php:1611
 msgid "Entry Position"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1587
+#: classes/controllers/FrmProFormsController.php:1612
 msgid "Even/Odd"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1588
+#: classes/controllers/FrmProFormsController.php:1613
 msgid "Draft status"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1589
+#: classes/controllers/FrmProFormsController.php:1614
 msgid "Calendar Date"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:1862
+#: classes/controllers/FrmProFormsController.php:1898
 msgid "Application"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:2021
+#: classes/controllers/FrmProFormsController.php:2064
 msgid "The CAPTCHA field must be placed on the the last page or it will fail to validate."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:2072
+#: classes/controllers/FrmProFormsController.php:2115
 msgid "No Border Top"
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:2073
+#: classes/controllers/FrmProFormsController.php:2116
 msgid "Removes the border-top from the section heading."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:2093
+#: classes/controllers/FrmProFormsController.php:2136
 msgid "Empty form ID or style ID."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:2099
+#: classes/controllers/FrmProFormsController.php:2142
 msgid "Invalid form ID."
 msgstr ""
 
-#: classes/controllers/FrmProFormsController.php:2114
+#: classes/controllers/FrmProFormsController.php:2157
 msgid "Error updating form."
 msgstr ""
 
@@ -980,66 +1491,68 @@ msgstr ""
 msgid "The lowest of a set of field values"
 msgstr ""
 
-#: classes/controllers/FrmProGraphsController.php:1541
+#: classes/controllers/FrmProGraphsController.php:1573
 #: classes/helpers/FrmProReportsHelper.php:341
 msgid "Average"
 msgstr ""
 
-#: classes/controllers/FrmProGraphsController.php:1543
+#: classes/controllers/FrmProGraphsController.php:1575
+#: classes/controllers/FrmProSliderLinkedSlidersController.php:65
 msgid "Maximum"
 msgstr ""
 
-#: classes/controllers/FrmProGraphsController.php:1545
+#: classes/controllers/FrmProGraphsController.php:1577
+#: classes/controllers/FrmProSliderLinkedSlidersController.php:66
 msgid "Minimum"
 msgstr ""
 
-#: classes/controllers/FrmProGraphsController.php:2187
-#: classes/controllers/FrmProGraphsController.php:2217
-#: classes/controllers/FrmProSettingsController.php:296
+#: classes/controllers/FrmProGraphsController.php:2219
+#: classes/controllers/FrmProGraphsController.php:2249
+#: classes/controllers/FrmProSettingsController.php:320
 msgid "Creation Date"
 msgstr ""
 
-#: classes/controllers/FrmProGraphsController.php:2189
+#: classes/controllers/FrmProGraphsController.php:2221
 msgid "Updated At"
 msgstr ""
 
-#: classes/controllers/FrmProGraphsController.php:2193
+#: classes/controllers/FrmProGraphsController.php:2225
 msgid "Invalid x-axis"
 msgstr ""
 
-#: classes/controllers/FrmProGraphsController.php:2426
+#: classes/controllers/FrmProGraphsController.php:2501
 msgid "Q1"
 msgstr ""
 
-#: classes/controllers/FrmProGraphsController.php:2428
+#: classes/controllers/FrmProGraphsController.php:2503
 msgid "Q2"
 msgstr ""
 
-#: classes/controllers/FrmProGraphsController.php:2430
+#: classes/controllers/FrmProGraphsController.php:2505
 msgid "Q3"
 msgstr ""
 
-#: classes/controllers/FrmProGraphsController.php:2432
+#: classes/controllers/FrmProGraphsController.php:2507
 msgid "Q4"
 msgstr ""
 
-#: classes/controllers/FrmProHooksController.php:822
+#: classes/controllers/FrmProHooksController.php:919
 msgid "Formidable User Registration is required for the [frm-login] shortcode to work. Please activate the add-on and reload the page."
 msgstr ""
 
-#: classes/controllers/FrmProLookupFieldsController.php:26
+#: classes/controllers/FrmProLookupFieldsController.php:50
 msgid "Single Line Text"
 msgstr ""
 
-#: classes/controllers/FrmProLookupFieldsController.php:168
+#: classes/controllers/FrmProLookupFieldsController.php:193
 #: classes/views/frmpro-fields/field-selection.php:7
 #: classes/views/frmpro-form-actions/_custom_field_row.php:51
-#: classes/views/frmpro-forms/add_form_options.php:93
+#: classes/views/frmpro-forms/add_form_options.php:174
 #: classes/views/lookup-fields/back-end/watch-row.php:8
 msgid "Select Field"
 msgstr ""
 
-#: classes/controllers/FrmProLookupFieldsController.php:302
+#: classes/controllers/FrmProLookupFieldsController.php:327
 msgid "No options available: please check this field's options"
 msgstr ""
 
@@ -1075,27 +1588,31 @@ msgstr ""
 msgid "Show Progress bar"
 msgstr ""
 
-#: classes/controllers/FrmProSettingsController.php:287
+#: classes/controllers/FrmProSettingsController.php:146
+msgid "Classic (WordPress)"
+msgstr ""
+
+#: classes/controllers/FrmProSettingsController.php:311
 msgid "For Each"
 msgstr ""
 
-#: classes/controllers/FrmProSettingsController.php:297
+#: classes/controllers/FrmProSettingsController.php:321
 msgid "Field From Entry"
 msgstr ""
 
-#: classes/controllers/FrmProSettingsController.php:306
+#: classes/controllers/FrmProSettingsController.php:330
 msgid "Show image"
 msgstr ""
 
-#: classes/controllers/FrmProSettingsController.php:307
+#: classes/controllers/FrmProSettingsController.php:331
 msgid "Image ID"
 msgstr ""
 
-#: classes/controllers/FrmProSettingsController.php:308
+#: classes/controllers/FrmProSettingsController.php:332
 msgid "Image Name"
 msgstr ""
 
-#: classes/controllers/FrmProSettingsController.php:375
+#: classes/controllers/FrmProSettingsController.php:404
 msgid "Select"
 msgstr ""
 
@@ -1127,129 +1644,193 @@ msgstr ""
 msgid "You're using %1$s %2$s. Enjoy!"
 msgstr ""
 
+#. translators: {value}: value the slider was set to, {group}: group name, {total}: group total.
+#: classes/controllers/FrmProSliderFrontendController.php:64
+msgid "Set to {value} instead of {requested}, because {group} must add up to exactly {total}."
+msgstr ""
+
+#. translators: {value}: value the slider was set to, {group}: group name, {total}: group total.
+#: classes/controllers/FrmProSliderFrontendController.php:66
+msgid "Set to {value} instead of {requested}, because {group} must add up to no more than {total}."
+msgstr ""
+
+#. translators: {value}: value the slider was set to, {group}: group name, {total}: group total.
+#: classes/controllers/FrmProSliderFrontendController.php:68
+msgid "Set to {value} instead of {requested}, because {group} must add up to at least {total}."
+msgstr ""
+
+#: classes/controllers/FrmProSliderFrontendController.php:69
+#: classes/controllers/FrmProSliderValidationController.php:340
+msgid "these linked sliders"
+msgstr ""
+
+#. translators: {total}: group total.
+#: classes/controllers/FrmProSliderFrontendController.php:71
+msgid "The other linked sliders were adjusted to fit the total of {total}."
+msgstr ""
+
+#: classes/controllers/FrmProSliderLinkedSlidersController.php:67
+msgid "Fixed"
+msgstr ""
+
+#: classes/controllers/FrmProSliderValidationController.php:265
+msgid "Please enter a number within the slider range."
+msgstr ""
+
+#. translators: 1: group name, 2: required total, 3: submitted total.
+#: classes/controllers/FrmProSliderValidationController.php:347
+msgid "The sliders in %1$s must add up to exactly %2$s. They currently add up to %3$s."
+msgstr ""
+
+#. translators: 1: group name, 2: required total, 3: submitted total.
+#: classes/controllers/FrmProSliderValidationController.php:352
+msgid "The sliders in %1$s must add up to at least %2$s. They currently add up to %3$s."
+msgstr ""
+
+#. translators: 1: group name, 2: allowed total, 3: submitted total.
+#: classes/controllers/FrmProSliderValidationController.php:356
+msgid "The sliders in %1$s must add up to no more than %2$s. They currently add up to %3$s."
+msgstr ""
+
+#: classes/controllers/FrmProSpamEntriesController.php:34
+#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:50
+msgid "Never"
+msgstr ""
+
+#. translators: %d: Number of days.
+#: classes/controllers/FrmProSpamEntriesController.php:39
+msgid "After %d day"
+msgid_plural "After %d days"
+msgstr[0] ""
+msgstr[1] ""
+
 #: classes/controllers/FrmProStatisticsController.php:52
 msgid "You must include a valid field id or key in your stats shortcode."
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:86
+#: classes/controllers/FrmProStylesController.php:124
 msgid "Section Fields"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:87
+#: classes/controllers/FrmProStylesController.php:125
 msgid "Repeater Fields"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:88
+#: classes/controllers/FrmProStylesController.php:126
 msgid "Date Fields"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:89
+#: classes/controllers/FrmProStylesController.php:127
 msgid "Toggle Fields"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:90
+#: classes/controllers/FrmProStylesController.php:128
 msgid "Slider Fields"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:91
+#: classes/controllers/FrmProStylesController.php:129
 msgid "Progress Bars &amp; Rootline"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:334
+#: classes/controllers/FrmProStylesController.php:372
 msgid "Unable to delete style"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:344
+#: classes/controllers/FrmProStylesController.php:382
 msgid "Missing style ID"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:355
+#: classes/controllers/FrmProStylesController.php:393
 msgid "Style not deleted"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:364
+#: classes/controllers/FrmProStylesController.php:402
 msgid "Your styling settings have been deleted."
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:808
+#: classes/controllers/FrmProStylesController.php:930
 msgid "Unable to set style as default"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:818
+#: classes/controllers/FrmProStylesController.php:940
 msgid "Missing target style ID"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:828
+#: classes/controllers/FrmProStylesController.php:950
 msgid "Invalid target style ID"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:950
+#: classes/controllers/FrmProStylesController.php:1072
 msgid "This style does not yet exist in the database. Click Update to create this new style."
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:954
+#: classes/controllers/FrmProStylesController.php:1076
 msgid "Fields from all pages are shown."
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:979
+#: classes/controllers/FrmProStylesController.php:1101
 msgid "Unable to preview style template"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:994
+#: classes/controllers/FrmProStylesController.php:1116
 msgid "Template key not specified"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:1004
+#: classes/controllers/FrmProStylesController.php:1126
 msgid "Template did not match with API"
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:1028
+#: classes/controllers/FrmProStylesController.php:1150
 msgid "Unable to successfully install template from API data."
 msgstr ""
 
-#: classes/controllers/FrmProStylesController.php:1039
+#: classes/controllers/FrmProStylesController.php:1161
 msgid "API XML data is not formatted as expected and is not possible to preview."
 msgstr ""
 
-#: classes/controllers/FrmProXMLController.php:46
+#: classes/controllers/FrmProTransLiteController.php:227
+msgid "Canceled and Expired"
+msgstr ""
+
+#: classes/controllers/FrmProXMLController.php:65
 msgid "Upload your Formidable XML or CSV file to import forms, entries, and views into this site. Note: If your imported form/entry/view key and creation date match an item on your site, that item will be updated. You cannot undo this action."
 msgstr ""
 
 #. Translators: 1: Menu name
-#: classes/controllers/FrmProXMLController.php:51
+#: classes/controllers/FrmProXMLController.php:71
 msgid "Upload your %1$s XML or CSV file to import forms, entries, and views into this site. Note: If your imported form/entry/view key and creation date match an item on your site, that item will be updated. You cannot undo this action."
 msgstr ""
 
-#: classes/controllers/FrmProXMLController.php:61
+#: classes/controllers/FrmProXMLController.php:82
 msgid "Choose a Formidable XML or any CSV file"
 msgstr ""
 
 #. Translators: 1: Menu name
-#: classes/controllers/FrmProXMLController.php:66
+#: classes/controllers/FrmProXMLController.php:88
 msgid "Choose a %1$s XML or any CSV file"
 msgstr ""
 
-#: classes/controllers/FrmProXMLController.php:267
+#: classes/controllers/FrmProXMLController.php:315
 msgid "All Fields are required"
 msgstr ""
 
-#: classes/controllers/FrmProXMLController.php:280
+#: classes/controllers/FrmProXMLController.php:328
 msgid "That CSV was not uploaded. Are CSV files allowed on your site?"
 msgstr ""
 
-#: classes/controllers/FrmProXMLController.php:299
+#: classes/controllers/FrmProXMLController.php:347
 msgid "CSV cannot be opened."
 msgstr ""
 
-#: classes/helpers/FrmProAppHelper.php:1375
+#: classes/helpers/FrmProAppHelper.php:1444
 msgid "Add/Edit Applications"
 msgstr ""
 
-#: classes/helpers/FrmProAppHelper.php:1376
+#: classes/helpers/FrmProAppHelper.php:1445
 msgid "Access Application Dashboard"
 msgstr ""
 
-#: classes/helpers/FrmProAppHelper.php:1395
+#: classes/helpers/FrmProAppHelper.php:1464
 msgid "Add/Edit Views"
 msgstr ""
 
@@ -1288,6 +1869,34 @@ msgstr ""
 #. translators: %s: Name of form with source data.
 #: classes/helpers/FrmProApplicationsHelper.php:273
 msgid "Form includes options from \"%s\"."
+msgstr ""
+
+#: classes/helpers/FrmProApplicationsHelper.php:502
+msgid "Add to applications"
+msgstr ""
+
+#: classes/helpers/FrmProBuilderPreviewHelper.php:72
+#: classes/views/frmpro-fields/back-end/field-virtual.php:9
+msgid "Virtual fields will not show in your form."
+msgstr ""
+
+#: classes/helpers/FrmProBuilderPreviewHelper.php:73
+#: classes/views/frmpro-fields/back-end/field-summary.php:13
+msgid "Summary: This field displays a summary of values entered on previous pages."
+msgstr ""
+
+#: classes/helpers/FrmProChoiceImagesHelper.php:378
+#: classes/helpers/FrmProFieldsHelper.php:4283
+#: classes/models/FrmProImages.php:112
+#: classes/views/frmpro-fields/back-end/choice-buttons.php:90
+#: classes/views/frmpro-settings/_email-styles.php:19
+msgid "Large"
+msgstr ""
+
+#: classes/helpers/FrmProChoiceImagesHelper.php:379
+#: classes/models/FrmProImages.php:113
+#: classes/views/frmpro-fields/back-end/choice-buttons.php:91
+msgid "Extra Large"
 msgstr ""
 
 #. translators: %s: A period to expire.
@@ -1363,31 +1972,33 @@ msgstr ""
 msgid "Add a license manually"
 msgstr ""
 
-#: classes/helpers/FrmProEntriesHelper.php:393
+#: classes/helpers/FrmProEntriesHelper.php:400
 msgid "Really delete?"
 msgstr ""
 
-#: classes/helpers/FrmProEntriesHelper.php:547
+#: classes/helpers/FrmProEntriesHelper.php:560
 msgid "Resend Email Notifications"
 msgstr ""
 
-#: classes/helpers/FrmProEntriesHelper.php:599
-msgid "Delete All Entries"
-msgstr ""
-
-#: classes/helpers/FrmProEntriesHelper.php:632
+#: classes/helpers/FrmProEntriesHelper.php:635
+#: classes/views/frmpro-entries/csv-export.php:16
 msgid "Download CSV"
 msgstr ""
 
-#: classes/helpers/FrmProEntriesListHelper.php:226
+#: classes/helpers/FrmProEntriesListHelper.php:288
 msgid "Export to CSV"
 msgstr ""
 
-#: classes/helpers/FrmProEntriesListHelper.php:348
+#. translators: %1$s: HTML line break, %2$s: HTML bold confirmation text.
+#: classes/helpers/FrmProEntriesListHelper.php:304
+msgid "The selected entries will be permanently deleted.%1$sWant to proceed? Type %2$s below."
+msgstr ""
+
+#: classes/helpers/FrmProEntriesListHelper.php:442
 msgid "All Fields"
 msgstr ""
 
-#: classes/helpers/FrmProEntriesListHelper.php:351
+#: classes/helpers/FrmProEntriesListHelper.php:445
 msgid "Entry description"
 msgstr ""
 
@@ -1395,221 +2006,124 @@ msgstr ""
 msgid "View all posts filed under %s"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:2071
+#: classes/helpers/FrmProFieldsHelper.php:2266
 msgid "No Categories"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:3624
+#: classes/helpers/FrmProFieldsHelper.php:3821
 msgid "Edit Uploaded File"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:4051
+#: classes/helpers/FrmProFieldsHelper.php:4248
 msgid "Select a value to insert into the box below"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:4060
+#: classes/helpers/FrmProFieldsHelper.php:4257
 msgid "Form Fields"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:4080
+#: classes/helpers/FrmProFieldsHelper.php:4277
 msgid "Thumbnail"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:4089
+#: classes/helpers/FrmProFieldsHelper.php:4286
 msgid "Full Size"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:4121
+#: classes/helpers/FrmProFieldsHelper.php:4318
 msgid "Helpers"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:4122
+#: classes/helpers/FrmProFieldsHelper.php:4319
 msgid "Admin link to edit the entry"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:4125
+#: classes/helpers/FrmProFieldsHelper.php:4322
 msgid "Link to view single page if showing dynamic entries"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:4133
+#: classes/helpers/FrmProFieldsHelper.php:4330
 msgid "Add a rotating 'even' or 'odd' class"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:4137
+#: classes/helpers/FrmProFieldsHelper.php:4334
 msgid "Default Email Message"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:4165
+#: classes/helpers/FrmProFieldsHelper.php:4362
 msgid "Range Slider"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:5237
-msgid "On"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5238
-msgid "Off"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5239
-msgid "Additional name"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5240
-msgid "Birthday"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5241
-msgid "Birthday day"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5242
-msgid "Birthday month"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5243
-msgid "Birthday year"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5245
-msgid "Country name"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5246
-msgid "Current password"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5248
-msgid "Family name"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5249
-msgid "Given name"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5250
-msgid "Honorific prefix"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5251
-msgid "Honorific suffix"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5252
-msgid "IMPP"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5253
-msgid "Language"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5255
-msgid "New password"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5256
-msgid "One time code"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5257
-msgid "Organization"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5258
-msgid "Organization title"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5259
-msgid "Photo"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5260
-msgid "Postal Code"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5261
-msgid "Sex"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5262
-msgid "Street address"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5263
-msgid "Tel"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5264
-msgid "Tel area code"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5265
-msgid "Tel country code"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5266
-msgid "Tel extension"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5267
-msgid "Tel local"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5268
-msgid "Tel national"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5269
-msgid "Transaction amount"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5270
-msgid "Transaction currency"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5271
-msgid "URL"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5272
-msgid "Username"
-msgstr ""
-
-#: classes/helpers/FrmProFieldsHelper.php:5322
+#: classes/helpers/FrmProFieldsHelper.php:5832
 msgid "Show password"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:5329
+#: classes/helpers/FrmProFieldsHelper.php:5839
 msgid "Hide password"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:5359
+#: classes/helpers/FrmProFieldsHelper.php:5869
 msgid "Show Password"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:5360
+#: classes/helpers/FrmProFieldsHelper.php:5870
 msgid "Hide Password"
 msgstr ""
 
 #. Translators: %1$d: min selections, %2$d: actual selections count.
-#: classes/helpers/FrmProFieldsHelper.php:5513
+#: classes/helpers/FrmProFieldsHelper.php:6027
 msgid "This field requires a minimum of %1$d selected options but only %2$d were submitted."
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:5789
+#: classes/helpers/FrmProFieldsHelper.php:6303
 msgid "remaining"
 msgstr ""
 
-#: classes/helpers/FrmProFieldsHelper.php:5801
+#: classes/helpers/FrmProFieldsHelper.php:6315
 msgid "Sorry, there are no more of this item"
 msgstr ""
 
-#: classes/helpers/FrmProFormsHelper.php:896
-#: classes/helpers/FrmProFormsHelper.php:1372
+#. translators: 1: Maximum number of submissions, 2: Number of hours.
+#: classes/helpers/FrmProFormEntryLimitHelper.php:234
+msgid "%1$s per %2$s hour"
+msgid_plural "%1$s per %2$s hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: Maximum number of submissions, 2: Number of days.
+#: classes/helpers/FrmProFormEntryLimitHelper.php:243
+msgid "%1$s per %2$s day"
+msgid_plural "%1$s per %2$s days"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: Maximum number of submissions, 2: Number of weeks.
+#: classes/helpers/FrmProFormEntryLimitHelper.php:252
+msgid "%1$s per %2$s week"
+msgid_plural "%1$s per %2$s weeks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: Maximum number of submissions, 2: Number of months.
+#: classes/helpers/FrmProFormEntryLimitHelper.php:261
+msgid "%1$s per %2$s month"
+msgid_plural "%1$s per %2$s months"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: Maximum number of submissions, 2: Number of years.
+#: classes/helpers/FrmProFormEntryLimitHelper.php:270
+msgid "%1$s per %2$s year"
+msgid_plural "%1$s per %2$s years"
+msgstr[0] ""
+msgstr[1] ""
+
+#: classes/helpers/FrmProFormsHelper.php:922
+#: classes/helpers/FrmProFormsHelper.php:1440
 msgid "Your draft has been saved."
 msgstr ""
 
-#: classes/helpers/FrmProFormsHelper.php:918
+#: classes/helpers/FrmProFormsHelper.php:948
 msgid "This form is currently closed for submissions."
 msgstr ""
 
@@ -1618,11 +2132,11 @@ msgstr ""
 msgid "(#%d)"
 msgstr ""
 
-#: classes/helpers/FrmProHtmlHelper.php:115
+#: classes/helpers/FrmProHtmlHelper.php:118
 msgid "Not satisfied"
 msgstr ""
 
-#: classes/helpers/FrmProHtmlHelper.php:116
+#: classes/helpers/FrmProHtmlHelper.php:119
 msgid "Very satisfied"
 msgstr ""
 
@@ -1686,12 +2200,27 @@ msgstr ""
 msgid "Last year"
 msgstr ""
 
+#. translators: %s: slider field name.
+#: classes/helpers/FrmProSliderFieldHelper.php:187
+msgid "%s, exact value"
+msgstr ""
+
+#. translators: %s: slider field name.
+#: classes/helpers/FrmProSliderFieldHelper.php:191
+msgid "%s, minimum value"
+msgstr ""
+
+#. translators: %s: slider field name.
+#: classes/helpers/FrmProSliderFieldHelper.php:191
+msgid "%s, maximum value"
+msgstr ""
+
 #: classes/models/fields/FrmProFieldBreak.php:34
 #: js/admin/taxonomy/frm_application.js:594
 msgid "Next"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldCaptcha.php:128
+#: classes/models/fields/FrmProFieldCaptcha.php:133
 msgid "The CAPTCHA field is currently on an incorrect page. Move the CAPTCHA field to the last page of the form."
 msgstr ""
 
@@ -1711,11 +2240,11 @@ msgstr ""
 msgid "Please enter a valid CVC"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldDate.php:108
+#: classes/models/fields/FrmProFieldDate.php:109
 msgid "Extra Datepicker options"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldDivider.php:349
+#: classes/models/fields/FrmProFieldDivider.php:350
 msgid "Toggle fields"
 msgstr ""
 
@@ -1763,16 +2292,20 @@ msgstr ""
 msgid " If this is a concern, we recommend %s."
 msgstr ""
 
-#: classes/models/fields/FrmProFieldFile.php:511
-#: classes/models/FrmProFileField.php:2884
+#: classes/models/fields/FrmProFieldFile.php:212
+msgid "This file is no longer available. Please upload it again."
+msgstr ""
+
+#: classes/models/fields/FrmProFieldFile.php:523
+#: classes/models/FrmProFileField.php:2932
 msgid "Oops! That file is protected"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldLookup.php:158
+#: classes/models/fields/FrmProFieldLookup.php:160
 msgid "Search In"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldLookup.php:160
+#: classes/models/fields/FrmProFieldLookup.php:162
 msgid "Get Options From"
 msgstr ""
 
@@ -1780,39 +2313,39 @@ msgstr ""
 msgid "Passwords must contain at least one special character"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldPassword.php:279
+#: classes/models/fields/FrmProFieldPassword.php:287
 msgid "Eight characters minimum"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldPassword.php:281
+#: classes/models/fields/FrmProFieldPassword.php:289
 msgid "Passwords require at least 8 characters"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldPassword.php:284
+#: classes/models/fields/FrmProFieldPassword.php:292
 msgid "One lowercase letter"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldPassword.php:286
+#: classes/models/fields/FrmProFieldPassword.php:294
 msgid "Passwords must include at least one lowercase letter"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldPassword.php:289
+#: classes/models/fields/FrmProFieldPassword.php:297
 msgid "One uppercase letter"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldPassword.php:291
+#: classes/models/fields/FrmProFieldPassword.php:299
 msgid "Passwords must include at least one uppercase letter"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldPassword.php:294
+#: classes/models/fields/FrmProFieldPassword.php:302
 msgid "One number"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldPassword.php:296
+#: classes/models/fields/FrmProFieldPassword.php:304
 msgid "Passwords must include at least one number"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldPassword.php:299
+#: classes/models/fields/FrmProFieldPassword.php:307
 msgid "One special character"
 msgstr ""
 
@@ -1836,18 +2369,37 @@ msgstr ""
 msgid "Add Product"
 msgstr ""
 
-#. Translators: %1$s: the current content length, %2$s: the max limitation of content, %3$s: type of max limitation.
-#: classes/models/fields/FrmProFieldTextarea.php:67
-msgctxt "content limitation description"
-msgid "%1$s of %2$s max %3$s"
+#: classes/models/fields/FrmProFieldRange.php:732
+msgid "Minimum value"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldTextarea.php:70
+#: classes/models/fields/FrmProFieldRange.php:742
+msgid "Maximum value"
+msgstr ""
+
+#: classes/models/fields/FrmProFieldRte.php:324
+#: classes/models/fields/FrmProFieldTextarea.php:74
+#: js/frm-tiptap.js:3
+#: js/src/rich-text/content-limit.js:37
 msgid "words"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldTextarea.php:70
+#: classes/models/fields/FrmProFieldRte.php:324
+#: classes/models/fields/FrmProFieldTextarea.php:74
+#: js/frm-tiptap.js:3
+#: js/src/rich-text/content-limit.js:37
 msgid "characters"
+msgstr ""
+
+#. translators: %1$d: Maximum length, %2$s: Words or characters.
+#: classes/models/fields/FrmProFieldRte.php:326
+msgid "Please enter no more than %1$d %2$s."
+msgstr ""
+
+#. Translators: %1$s: the current content length, %2$s: the max limitation of content, %3$s: type of max limitation.
+#: classes/models/fields/FrmProFieldTextarea.php:71
+msgctxt "content limitation description"
+msgid "%1$s of %2$s max %3$s"
 msgstr ""
 
 #: classes/models/fields/FrmProFieldTime.php:252
@@ -1862,7 +2414,7 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: classes/models/fields/FrmProFieldToggle.php:55
+#: classes/models/fields/FrmProFieldToggle.php:53
 msgid "Inactive"
 msgstr ""
 
@@ -1880,7 +2432,7 @@ msgid "Renew now at %s"
 msgstr ""
 
 #. translators: %1$s: Field name, %2$d: Minimum value, %3$d: The number submitted.
-#: classes/models/FrmProEntryMeta.php:367
+#: classes/models/FrmProEntryMeta.php:369
 msgid "%1$s requires a minimum of %2$d entries but only %3$d were submitted."
 msgstr ""
 
@@ -1912,14 +2464,14 @@ msgstr ""
 #. translators: %s: File size limit (Megabytes).
 #. translators: %s: File size limit (Megabytes)
 #: classes/models/FrmProFileField.php:112
-#: classes/models/FrmProFileField.php:598
-#: classes/models/FrmProFileField.php:612
+#: classes/models/FrmProFileField.php:606
+#: classes/models/FrmProFileField.php:620
 msgid "That file is too big. It must be less than %sMB."
 msgstr ""
 
 #. translators: %s: File minimum size limit (Megabytes).
 #: classes/models/FrmProFileField.php:114
-#: classes/models/FrmProFileField.php:617
+#: classes/models/FrmProFileField.php:625
 msgid "That file is too small. It must be greater than %sMB."
 msgstr ""
 
@@ -1929,6 +2481,7 @@ msgid "Server responded with %s code."
 msgstr ""
 
 #: classes/models/FrmProFileField.php:118
+#: classes/models/FrmProUploadCaptcha.php:170
 msgid "Cancel upload"
 msgstr ""
 
@@ -1937,94 +2490,98 @@ msgid "Are you sure you want to cancel this upload?"
 msgstr ""
 
 #: classes/models/FrmProFileField.php:120
-#: classes/views/frmpro-fields/front-end/file.php:75
+#: classes/views/frmpro-fields/front-end/file.php:78
 #: classes/views/frmpro-form-actions/_email_attachment_row.php:44
 msgid "Remove file"
 msgstr ""
 
 #. translators: %d: File limit number
-#: classes/models/FrmProFileField.php:190
+#: classes/models/FrmProFileField.php:194
 msgid "You have uploaded more than %d file(s)."
 msgstr ""
 
-#: classes/models/FrmProFileField.php:791
-#: classes/models/FrmProFileField.php:792
+#: classes/models/FrmProFileField.php:799
+#: classes/models/FrmProFileField.php:800
 msgid "is invalid"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:795
+#: classes/models/FrmProFileField.php:803
 msgid "Sorry, this file type is not permitted."
 msgstr ""
 
-#: classes/models/FrmProFileField.php:849
-#: classes/models/FrmProFileField.php:1018
+#: classes/models/FrmProFileField.php:857
+#: classes/models/FrmProFileField.php:1044
 msgid "File is spam"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:1059
-#: classes/models/FrmProFileField.php:1853
+#: classes/models/FrmProFileField.php:934
+msgid "File uploads on this form require JavaScript. Please enable JavaScript and try again."
+msgstr ""
+
+#: classes/models/FrmProFileField.php:1087
+#: classes/models/FrmProFileField.php:1882
 msgid "File upload failed"
 msgstr ""
 
 #. translators: %s is the error message and trace
-#: classes/models/FrmProFileField.php:1859
+#: classes/models/FrmProFileField.php:1888
 msgid "You are only seeing this descriptive error message because you have administrator permissions. For further assistance, please reach out to https://formidableforms.com/new-topic/ with the following error: %s"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:2882
+#: classes/models/FrmProFileField.php:2930
 msgid "Oops! That file no longer exists"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3173
+#: classes/models/FrmProFileField.php:3221
 msgid "payload is not the right size"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3177
-#: classes/models/FrmProFileField.php:3241
+#: classes/models/FrmProFileField.php:3225
+#: classes/models/FrmProFileField.php:3289
 msgid "payload does not match the expected format"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3187
+#: classes/models/FrmProFileField.php:3235
 msgid "if sanitized data is empty, do not try to download"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3196
+#: classes/models/FrmProFileField.php:3244
 msgid "temporary files can only be accessed by privileged users"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3220
+#: classes/models/FrmProFileField.php:3268
 msgid "referer value either does not exist or it is unusable"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3230
+#: classes/models/FrmProFileField.php:3278
 msgid "referer check failed"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3263
+#: classes/models/FrmProFileField.php:3311
 msgid "url is not an exact match"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3271
+#: classes/models/FrmProFileField.php:3319
 msgid "no file found"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3280
+#: classes/models/FrmProFileField.php:3328
 msgid "if the filename requested does not match our filename, do not return the file"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3287
+#: classes/models/FrmProFileField.php:3335
 msgid "prevent downloads for other uploads. We only want to allow valid connected formidable data"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3309
+#: classes/models/FrmProFileField.php:3357
 msgid "user does not fit any of the set roles, do not serve a file"
 msgstr ""
 
-#: classes/models/FrmProFileField.php:3359
+#: classes/models/FrmProFileField.php:3407
 msgid "file does not exist"
 msgstr ""
 
-#: classes/models/FrmProForm.php:231
+#: classes/models/FrmProForm.php:281
 msgid "Unable to write to %s to protect your uploads."
 msgstr ""
 
@@ -2035,10 +2592,6 @@ msgstr ""
 
 #: classes/models/FrmProGatedContentAction.php:295
 msgid "(untitled)"
-msgstr ""
-
-#: classes/models/FrmProImages.php:96
-msgid "Extra Large"
 msgstr ""
 
 #: classes/models/FrmProPageField.php:210
@@ -2052,8 +2605,9 @@ msgstr ""
 
 #: classes/models/FrmProPageField.php:312
 #: classes/views/frmpro-forms/rootline-settings.php:18
-#: js/src/builder/builder.js:2925
-#: js/admin/builder.js:6533
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:3132
+#: js/admin/builder.js:8319
 msgid "Page %d"
 msgstr ""
 
@@ -2062,57 +2616,89 @@ msgstr ""
 msgid "%1$d of %2$d"
 msgstr ""
 
-#: classes/models/FrmProSettings.php:47
+#: classes/models/FrmProSettings.php:79
 msgid "Your submission was successfully saved."
 msgstr ""
 
-#: classes/models/FrmProSettings.php:49
+#: classes/models/FrmProSettings.php:81
 msgid "You have already submitted that form"
 msgstr ""
 
-#: classes/models/FrmProSettings.php:66
+#. translators: [limit] is a placeholder for the submission count and time period.
+#: classes/models/FrmProSettings.php:83
+msgid "You have reached the submission limit for this form ([limit])."
+msgstr ""
+
+#: classes/models/FrmProSettings.php:101
 msgid "Are you sure you want to delete this row?"
 msgstr ""
 
-#: classes/models/FrmProSettings.php:68
+#: classes/models/FrmProSettings.php:103
 msgid "Your entry was successfully deleted."
 msgstr ""
 
-#: classes/models/FrmProSettings.php:165
+#: classes/models/FrmProSettings.php:219
 msgid "Thank you for trying Flatpickr!"
 msgstr ""
 
-#: classes/models/FrmProSettings.php:166
+#: classes/models/FrmProSettings.php:220
 msgid "We would like to hear your feedback! If you notice any issues, please let us know."
 msgstr ""
 
-#: classes/models/FrmProSettings.php:167
-#: classes/models/FrmProSettings.php:176
+#: classes/models/FrmProSettings.php:221
+#: classes/models/FrmProSettings.php:230
 msgid "Send Feedback"
 msgstr ""
 
-#: classes/models/FrmProSettings.php:174
+#: classes/models/FrmProSettings.php:228
 msgid "Did we get something wrong?"
 msgstr ""
 
-#: classes/models/FrmProSettings.php:175
+#: classes/models/FrmProSettings.php:229
 msgid "Our flatpickr library should support everything our jQuery datepicker does now. Please let us know why you don't want to use flatpickr so we can improve it!"
 msgstr ""
 
-#: classes/models/FrmProSettings.php:220
+#: classes/models/FrmProSettings.php:274
 msgid "Show unread message count in menu"
 msgstr ""
 
-#: classes/models/FrmProSettings.php:221
+#: classes/models/FrmProSettings.php:275
 msgid "Sales and promotions"
 msgstr ""
 
-#: classes/models/FrmProSettings.php:222
+#: classes/models/FrmProSettings.php:276
 msgid "New features"
 msgstr ""
 
-#: classes/models/FrmProSettings.php:223
+#: classes/models/FrmProSettings.php:277
 msgid "Requests for feedback"
+msgstr ""
+
+#: classes/models/FrmProUploadCaptcha.php:169
+msgid "Verify CAPTCHA to upload your file."
+msgstr ""
+
+#: classes/models/FrmProUploadCaptcha.php:171
+#: classes/models/FrmProUploadCaptcha.php:302
+msgid "Unable to verify CAPTCHA. Please try uploading the file again."
+msgstr ""
+
+#. translators: %1$s: Opening anchor tag, %2$s: Closing anchor tag
+#: classes/models/FrmProUploadCaptcha.php:234
+msgid "CAPTCHA is not checked for file uploads on this form, because the selected CAPTCHA provider is not supported by your version of Formidable Forms. Update Formidable Forms or choose another provider in %1$sGlobal Spam Settings%2$s."
+msgstr ""
+
+#. translators: %1$s: Opening anchor tag, %2$s: Closing anchor tag
+#: classes/models/FrmProUploadCaptcha.php:237
+msgid "CAPTCHA is not checked for file uploads on this form, because the CAPTCHA keys are missing. Add your keys in %1$sGlobal Spam Settings%2$s."
+msgstr ""
+
+#: classes/models/FrmProUploadCaptcha.php:248
+msgid "Only users who can change Formidable settings see this message."
+msgstr ""
+
+#: classes/views/applications/applications-modal.php:30
+msgid "You have not created any applications yet. Create an application to group related forms, views and pages together."
 msgstr ""
 
 #: classes/views/applications/buttons/settings.php:15
@@ -2200,6 +2786,27 @@ msgstr ""
 msgid "Cheers!"
 msgstr ""
 
+#: classes/views/frmpro-entries/csv-export.php:26
+msgid "Choose and order the columns. Drag a column to move it."
+msgstr ""
+
+#: classes/views/frmpro-entries/csv-export.php:31
+#: classes/views/frmpro-entries/csv-export.php:33
+msgid "Search columns"
+msgstr ""
+
+#: classes/views/frmpro-entries/csv-export.php:44
+msgid "All columns"
+msgstr ""
+
+#: classes/views/frmpro-entries/csv-export.php:51
+msgid "No columns match your search."
+msgstr ""
+
+#: classes/views/frmpro-entries/csv-export.php:59
+msgid "Download"
+msgstr ""
+
 #: classes/views/frmpro-entries/loading.php:8
 msgid "Uploading Files. Please Wait."
 msgstr ""
@@ -2225,7 +2832,7 @@ msgid "Select a form for your new entry."
 msgstr ""
 
 #: classes/views/frmpro-entries/new-selection.php:24
-#: classes/views/frmpro-statistics/select.php:24
+#: classes/views/frmpro-statistics/select.php:25
 msgid "Go"
 msgstr ""
 
@@ -2243,6 +2850,14 @@ msgstr ""
 
 #: classes/views/frmpro-fields/back-end/alignment.php:23
 msgid "Option Layout"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/allow-typing.php:36
+msgid "Allow typing"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/allow-typing.php:37
+msgid "Allow dates to be entered manually. Unavailable when date ranges are enabled."
 msgstr ""
 
 #: classes/views/frmpro-fields/back-end/auto-grow.php:9
@@ -2359,6 +2974,27 @@ msgstr ""
 msgid "The maximum number of options in this field that the end user is allowed to select"
 msgstr ""
 
+#: classes/views/frmpro-fields/back-end/choice-buttons.php:33
+msgid "Image alignment"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/choice-buttons.php:57
+msgid "Text alignment"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/choice-buttons.php:81
+msgid "Use images in buttons"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/choice-buttons.php:100
+#: classes/views/frmpro-fields/back-end/image-options.php:22
+msgid "Image Size"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/choice-buttons.php:127
+msgid "Hide option text"
+msgstr ""
+
 #: classes/views/frmpro-fields/back-end/choice-limit.php:28
 msgid "Limit"
 msgstr ""
@@ -2403,47 +3039,47 @@ msgstr ""
 msgid "Save Changes"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/clock-settings.php:10
+#: classes/views/frmpro-fields/back-end/clock-settings.php:12
 msgid "Linked Date Field"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/clock-settings.php:11
+#: classes/views/frmpro-fields/back-end/clock-settings.php:13
 msgid "Link a date field to this time field. Times already chosen on the same day won't be available."
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/clock-settings.php:23
+#: classes/views/frmpro-fields/back-end/clock-settings.php:25
 msgid "Time Range"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/clock-settings.php:24
+#: classes/views/frmpro-fields/back-end/clock-settings.php:26
 msgid "This uses 24-hour clockbase."
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/clock-settings.php:52
+#: classes/views/frmpro-fields/back-end/clock-settings.php:54
 msgid "Minute(s)"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/clock-settings.php:56
+#: classes/views/frmpro-fields/back-end/clock-settings.php:58
 msgid "Second(s)"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/clock-settings.php:60
+#: classes/views/frmpro-fields/back-end/clock-settings.php:62
 msgid "Millisecond(s)"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/clock-settings.php:67
+#: classes/views/frmpro-fields/back-end/clock-settings.php:69
 msgid "Time Format"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/clock-settings.php:71
+#: classes/views/frmpro-fields/back-end/clock-settings.php:73
 msgid "12 hour clock"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/clock-settings.php:74
+#: classes/views/frmpro-fields/back-end/clock-settings.php:76
 msgid "24 hour clock"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/clock-settings.php:83
+#: classes/views/frmpro-fields/back-end/clock-settings.php:85
 msgid "Show a single time dropdown"
 msgstr ""
 
@@ -2558,19 +3194,19 @@ msgstr ""
 msgid "Display Type"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/field-data.php:25
-#: classes/views/lookup-fields/back-end/input.php:47
-#: classes/views/lookup-fields/back-end/input.php:77
+#: classes/views/frmpro-fields/back-end/field-data.php:32
+#: classes/views/lookup-fields/back-end/input.php:54
+#: classes/views/lookup-fields/back-end/input.php:84
 msgid "This field content is dynamic"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/field-data.php:44
-#: classes/views/frmpro-fields/back-end/field-data.php:78
+#: classes/views/frmpro-fields/back-end/field-data.php:51
+#: classes/views/frmpro-fields/back-end/field-data.php:85
 msgid "This data is dynamic on change"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/field-data.php:64
-#: classes/views/frmpro-fields/back-end/field-data.php:75
+#: classes/views/frmpro-fields/back-end/field-data.php:71
+#: classes/views/frmpro-fields/back-end/field-data.php:82
 msgid "There are no dynamic options"
 msgstr ""
 
@@ -2601,14 +3237,6 @@ msgstr ""
 
 #: classes/views/frmpro-fields/back-end/field-submit.php:76
 msgid "Start Over Button Text"
-msgstr ""
-
-#: classes/views/frmpro-fields/back-end/field-summary.php:13
-msgid "Summary: This field displays a summary of values entered on previous pages."
-msgstr ""
-
-#: classes/views/frmpro-fields/back-end/field-virtual.php:9
-msgid "Virtual fields will not show in your form."
 msgstr ""
 
 #: classes/views/frmpro-fields/back-end/file-options.php:7
@@ -2679,39 +3307,39 @@ msgstr ""
 msgid "Specify allowed types"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/file-options.php:99
+#: classes/views/frmpro-fields/back-end/file-options.php:126
 msgid "File size limits"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/file-options.php:102
+#: classes/views/frmpro-fields/back-end/file-options.php:129
 msgid "Min file size (MB)"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/file-options.php:103
+#: classes/views/frmpro-fields/back-end/file-options.php:130
 msgid "Set the minimum file size limit for each file uploaded."
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/file-options.php:109
+#: classes/views/frmpro-fields/back-end/file-options.php:136
 msgid "Max file size (MB)"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/file-options.php:110
+#: classes/views/frmpro-fields/back-end/file-options.php:137
 msgid "Set the file size limit for each file uploaded. Your server settings allow a maximum of %d MB."
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/file-options.php:117
+#: classes/views/frmpro-fields/back-end/file-options.php:144
 msgid "Max files per entry"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/file-options.php:123
+#: classes/views/frmpro-fields/back-end/file-options.php:150
 msgid "Upload text"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/file-options.php:129
+#: classes/views/frmpro-fields/back-end/file-options.php:156
 msgid "Compact upload text"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/file-options.php:130
+#: classes/views/frmpro-fields/back-end/file-options.php:157
 msgid "The label shown when the file upload field is compacted with the frm_compact CSS layout class."
 msgstr ""
 
@@ -2731,11 +3359,15 @@ msgstr ""
 msgid "Max Gap"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/image-options.php:20
-msgid "Image Size"
+#: classes/views/frmpro-fields/back-end/image-label-field.php:7
+msgid "Image option label"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/image-options.php:43
+#: classes/views/frmpro-fields/back-end/image-label-field.php:9
+msgid "File name"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/image-options.php:45
 msgid "Hide option labels"
 msgstr ""
 
@@ -2761,21 +3393,16 @@ msgstr ""
 msgid "Enable Conditional Logic"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/logic.php:59
+#: classes/views/frmpro-fields/back-end/logic.php:75
 msgid "if the following match:"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/logic.php:61
+#: classes/views/frmpro-fields/back-end/logic.php:77
 msgid "this field if the following match:"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/logic.php:71
-#: classes/views/frmpro-form-actions/_form_action.php:57
-msgid "Any"
-msgstr ""
-
-#: classes/views/frmpro-fields/back-end/logic.php:87
-#: classes/views/frmpro-form-actions/_form_action.php:76
+#: classes/views/frmpro-fields/back-end/logic.php:89
+#: classes/views/frmpro-form-actions/_form_action.php:85
 msgid "Add Condition"
 msgstr ""
 
@@ -2803,7 +3430,7 @@ msgstr ""
 msgid "No order set"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/other-option.php:10
+#: classes/views/frmpro-fields/back-end/other-option.php:16
 msgid "Add \"Other\""
 msgstr ""
 
@@ -2837,11 +3464,16 @@ msgstr ""
 msgid "%s Range"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/range-option.php:21
+#. translators: %s: Field type
+#: classes/views/frmpro-fields/back-end/range-option.php:20
+msgid "Shared range settings, like Required and Visibility, can only be changed in the start %s field."
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/range-option.php:30
 msgid "Date ranges are not supported with %1$s. %2$s to enable this."
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/range-option.php:23
+#: classes/views/frmpro-fields/back-end/range-option.php:32
 msgid "Switch to Flatpickr"
 msgstr ""
 
@@ -2850,10 +3482,10 @@ msgid "Repeat Links"
 msgstr ""
 
 #: classes/views/frmpro-fields/back-end/repeat-buttons.php:9
-#: classes/views/styles/_repeater-fields.php:28
-#: classes/views/styles/_repeater-fields.php:34
-#: classes/views/styles/_section-fields.php:253
-#: classes/views/styles/_section-fields.php:381
+#: classes/views/styles/_repeater-fields.php:33
+#: classes/views/styles/_repeater-fields.php:39
+#: classes/views/styles/_section-fields.php:243
+#: classes/views/styles/_section-fields.php:371
 msgid "Icons"
 msgstr ""
 
@@ -2901,6 +3533,39 @@ msgstr ""
 msgid "The maximum number of times the end user is allowed to duplicate this section of fields in one entry"
 msgstr ""
 
+#. translators: %s: The editor name selected in Global Settings.
+#: classes/views/frmpro-fields/back-end/rte-editor.php:13
+msgid "Default (%s)"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/rte-editor.php:17
+msgid "Editor"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/rte-editor.php:20
+msgid "Default uses the Rich Text Editor option in Global Settings. Classic is the WordPress editor."
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/rte-editor.php:38
+msgid "Hide link button"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/rte-editor.php:39
+msgid "Hide HTML button"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/rte-editor.php:40
+msgid "Allow media uploads"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/rte-editor.php:43
+msgid "Lets users who can upload files add images from the Media Library. Applies to the Modern editor."
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/rte-editor.php:55
+msgid "Applies to the Modern editor."
+msgstr ""
+
 #: classes/views/frmpro-fields/back-end/separate-values.php:12
 msgid "Add a separate value to use for calculations, email routing, saving to the database, and many other uses. The option values are saved while the option labels are shown in the form. Use [%s] to show the saved value in emails or views."
 msgstr ""
@@ -2935,6 +3600,82 @@ msgstr ""
 
 #: classes/views/frmpro-fields/back-end/slider-options.php:27
 msgid "Show range on slider"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/field-options.php:22
+msgid "Allow precise input"
+msgstr ""
+
+#. translators: %s: name of the group the slider is in now.
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:90
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:243
+msgid "in %s"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:91
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:244
+msgid "another group"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:101
+msgid "Linked group"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:104
+msgid "Link two or more sliders to share a total. Moving one slider adjusts the others to follow the group's total rule: maximum, minimum, or fixed."
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:112
+msgid "Add another slider to this form to create a linked group."
+msgstr ""
+
+#. translators: 1: group name, 2: number of sliders in the group.
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:138
+msgid "%1$s (%2$d sliders)"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:139
+msgid "Untitled group"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:157
+msgid "Create a new group"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:181
+msgid "Group name"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:182
+msgid "Asset Mix"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:186
+msgid "Group total"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:191
+msgid "The group total must be a number of 1 or more, so the previous total was kept."
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:195
+msgid "Total rule"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:204
+msgid "These slider limits cannot satisfy the group total. Adjust the minimums, maximums, steps, or group total."
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:224
+msgid "Sliders in this group"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:231
+msgid "(this field)"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/slider/linked-group-card.php:263
+msgid "Group settings apply to all linked sliders."
 msgstr ""
 
 #: classes/views/frmpro-fields/back-end/star-options.php:8
@@ -2986,7 +3727,49 @@ msgstr ""
 msgid "OFF Label"
 msgstr ""
 
-#: classes/views/frmpro-fields/back-end/visibility.php:32
+#: classes/views/frmpro-fields/back-end/virtual-payment-status-row.php:25
+#: classes/views/frmpro-fields/back-end/virtual-payment-status.php:43
+#: classes/views/frmpro-fields/back-end/virtual-payment-status.php:77
+#: classes/views/frmpro-form-actions/_after_payment_row.php:28
+#: classes/views/frmpro-form-actions/_after_payment_settings.php:52
+msgid "Payment Status"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/virtual-payment-status-row.php:32
+#: classes/views/frmpro-fields/back-end/virtual-payment-status.php:78
+#: classes/views/frmpro-form-actions/post_options.php:242
+#: classes/views/frmpro-form-actions/_after_payment_row.php:43
+#: classes/views/frmpro-form-actions/_after_payment_settings.php:58
+#: classes/views/frmpro-form-actions/_custom_field_row.php:49
+msgid "Value"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/virtual-payment-status.php:42
+msgid "Collapsible Payment Status Settings"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/virtual-payment-status.php:51
+msgid "Change this field when the status of a payment changes. These rows also show in the After Payment settings of the payment action."
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/virtual-payment-status.php:56
+msgid "Payment Action"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/virtual-payment-status.php:58
+msgid "All payment actions"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/virtual-payment-status.php:97
+msgid "Add a Collect a Payment action to this form to change this field when the status of a payment changes."
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/virtual-payment-status.php:98
+msgid "Form actions"
+msgstr ""
+
+#: classes/views/frmpro-fields/back-end/visibility.php:38
+#: classes/views/frmpro-fields/back-end/visibility.php:65
 #: classes/views/frmpro-forms/add_form_options.php:19
 #: classes/views/frmpro-forms/edit-entry-options.php:25
 #: classes/views/frmpro-forms/edit-entry-options.php:55
@@ -3025,63 +3808,71 @@ msgstr ""
 msgid "\"Other\" option"
 msgstr ""
 
-#: classes/views/frmpro-fields/_logic_row.php:46
-#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:43
-#: classes/views/frmpro-forms/_logic_row.php:51
+#: classes/views/frmpro-fields/other-option.php:44
+msgid "Other placeholder"
+msgstr ""
+
+#: classes/views/frmpro-fields/other-option.php:45
+msgid "\"Other\" text box placeholder"
+msgstr ""
+
+#: classes/views/frmpro-fields/_logic_row.php:119
+#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:66
+#: classes/views/frmpro-forms/_logic_row.php:81
 msgid "equals"
 msgstr ""
 
-#: classes/views/frmpro-fields/_logic_row.php:47
-#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:46
-#: classes/views/frmpro-forms/_logic_row.php:52
+#: classes/views/frmpro-fields/_logic_row.php:120
+#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:69
+#: classes/views/frmpro-forms/_logic_row.php:82
 msgid "does not equal"
 msgstr ""
 
-#: classes/views/frmpro-fields/_logic_row.php:48
-#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:49
-#: classes/views/frmpro-forms/_logic_row.php:53
+#: classes/views/frmpro-fields/_logic_row.php:121
+#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:72
+#: classes/views/frmpro-forms/_logic_row.php:83
 msgid "is greater than"
 msgstr ""
 
-#: classes/views/frmpro-fields/_logic_row.php:49
-#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:52
-#: classes/views/frmpro-forms/_logic_row.php:54
+#: classes/views/frmpro-fields/_logic_row.php:122
+#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:75
+#: classes/views/frmpro-forms/_logic_row.php:84
 msgid "is greater than or equal to"
 msgstr ""
 
-#: classes/views/frmpro-fields/_logic_row.php:50
-#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:55
-#: classes/views/frmpro-forms/_logic_row.php:55
+#: classes/views/frmpro-fields/_logic_row.php:123
+#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:78
+#: classes/views/frmpro-forms/_logic_row.php:85
 msgid "is less than"
 msgstr ""
 
-#: classes/views/frmpro-fields/_logic_row.php:51
-#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:58
-#: classes/views/frmpro-forms/_logic_row.php:56
+#: classes/views/frmpro-fields/_logic_row.php:124
+#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:81
+#: classes/views/frmpro-forms/_logic_row.php:86
 msgid "is less than or equal to"
 msgstr ""
 
-#: classes/views/frmpro-fields/_logic_row.php:52
-#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:61
-#: classes/views/frmpro-forms/_logic_row.php:57
+#: classes/views/frmpro-fields/_logic_row.php:125
+#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:84
+#: classes/views/frmpro-forms/_logic_row.php:87
 msgid "contains"
 msgstr ""
 
-#: classes/views/frmpro-fields/_logic_row.php:53
-#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:64
-#: classes/views/frmpro-forms/_logic_row.php:58
+#: classes/views/frmpro-fields/_logic_row.php:126
+#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:87
+#: classes/views/frmpro-forms/_logic_row.php:88
 msgid "does not contain"
 msgstr ""
 
-#: classes/views/frmpro-fields/_logic_row.php:54
-#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:67
-#: classes/views/frmpro-forms/_logic_row.php:59
+#: classes/views/frmpro-fields/_logic_row.php:127
+#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:90
+#: classes/views/frmpro-forms/_logic_row.php:89
 msgid "starts with"
 msgstr ""
 
-#: classes/views/frmpro-fields/_logic_row.php:55
-#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:70
-#: classes/views/frmpro-forms/_logic_row.php:60
+#: classes/views/frmpro-fields/_logic_row.php:128
+#: classes/views/frmpro-forms/backwards-compatibility/_logic_row.php:93
+#: classes/views/frmpro-forms/_logic_row.php:90
 msgid "ends with"
 msgstr ""
 
@@ -3095,8 +3886,8 @@ msgid "any"
 msgstr ""
 
 #: classes/views/frmpro-form-actions/backwards-compatibility/_form_action.php:34
-#: classes/views/styles/_section-fields.php:239
-#: classes/views/styles/_section-fields.php:372
+#: classes/views/styles/_section-fields.php:229
+#: classes/views/styles/_section-fields.php:362
 msgid "all"
 msgstr ""
 
@@ -3205,11 +3996,6 @@ msgstr ""
 msgid "Custom Fields"
 msgstr ""
 
-#: classes/views/frmpro-form-actions/post_options.php:242
-#: classes/views/frmpro-form-actions/_custom_field_row.php:49
-msgid "Value"
-msgstr ""
-
 #: classes/views/frmpro-form-actions/post_options_for_views_placeholder.php:7
 msgid "Select View"
 msgstr ""
@@ -3226,15 +4012,24 @@ msgstr ""
 msgid "Add views"
 msgstr ""
 
-#: classes/views/frmpro-form-actions/_email_attachment_row.php:17
-msgid "Add Attachment"
+#: classes/views/frmpro-form-actions/_after_payment_row.php:35
+#: classes/views/frmpro-form-actions/_after_payment_settings.php:55
+msgid "Field"
 msgstr ""
 
-#: classes/views/frmpro-form-actions/_email_attachment_row.php:70
-msgid "Attach CSV export of entry to email"
+#: classes/views/frmpro-form-actions/_after_payment_row.php:36
+msgid "&mdash; Select Field &mdash;"
 msgstr ""
 
-#: classes/views/frmpro-form-actions/_form_action.php:49
+#: classes/views/frmpro-form-actions/_after_payment_settings.php:38
+msgid "After Payment"
+msgstr ""
+
+#: classes/views/frmpro-form-actions/_after_payment_settings.php:39
+msgid "Change a field value when the status of a payment changes."
+msgstr ""
+
+#: classes/views/frmpro-form-actions/_form_action.php:74
 msgid "the following match:"
 msgstr ""
 
@@ -3250,35 +4045,31 @@ msgstr ""
 msgid "— Select a file —"
 msgstr ""
 
-#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:39
+#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:41
 msgid "Access expires after (hours)"
 msgstr ""
 
-#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:48
-msgid "Never"
-msgstr ""
-
-#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:52
+#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:54
 msgid "Leave blank for access that never expires."
 msgstr ""
 
-#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:61
+#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:63
 msgid "Access page"
 msgstr ""
 
-#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:67
+#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:69
 msgid "— None —"
 msgstr ""
 
-#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:75
+#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:77
 msgid "Visitors without a valid token are redirected to this page. After submitting the form here, they are sent to the gated content with a new token."
 msgstr ""
 
-#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:96
+#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:98
 msgid "Keep old token when entry is updated"
 msgstr ""
 
-#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:99
+#: classes/views/frmpro-form-actions/_gated_content_pro_settings.php:101
 msgid "When checked, the original access token remains valid after the entry is updated. A new token is still generated and sent."
 msgstr ""
 
@@ -3328,7 +4119,7 @@ msgid "Limit form visibility %1$sto%2$s"
 msgstr ""
 
 #: classes/views/frmpro-forms/add_form_options.php:26
-msgid "Limit number of entries %1$sto one per%2$s"
+msgid "Limit number of entries %1$sper%2$s"
 msgstr ""
 
 #: classes/views/frmpro-forms/add_form_options.php:31
@@ -3347,23 +4138,43 @@ msgstr ""
 msgid "Email Address"
 msgstr ""
 
-#: classes/views/frmpro-forms/add_form_options.php:53
+#: classes/views/frmpro-forms/add_form_options.php:82
+msgid "Time period length"
+msgstr ""
+
+#: classes/views/frmpro-forms/add_form_options.php:97
+msgid "Maximum Entries"
+msgstr ""
+
+#: classes/views/frmpro-forms/add_form_options.php:102
+msgid "per"
+msgstr ""
+
+#: classes/views/frmpro-forms/add_form_options.php:104
+msgid "Time period"
+msgstr ""
+
+#: classes/views/frmpro-forms/add_form_options.php:107
+msgid "in total"
+msgstr ""
+
+#: classes/views/frmpro-forms/add_form_options.php:134
 msgid "Disable field choices that have reached their max limit rather than hiding them"
 msgstr ""
 
-#: classes/views/frmpro-forms/add_form_options.php:60
+#: classes/views/frmpro-forms/add_form_options.php:141
 msgid "Cookie Expiration"
 msgstr ""
 
-#: classes/views/frmpro-forms/add_form_options.php:66
+#: classes/views/frmpro-forms/add_form_options.php:147
 msgid "(eg. .25, 5, 200)"
 msgstr ""
 
-#: classes/views/frmpro-forms/add_form_options.php:87
+#: classes/views/frmpro-forms/add_form_options.php:168
 msgid "Email Address Field"
 msgstr ""
 
-#: classes/views/frmpro-forms/add_form_options.php:131
+#: classes/views/frmpro-forms/add_form_options.php:212
 msgid "Copy this form to other blogs when Formidable Forms is activated"
 msgstr ""
 
@@ -3461,6 +4272,32 @@ msgstr ""
 
 #: classes/views/frmpro-forms/file-protection-options.php:45
 msgid "This feature requires that file protection is turned on."
+msgstr ""
+
+#: classes/views/frmpro-forms/file-protection-options.php:56
+msgid "Require CAPTCHA for file uploads"
+msgstr ""
+
+#. translators: %d: The number of files one CAPTCHA verification can upload
+#: classes/views/frmpro-forms/file-protection-options.php:59
+msgid "Uses the CAPTCHA provider configured in Global Settings. A verification lets the visitor upload up to %d files until it expires, even when this form has no CAPTCHA field. Embedded forms use their own setting."
+msgstr ""
+
+#. translators: %1$s: Opening anchor tag, %2$s: Closing anchor tag
+#: classes/views/frmpro-forms/file-protection-options.php:70
+msgid "The selected CAPTCHA provider is not supported by your version of Formidable Forms. Update Formidable Forms or choose another provider in %1$sGlobal Spam Settings%2$s."
+msgstr ""
+
+#: classes/views/frmpro-forms/file-protection-options.php:84
+msgid "Uploads are not verified until then."
+msgstr ""
+
+#: classes/views/frmpro-forms/gdpr-auto-delete-options.php:53
+msgid "Entries older than this are permanently deleted. Posts created from them are moved to the trash. Uploaded files are deleted too when the file upload field is set to delete files with the entry."
+msgstr ""
+
+#: classes/views/frmpro-forms/gdpr-auto-delete-options.php:56
+msgid "Once saved, entries older than this are deleted within the hour. Deleted entries cannot be restored."
 msgstr ""
 
 #: classes/views/frmpro-forms/instructions.php:9
@@ -3570,6 +4407,7 @@ msgid "Font family"
 msgstr ""
 
 #: classes/views/frmpro-statistics/select.php:17
+#: classes/views/frmpro-statistics/select.php:23
 msgid "Select a report to view."
 msgstr ""
 
@@ -3645,7 +4483,7 @@ msgstr ""
 msgid "Does not apply to administrators."
 msgstr ""
 
-#: classes/views/lookup-fields/back-end/input.php:41
+#: classes/views/lookup-fields/back-end/input.php:48
 msgid "No options found"
 msgstr ""
 
@@ -3677,6 +4515,18 @@ msgstr ""
 
 #: classes/views/settings/form.php:34
 msgid "Switching to jQuery disables date range selection"
+msgstr ""
+
+#: classes/views/settings/form.php:55
+msgid "Rich Text Editor"
+msgstr ""
+
+#: classes/views/settings/form.php:56
+msgid "The editor used by Rich Text fields set to Default. Choose Classic to switch them all back to the WordPress editor."
+msgstr ""
+
+#: classes/views/settings/form.php:68
+msgid "Custom code on this site uses the frm_rte_options filter, so Rich Text fields set to Default use the Classic editor. Use the frm_rte_editor filter to choose the Modern editor."
 msgstr ""
 
 #: classes/views/settings/general_style.php:9
@@ -3723,20 +4573,32 @@ msgstr ""
 msgid "The message seen when a user attempts to submit a form for a second time if submissions are limited."
 msgstr ""
 
-#: classes/views/settings/messages.php:39
+#: classes/views/settings/messages.php:40
+msgid "Submission Limit Message"
+msgstr ""
+
+#: classes/views/settings/messages.php:41
+msgid "The message shown when the maximum submission count or time period limit is reached. Use [limit] to include the submission count and time period."
+msgstr ""
+
+#: classes/views/settings/messages.php:47
 msgid "Repeater row delete confirmation"
 msgstr ""
 
-#: classes/views/settings/messages.php:40
+#: classes/views/settings/messages.php:48
 msgid "The confirmation message displayed when deleting a Repeater row."
 msgstr ""
 
-#: classes/views/settings/messages.php:48
+#: classes/views/settings/messages.php:56
 msgid "Deleted entry success message"
 msgstr ""
 
-#: classes/views/settings/messages.php:49
+#: classes/views/settings/messages.php:57
 msgid "The message displayed when entry is deleted successfully."
+msgstr ""
+
+#: classes/views/settings/spam-retention.php:20
+msgid "Spam entries older than this are permanently deleted once a day."
 msgstr ""
 
 #: classes/views/settings/white-label.php:7
@@ -3773,8 +4635,8 @@ msgstr ""
 msgid "10 - %s"
 msgstr ""
 
-#: classes/views/styles/_bg-image-settings.php:10
-#: classes/views/styles/_bg-image-settings.php:29
+#: classes/views/styles/_bg-image-settings.php:9
+#: classes/views/styles/_bg-image-settings.php:27
 msgid "Image Opacity"
 msgstr ""
 
@@ -3794,12 +4656,12 @@ msgid "Band Color"
 msgstr ""
 
 #: classes/views/styles/_date-fields.php:118
-#: classes/views/styles/_progress-bars.php:156
+#: classes/views/styles/_progress-bars.php:148
 msgid "Text Color"
 msgstr ""
 
 #: classes/views/styles/_progress-bars.php:52
-#: classes/views/styles/_progress-bars.php:161
+#: classes/views/styles/_progress-bars.php:153
 msgid "Active BG"
 msgstr ""
 
@@ -3807,23 +4669,23 @@ msgstr ""
 msgid "Active Font"
 msgstr ""
 
-#: classes/views/styles/_progress-bars.php:132
-#: classes/views/styles/_progress-bars.php:181
-#: classes/views/styles/_slider-fields.php:93
-#: classes/views/styles/_slider-fields.php:132
+#: classes/views/styles/_progress-bars.php:125
+#: classes/views/styles/_progress-bars.php:173
+#: classes/views/styles/_slider-fields.php:82
+#: classes/views/styles/_slider-fields.php:120
 msgid "Circle Size"
 msgstr ""
 
-#: classes/views/styles/_progress-bars.php:166
+#: classes/views/styles/_progress-bars.php:158
 msgid "Active Text"
 msgstr ""
 
-#: classes/views/styles/_progress-bars.php:176
+#: classes/views/styles/_progress-bars.php:168
 msgid "Border Size"
 msgstr ""
 
-#: classes/views/styles/_repeater-fields.php:12
-#: classes/views/styles/_repeater-fields.php:38
+#: classes/views/styles/_repeater-fields.php:17
+#: classes/views/styles/_repeater-fields.php:43
 msgid "Icon Color"
 msgstr ""
 
@@ -3835,74 +4697,78 @@ msgstr ""
 msgid "Collapsible Section"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:16
+#: classes/views/styles/_section-fields.php:19
+msgid "Section settings"
+msgstr ""
+
+#: classes/views/styles/_section-fields.php:21
 msgid "Collapse Options"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:236
-#: classes/views/styles/_section-fields.php:363
+#: classes/views/styles/_section-fields.php:226
+#: classes/views/styles/_section-fields.php:353
 msgid "bottom"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:264
+#: classes/views/styles/_section-fields.php:254
 msgid "Icons Position"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:275
-#: classes/views/styles/_section-fields.php:389
+#: classes/views/styles/_section-fields.php:265
+#: classes/views/styles/_section-fields.php:379
 msgid "After Heading"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:276
-#: classes/views/styles/_section-fields.php:392
+#: classes/views/styles/_section-fields.php:266
+#: classes/views/styles/_section-fields.php:382
 msgid "Before Heading"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:309
+#: classes/views/styles/_section-fields.php:299
 msgid "BG color"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:319
+#: classes/views/styles/_section-fields.php:309
 msgid "Top Margin"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:324
+#: classes/views/styles/_section-fields.php:314
 msgid "Bottom Margin"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:334
+#: classes/views/styles/_section-fields.php:324
 msgid "Thickness"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:357
+#: classes/views/styles/_section-fields.php:347
 msgid "Border Position"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:378
+#: classes/views/styles/_section-fields.php:368
 msgid "Collapse Icon"
 msgstr ""
 
-#: classes/views/styles/_section-fields.php:386
+#: classes/views/styles/_section-fields.php:376
 msgid "Icon Position"
 msgstr ""
 
 #: classes/views/styles/_slider-fields.php:33
-#: classes/views/styles/_slider-fields.php:117
+#: classes/views/styles/_slider-fields.php:105
 msgid "Bar Color"
 msgstr ""
 
-#: classes/views/styles/_slider-fields.php:73
-#: classes/views/styles/_slider-fields.php:127
+#: classes/views/styles/_slider-fields.php:66
+#: classes/views/styles/_slider-fields.php:115
 msgid "Track Height"
 msgstr ""
 
 #: classes/views/styles/_toggle-fields.php:12
-#: classes/views/styles/_toggle-fields.php:69
+#: classes/views/styles/_toggle-fields.php:65
 msgid "On Color"
 msgstr ""
 
 #: classes/views/styles/_toggle-fields.php:32
-#: classes/views/styles/_toggle-fields.php:74
+#: classes/views/styles/_toggle-fields.php:70
 msgid "Off Color"
 msgstr ""
 
@@ -3924,6 +4790,10 @@ msgstr ""
 
 #: classes/views/xml/import_csv.php:30
 msgid "%1$s entries are importing"
+msgstr ""
+
+#: classes/views/xml/import_csv.php:38
+msgid "Import progress"
 msgstr ""
 
 #: classes/views/xml/import_csv.php:47
@@ -3950,54 +4820,54 @@ msgstr ""
 msgid "Corresponding Field"
 msgstr ""
 
-#: classes/views/xml/map_csv_fields.php:124
 #: classes/views/xml/map_csv_fields.php:125
+#: classes/views/xml/map_csv_fields.php:126
 msgid "Created at"
 msgstr ""
 
-#: classes/views/xml/map_csv_fields.php:127
 #: classes/views/xml/map_csv_fields.php:128
+#: classes/views/xml/map_csv_fields.php:129
 msgid "Created by"
 msgstr ""
 
-#: classes/views/xml/map_csv_fields.php:130
+#: classes/views/xml/map_csv_fields.php:131
 msgid "last updated"
 msgstr ""
 
-#: classes/views/xml/map_csv_fields.php:130
+#: classes/views/xml/map_csv_fields.php:131
 msgid "updated at"
 msgstr ""
 
-#: classes/views/xml/map_csv_fields.php:131
+#: classes/views/xml/map_csv_fields.php:132
 msgid "Updated at"
 msgstr ""
 
-#: classes/views/xml/map_csv_fields.php:133
+#: classes/views/xml/map_csv_fields.php:134
 msgid "updated by"
 msgstr ""
 
-#: classes/views/xml/map_csv_fields.php:134
+#: classes/views/xml/map_csv_fields.php:135
 msgid "Updated by"
 msgstr ""
 
-#: classes/views/xml/map_csv_fields.php:140
+#: classes/views/xml/map_csv_fields.php:141
 msgid "Is Draft"
 msgstr ""
 
-#: classes/views/xml/map_csv_fields.php:167
+#: classes/views/xml/map_csv_fields.php:168
 msgid "Note: If you select a field for the Entry ID or Entry Key, the matching entry with that ID or key will be updated."
 msgstr ""
 
-#: formidable-pro.php:99
+#: formidable-pro.php:101
 msgid "Formidable Forms Premium requires Formidable Forms Lite to be installed."
 msgstr ""
 
-#: formidable-pro.php:101
+#: formidable-pro.php:103
 msgid "Install Formidable Forms"
 msgstr ""
 
 #: js/admin/applications/applications.js:48
-#: js/admin/applications/applications.js:545
+#: js/admin/applications/applications.js:547
 msgid "Install Application"
 msgstr ""
 
@@ -4013,77 +4883,67 @@ msgstr ""
 msgid "Please close this modal to refresh the data."
 msgstr ""
 
-#: js/admin/applications/applications.js:171
+#: js/admin/applications/applications.js:173
 #: js/admin/taxonomy/frm_application_list.js:102
 msgid "Forms"
 msgstr ""
 
-#: js/admin/applications/applications.js:187
+#: js/admin/applications/applications.js:189
 msgid "Please update Visual Views before installing this Application."
 msgstr ""
 
-#: js/admin/applications/applications.js:195
+#: js/admin/applications/applications.js:197
 msgid "Activate Views"
 msgstr ""
 
-#: js/admin/applications/applications.js:195
+#: js/admin/applications/applications.js:197
 msgid "Install Views"
 msgstr ""
 
-#: js/admin/applications/applications.js:206
+#: js/admin/applications/applications.js:208
 msgid "This application requires Visual Views to be installed."
 msgstr ""
 
-#: js/admin/applications/applications.js:208
+#: js/admin/applications/applications.js:210
 msgid "Visual Views needs to be activated."
 msgstr ""
 
-#: js/admin/applications/applications.js:222
+#: js/admin/applications/applications.js:224
 #: js/admin/taxonomy/frm_application_list.js:103
+#: js/block_views.js:5
 #: js/src/view/viewselect.js:39
 #: js/block_views.js:354
 msgid "Views"
 msgstr ""
 
-#: js/admin/applications/applications.js:232
+#: js/admin/applications/applications.js:234
 #: js/admin/taxonomy/frm_application_list.js:104
 msgid "Pages"
 msgstr ""
 
-#: js/admin/applications/applications.js:264
+#: js/admin/applications/applications.js:266
 msgid "Add"
 msgstr ""
 
-#: js/admin/applications/applications.js:298
+#: js/admin/applications/applications.js:300
 msgid "View all applications"
 msgstr ""
 
 #. translators: %s: Application name
-#: js/admin/applications/applications.js:337
+#: js/admin/applications/applications.js:339
 msgid "Delete Application %s"
 msgstr ""
 
-#: js/admin/applications/applications.js:339
-#: js/admin/applications/common.js:158
-#: js/admin/applications/common.js:168
-msgid "Delete Application"
-msgstr ""
-
-#: js/admin/applications/applications.js:445
+#: js/admin/applications/applications.js:447
 msgid "View All Applications"
 msgstr ""
 
-#: js/admin/applications/applications.js:509
+#: js/admin/applications/applications.js:511
 #: js/admin/applications/new_application_modal.js:58
 msgid "Create new application"
 msgstr ""
 
-#: js/admin/applications/applications.js:518
-#: js/admin/applications/new_application_modal.js:68
-msgid "Application name"
-msgstr ""
-
-#: js/admin/applications/applications.js:655
+#: js/admin/applications/applications.js:657
 #: js/admin/applications/new_application_modal.js:372
 msgid "Open Application"
 msgstr ""
@@ -4128,10 +4988,6 @@ msgstr ""
 msgid "Applications help to organize your workspace by combining forms, Views, and pages into a full solution."
 msgstr ""
 
-#: js/admin/applications/common.js:138
-msgid "Create Application"
-msgstr ""
-
 #: js/admin/applications/common.js:149
 msgid "Remove child forms, views, entries and pages from database as well."
 msgstr ""
@@ -4145,6 +5001,7 @@ msgid "Form"
 msgstr ""
 
 #: js/admin/applications/common.js:259
+#: js/block_views.js:5
 #: js/src/view/viewselect.js:38
 #: js/block_views.js:353
 msgid "View"
@@ -4239,26 +5096,274 @@ msgid "Import Application"
 msgstr ""
 
 #: js/admin/builder.js:1
-#: js/src/components/logicRule.js:22
-#: js/admin/builder.js:2464
-#: js/admin/settings.js:2229
-msgid "And"
+#: js/src/builder/builder.js:497
+#: js/admin/builder.js:5691
+msgid "Choose type of slider"
 msgstr ""
 
 #: js/admin/builder.js:1
-#: js/src/components/logicRule.js:22
-#: js/admin/builder.js:2464
-#: js/admin/settings.js:2229
-msgid "Or"
+#: js/src/builder/builder.js:571
+#: js/admin/builder.js:5776
+msgid "Single"
 msgstr ""
 
 #: js/admin/builder.js:1
-#: js/src/builder/fieldFormula.js:232
-#: js/admin/builder.js:2904
+#: js/src/builder/builder.js:572
+#: js/admin/builder.js:5777
+msgid "Range"
+msgstr ""
+
+#. translators: %s: type of the field (date or time)
+#: js/admin/builder.js:1
+#: js/src/builder/builder.js:1849
+#: js/admin/builder.js:7054
+msgid "Disabling the %s range will delete the end %s field. Are you sure you want to continue?"
+msgstr ""
+
+#. translators: %s: type of the field (date or time)
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1874
+#: js/admin/builder.js:7079
+msgid "%s"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1987
+#: js/admin/builder.js:7192
+msgid "Start %s"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1988
+#: js/admin/builder.js:7193
+msgid "End %s"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1384
+#: js/src/builder/builder.js:1428
+#: js/admin/builder.js:6589
+#: js/admin/builder.js:6633
+msgid "Default value cannot be less than minimum value."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1387
+#: js/src/builder/builder.js:1430
+#: js/admin/builder.js:6592
+#: js/admin/builder.js:6635
+msgid "Default value cannot be greater than maximum value."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1436
+#: js/admin/builder.js:6641
+msgid "End value cannot be less than start value."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1438
+#: js/admin/builder.js:6643
+msgid "Start value cannot be greater than end value."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1106
+#: js/admin/builder.js:6311
+msgid "The gap between the start and end values cannot be less than the minimum gap."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1109
+#: js/admin/builder.js:6314
+msgid "The gap between the start and end values cannot be greater than the maximum gap."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1169
+#: js/admin/builder.js:6374
+msgid "The default values were adjusted to fit between the minimum and maximum values."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1324
+#: js/src/builder/builder.js:1337
+#: js/admin/builder.js:6529
+#: js/admin/builder.js:6542
+msgid "Please enter a valid number."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/builder.js:1343
+#: js/admin/builder.js:6548
+msgid "Minimum size cannot be greater than maximum size."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/calcFieldShortcodes.js:106
+#: js/admin/builder.js:3879
+msgid "First"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/calcFieldShortcodes.js:107
+#: js/admin/builder.js:3880
+msgid "Middle"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/calcFieldShortcodes.js:108
+#: js/admin/builder.js:3881
+msgid "Last"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/calcFieldShortcodes.js:133
+#: js/admin/builder.js:3906
+msgid "Line 1"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/calcFieldShortcodes.js:134
+#: js/admin/builder.js:3907
+msgid "Line 2"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/calcFieldShortcodes.js:135
+#: js/admin/builder.js:3908
+msgid "City"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/calcFieldShortcodes.js:136
+#: js/admin/builder.js:3909
+msgid "State/Province"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/calcFieldShortcodes.js:137
+#: js/admin/builder.js:3910
+msgid "Zip/Postal"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/calcFieldShortcodes.js:138
+#: js/admin/builder.js:3911
+msgid "Country"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/calcFieldShortcodes.js:78
+#: js/admin/builder.js:3851
+msgid "Label"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/customToggleGroupBehaviors.js:167
+#: js/admin/builder.js:3681
+msgid "Max Characters Removed"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/customToggleGroupBehaviors.js:170
+#: js/admin/builder.js:3684
+msgid "The Max Characters setting has been removed and disabled because it isn't compatible with calculations."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/fieldFormula.js:233
+#: js/admin/builder.js:3433
 msgid "Insert Field"
 msgstr ""
 
-#: js/admin/entries.js:103
+#: js/admin/builder.js:2
+#: js/src/builder/rangeFieldDeletion.js:35
+#: js/admin/builder.js:4229
+msgid "Deleting a start date or time field will also delete its linked end field."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/settings/validateProRangeSettings.js:159
+#: js/admin/builder.js:5051
+msgid "Minimum value cannot be greater than or equal to maximum value."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/settings/validateProRangeSettings.js:191
+#: js/admin/builder.js:5083
+msgid "Step value must be greater than 0."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/settings/validateProRangeSettings.js:204
+#: js/admin/builder.js:5096
+msgid "Step value cannot be greater than the difference between the minimum and maximum values."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/settings/validateProRangeSettings.js:240
+#: js/admin/builder.js:5132
+msgid "Minimum gap cannot be greater than maximum gap."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/src/builder/settings/validateProRangeSettings.js:251
+#: js/admin/builder.js:5143
+msgid "Maximum gap cannot be greater than the difference between minimum and maximum values."
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/admin/settings.js:1
+#: js/src/components/logicRule.js:26
+#: js/admin/builder.js:2993
+#: js/admin/settings.js:2233
+msgid "And"
+msgstr ""
+
+#: js/admin/builder.js:2
+#: js/admin/settings.js:1
+#: js/src/components/logicRule.js:26
+#: js/admin/builder.js:2993
+#: js/admin/settings.js:2233
+msgid "Or"
+msgstr ""
+
+#. translators: %1$d: Number of selected columns, %2$d: Number of columns.
+#: js/admin/csv-export.js:3
+#: js/src/csv-export/index.js:62
+msgid "%1$d of %2$d selected"
+msgstr ""
+
+#: js/admin/csv-export.js:3
+#: js/src/csv-export/index.js:221
+msgid "Press Alt and the up or down arrow to move this column."
+msgstr ""
+
+#: js/admin/csv-export.js:3
+#: js/src/csv-export/index.js:246
+msgid "Loading columns…"
+msgstr ""
+
+#: js/admin/csv-export.js:3
+#: js/src/csv-export/index.js:252
+msgid "Unable to load the columns. Close this window and try again."
+msgstr ""
+
+#. translators: %1$s: Export column label, %2$d: New position, %3$d: Number of columns.
+#: js/admin/csv-export.js:5
+#: js/admin/csv-export.js:7
+#: js/src/csv-export/index.js:121
+#: js/src/csv-export/index.js:327
+msgid "%1$s moved to position %2$d of %3$d."
+msgstr ""
+
+#: js/admin/csv-export.js:7
+#: js/src/csv-export/index.js:347
+msgid "Columns reset to the form order."
+msgstr ""
+
+#: js/admin/entries.js:244
 msgid "Trigger all actions that happen \"on entry deleted\""
 msgstr ""
 
@@ -4282,23 +5387,66 @@ msgstr ""
 msgid "Not Now"
 msgstr ""
 
-#: js/admin/list.js:35
+#: js/admin/list.js:36
 msgid "Insert form into application"
 msgstr ""
 
-#: js/admin/list.js:70
+#: js/admin/list.js:71
 msgid "Select application"
 msgstr ""
 
+#: js/admin/list.js:171
+#: js/admin/list.js:283
+msgid "Add to Applications"
+msgstr ""
+
+#. translators: %s: Form title
+#: js/admin/list.js:190
+msgid "\"%s\" is already in every application. Create a new application to add it to another one."
+msgstr ""
+
+#: js/admin/list.js:193
+msgid "This form is already in every application. Create a new application to add it to another one."
+msgstr ""
+
+#. translators: %s: Form title
+#: js/admin/list.js:199
+msgid "Choose the applications to add \"%s\" to."
+msgstr ""
+
+#: js/admin/list.js:202
+msgid "Choose the applications to add this form to."
+msgstr ""
+
+#: js/admin/list.js:262
+#: js/admin/settings/style-settings.js:141
+#: js/admin/settings/style-settings.js:286
+#: js/admin/settings/style-settings.js:354
+#: js/dashboard.js:1
+#: js/frm-tiptap.js:1
+#: js/src/components/license-modal.js:70
+#: js/src/rich-text/toolbar.js:172
+#: js/dashboard.js:2276
+msgid "Cancel"
+msgstr ""
+
+#: js/admin/list.js:269
+msgid "Go to Applications"
+msgstr ""
+
+#: js/admin/list.js:330
+msgid "The form could not be added to the applications. Please try again."
+msgstr ""
+
 #: js/admin/settings.js:1
-#: js/src/settings/index.js:274
-#: js/admin/settings.js:2522
+#: js/src/settings/index.js:364
+#: js/admin/settings.js:2595
 msgid "Select Image"
 msgstr ""
 
 #: js/admin/settings.js:1
-#: js/src/settings/index.js:276
-#: js/admin/settings.js:2524
+#: js/src/settings/index.js:366
+#: js/admin/settings.js:2597
 msgid "Use this image"
 msgstr ""
 
@@ -4312,21 +5460,8 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: js/admin/settings/style-settings.js:118
-#: js/admin/settings/style-settings.js:144
-msgid "Delete Style"
-msgstr ""
-
 #: js/admin/settings/style-settings.js:130
 msgid "Permanently delete this style?"
-msgstr ""
-
-#: js/admin/settings/style-settings.js:141
-#: js/admin/settings/style-settings.js:286
-#: js/admin/settings/style-settings.js:354
-#: js/src/components/license-modal.js:69
-#: js/dashboard.js:2276
-msgid "Cancel"
 msgstr ""
 
 #: js/admin/settings/style-settings.js:162
@@ -4523,255 +5658,414 @@ msgstr ""
 msgid "Date Modified"
 msgstr ""
 
-#: js/src/builder/builder.js:472
-#: js/admin/builder.js:4080
-msgid "Choose type of slider"
-msgstr ""
-
-#: js/src/builder/builder.js:557
-#: js/admin/builder.js:4165
-msgid "Single"
-msgstr ""
-
-#: js/src/builder/builder.js:558
-#: js/admin/builder.js:4166
-msgid "Range"
-msgstr ""
-
-#: js/src/builder/builder.js:1009
-#: js/admin/builder.js:4617
-msgid "The gap between the start and end values cannot be less than the minimum gap."
-msgstr ""
-
-#: js/src/builder/builder.js:1012
-#: js/admin/builder.js:4620
-msgid "The gap between the start and end values cannot be greater than the maximum gap."
-msgstr ""
-
-#: js/src/builder/builder.js:1072
-#: js/admin/builder.js:4680
-msgid "The default values were adjusted to fit between the minimum and maximum values."
-msgstr ""
-
-#: js/src/builder/builder.js:1212
-#: js/src/builder/builder.js:1225
-#: js/admin/builder.js:4820
-#: js/admin/builder.js:4833
-msgid "Please enter a valid number."
-msgstr ""
-
-#: js/src/builder/builder.js:1231
-#: js/admin/builder.js:4839
-msgid "Minimum size cannot be greater than maximum size."
-msgstr ""
-
-#: js/src/builder/builder.js:1272
-#: js/src/builder/builder.js:1316
-#: js/admin/builder.js:4880
-#: js/admin/builder.js:4924
-msgid "Default value cannot be less than minimum value."
-msgstr ""
-
-#: js/src/builder/builder.js:1275
-#: js/src/builder/builder.js:1318
-#: js/admin/builder.js:4883
-#: js/admin/builder.js:4926
-msgid "Default value cannot be greater than maximum value."
-msgstr ""
-
-#: js/src/builder/builder.js:1324
-#: js/admin/builder.js:4932
-msgid "End value cannot be less than start value."
-msgstr ""
-
-#: js/src/builder/builder.js:1326
-#: js/admin/builder.js:4934
-msgid "Start value cannot be greater than end value."
-msgstr ""
-
-#. translators: %s: type of the field (date or time)
-#: js/src/builder/builder.js:1701
-#: js/admin/builder.js:5309
-msgid "Disabling the %s range will delete the end %s field. Are you sure you want to continue?"
-msgstr ""
-
-#: js/src/builder/builder.js:1726
-#: js/admin/builder.js:5334
-msgid "%s"
-msgstr ""
-
-#: js/src/builder/builder.js:1839
-#: js/admin/builder.js:5447
-msgid "Start %s"
-msgstr ""
-
-#: js/src/builder/builder.js:1840
-#: js/admin/builder.js:5448
-msgid "End %s"
-msgstr ""
-
-#: js/src/builder/calcFieldShortcodes.js:78
-#: js/admin/builder.js:3218
-msgid "Label"
-msgstr ""
-
-#: js/src/builder/calcFieldShortcodes.js:106
-#: js/admin/builder.js:3246
-msgid "First"
-msgstr ""
-
-#: js/src/builder/calcFieldShortcodes.js:107
-#: js/admin/builder.js:3247
-msgid "Middle"
-msgstr ""
-
-#: js/src/builder/calcFieldShortcodes.js:108
-#: js/admin/builder.js:3248
-msgid "Last"
-msgstr ""
-
-#: js/src/builder/calcFieldShortcodes.js:133
-#: js/admin/builder.js:3273
-msgid "Line 1"
-msgstr ""
-
-#: js/src/builder/calcFieldShortcodes.js:134
-#: js/admin/builder.js:3274
-msgid "Line 2"
-msgstr ""
-
-#: js/src/builder/calcFieldShortcodes.js:135
-#: js/admin/builder.js:3275
-msgid "City"
-msgstr ""
-
-#: js/src/builder/calcFieldShortcodes.js:136
-#: js/admin/builder.js:3276
-msgid "State/Province"
-msgstr ""
-
-#: js/src/builder/calcFieldShortcodes.js:137
-#: js/admin/builder.js:3277
-msgid "Zip/Postal"
-msgstr ""
-
-#: js/src/builder/calcFieldShortcodes.js:138
-#: js/admin/builder.js:3278
-msgid "Country"
-msgstr ""
-
-#: js/src/builder/settings/validateProRangeSettings.js:159
-#: js/admin/builder.js:3464
-msgid "Minimum value cannot be greater than or equal to maximum value."
-msgstr ""
-
-#: js/src/builder/settings/validateProRangeSettings.js:191
-#: js/admin/builder.js:3496
-msgid "Step value must be greater than 0."
-msgstr ""
-
-#: js/src/builder/settings/validateProRangeSettings.js:204
-#: js/admin/builder.js:3509
-msgid "Step value cannot be greater than the difference between the minimum and maximum values."
-msgstr ""
-
-#: js/src/builder/settings/validateProRangeSettings.js:240
-#: js/admin/builder.js:3545
-msgid "Minimum gap cannot be greater than maximum gap."
-msgstr ""
-
-#: js/src/builder/settings/validateProRangeSettings.js:251
-#: js/admin/builder.js:3556
-msgid "Maximum gap cannot be greater than the difference between minimum and maximum values."
-msgstr ""
-
+#. translators: %s is the name of the item
+#: js/block_calculator.js:5
 #: js/src/calculator/block.js:55
 #: js/block_calculator.js:558
 msgid "This site does not have any calculator forms."
 msgstr ""
 
-#: js/src/components/license-modal.js:93
-#: js/dashboard.js:2300
-msgid "Enter License"
-msgstr ""
-
-#: js/src/components/license-modal.js:95
-#: js/dashboard.js:2302
-msgid "License Activated"
-msgstr ""
-
-#: js/src/components/license-modal.js:104
-#: js/dashboard.js:2311
-msgid "Get started with Formidable Pro and create advanced custom forms."
-msgstr ""
-
-#. translators: %1$s: HTML start of a tag, %2$s: HTML close of a tag
-#: js/src/components/license-modal.js:112
-#: js/dashboard.js:2319
-msgid "To activate Formidable Pro, paste your license below. %1$sFind your license%2$s."
-msgstr ""
-
-#: js/src/view/block.js:27
-#: js/block_views.js:579
-msgid "Display a View"
-msgstr ""
-
-#: js/src/view/block.js:31
-#: js/block_views.js:583
-msgid "data display"
-msgstr ""
-
-#: js/src/view/block.js:32
-#: js/block_views.js:584
-msgid "show entries"
-msgstr ""
-
-#: js/src/view/block.js:43
-#: js/block_views.js:595
-msgid "This site does not have any Views."
-msgstr ""
-
+#. translators: %s is the name of the item
+#: js/block_views.js:5
 #: js/src/view/inspector.js:41
 #: js/block_views.js:489
 msgid "Select a View"
 msgstr ""
 
+#: js/block_views.js:5
 #: js/src/view/inspector.js:54
 #: js/block_views.js:502
 msgid "Go to View"
 msgstr ""
 
+#: js/block_views.js:5
 #: js/src/view/inspector.js:59
 #: js/block_views.js:507
 msgid "View Filtering"
 msgstr ""
 
+#: js/block_views.js:5
 #: js/src/view/inspector.js:67
 #: js/block_views.js:515
 msgid "Limited"
 msgstr ""
 
+#: js/block_views.js:5
 #: js/src/view/inspector.js:69
 #: js/block_views.js:517
 msgid "Recommended. Adds automatic paragraphs and line breaks and filters most shortcodes."
 msgstr ""
 
+#: js/block_views.js:5
 #: js/src/view/inspector.js:72
 #: js/block_views.js:520
 msgid "Everything"
 msgstr ""
 
+#: js/block_views.js:5
 #: js/src/view/inspector.js:74
 #: js/block_views.js:522
 msgid "Use only when shortcodes from other plugins are shown when Limited is selected. May cause conflicts with some plugins."
 msgstr ""
 
+#: js/block_views.js:5
 #: js/src/view/inspector.js:77
 #: js/block_views.js:525
 msgid "None"
 msgstr ""
 
+#: js/block_views.js:5
 #: js/src/view/inspector.js:87
 #: js/block_views.js:535
 msgid "Shortcode"
+msgstr ""
+
+#: js/block_views.js:5
+#: js/src/view/block.js:27
+#: js/block_views.js:579
+msgid "Display a View"
+msgstr ""
+
+#: js/block_views.js:5
+#: js/src/view/block.js:31
+#: js/block_views.js:583
+msgid "data display"
+msgstr ""
+
+#: js/block_views.js:5
+#: js/src/view/block.js:32
+#: js/block_views.js:584
+msgid "show entries"
+msgstr ""
+
+#: js/block_views.js:5
+#: js/src/view/block.js:43
+#: js/block_views.js:595
+msgid "This site does not have any Views."
+msgstr ""
+
+#: js/dashboard.js:1
+#: js/src/components/license-modal.js:94
+#: js/dashboard.js:2300
+msgid "Enter License"
+msgstr ""
+
+#: js/dashboard.js:1
+#: js/src/components/license-modal.js:96
+#: js/dashboard.js:2302
+msgid "License Activated"
+msgstr ""
+
+#: js/dashboard.js:1
+#: js/src/components/license-modal.js:105
+#: js/dashboard.js:2311
+msgid "Get started with Formidable Pro and create advanced custom forms."
+msgstr ""
+
+#. translators: %1$s: HTML start of a tag, %2$s: HTML close of a tag
+#: js/dashboard.js:2
+#: js/src/components/license-modal.js:114
+#: js/dashboard.js:2319
+msgid "To activate Formidable Pro, paste your license below. %1$sFind your license%2$s."
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/fullscreen.js:45
+msgid "Fullscreen rich text editor"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:107
+msgid "Insert link"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:117
+msgid "URL"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:128
+msgid "Text to display"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:134
+msgid "Open in a new tab"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:146
+msgid "Insert"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:149
+msgid "Enter a valid URL."
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:260
+msgid "Text formatting"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:280
+msgid "Block format"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:282
+msgid "Paragraph"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:283
+msgid "Heading 1"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:283
+msgid "Heading 2"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:284
+msgid "Heading 3"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:284
+msgid "Heading 4"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:285
+msgid "Heading 5"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:285
+msgid "Heading 6"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:286
+msgid "Preformatted"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:308
+msgid "Bold"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:309
+msgid "Italic"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:310
+msgid "Underline"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:311
+msgid "Strikethrough"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:312
+msgid "Bulleted list"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:313
+msgid "Numbered list"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:314
+msgid "Blockquote"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:315
+msgid "Align left"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:316
+msgid "Align center"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:317
+msgid "Align right"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:318
+msgid "Justify"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:329
+msgid "Insert/edit link"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:329
+msgid "Link"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:335
+msgid "Remove link"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:335
+msgid "Unlink"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:207
+#: js/src/rich-text/toolbar.js:340
+msgid "Add Media"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:345
+msgid "Horizontal line"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:346
+msgid "Undo"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:347
+msgid "Redo"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:349
+msgid "More"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:350
+msgid "More formatting"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:357
+msgid "Highlight"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:358
+msgid "Clear formatting"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:358
+msgid "Clear"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:360
+msgid "Increase indent"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:361
+msgid "Decrease indent"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:381
+msgid "Paste as text"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:389
+#: js/src/rich-text/toolbar.js:390
+msgid "Special character"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:455
+msgid "Toggle HTML source"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:455
+#: js/src/rich-text/toolbar.js:507
+msgid "Text"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:466
+msgid "Toggle fullscreen"
+msgstr ""
+
+#: js/frm-tiptap.js:1
+#: js/src/rich-text/toolbar.js:507
+msgid "Visual"
+msgstr ""
+
+#. translators: %1$s: Current length, %2$s: Limit, %3$s: Words or characters.
+#: js/frm-tiptap.js:3
+#: js/src/rich-text/content-limit.js:36
+msgid "%1$s of %2$s max %3$s"
+msgstr ""
+
+#. translators: %s: Number of words.
+#: js/frm-tiptap.js:5
+#: js/src/rich-text/content-limit.js:40
+msgid "Words: %s"
+msgstr ""
+
+#: js/frm-tiptap.js:5
+#: js/src/rich-text/index.js:276
+msgid "This HTML needs Text mode to preserve its formatting. Select the WordPress editor for visual editing of custom HTML."
+msgstr ""
+
+#: js/frm-tiptap.js:5
+#: js/src/rich-text/index.js:203
+#: js/src/rich-text/index.js:261
+msgid "Editing this field may remove some of its existing HTML formatting."
+msgstr ""
+
+#: js/frm-tiptap.js:5
+#: js/src/rich-text/index.js:201
+msgid "Text mode preserves the HTML already in this field."
+msgstr ""
+
+#: js/admin/reports.js:145
+msgid "Loading responses…"
+msgstr ""
+
+#: js/admin/reports.js:150
+msgid "The responses could not be loaded. Please try again."
+msgstr ""
+
+#. translators: 1: First row, 2: Last row, 3: Matching rows.
+#: js/admin/reports.js:286
+msgid "Rows %1$d to %2$d of %3$d"
+msgstr ""
+
+#: js/admin/reports.js:288
+msgid "No matching rows."
+msgstr ""
+
+#: js/admin/reports.js:450
+msgid "Loading report…"
+msgstr ""
+
+#: js/admin/reports.js:460
+msgid "The report could not be loaded. Please try again."
 msgstr ""

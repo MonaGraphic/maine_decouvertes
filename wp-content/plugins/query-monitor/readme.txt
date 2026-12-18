@@ -2,8 +2,8 @@
 
 Contributors: johnbillion
 Tags: debug, debug-bar, development, performance, query monitor
-Tested up to: 7.0
-Stable tag: 4.0.7
+Tested up to: 7.2
+Stable tag: 4.2.0
 License: GPL v2 or later
 Donate link: https://github.com/sponsors/johnbillion
 
@@ -47,17 +47,6 @@ In addition:
 By default, Query Monitor's output is only shown to Administrators on single-site installations, and Super Admins on Multisite installations.
 
 In addition to this, you can set an authentication cookie which allows you to view Query Monitor output when you're not logged in (or if you're logged in as a non-Administrator). See the Settings panel for details.
-
-### Browser extension
-
-Query Monitor is also available as an optional browser dev tools extension. This is an alternative to using the in-page panel that gets output into the admin toolbar.
-
-Using the browser extension has some advantages over the in-page panel:
-
-* The Query Monitor panel doesn't take up space within the page you are inspecting
-* The panel can be resized, undocked, and moved around like any other developer tools panel
-
-[Information about the Query Monitor browser extension can be found here](https://querymonitor.com/wordpress-debugging/browser-extension/).
 
 ### Other Plugins
 
@@ -157,6 +146,46 @@ Do not report security issues on the WordPress.org support forums or via email. 
 In addition, if you like the plugin then I'd love for you to [leave a review](https://wordpress.org/support/view/plugin-reviews/query-monitor). Tell all your friends about it too!
 ## Changelog ##
 
+### 4.2.0 (8 December 2026) ###
+
+- Fixes detection of the main query when a host appends a comment to it
+- Prevents a query's stack trace and result from leaking into following queries
+- Confirms compatibility with WordPress 7.2
+- Bumps the minimum supported WordPress version to 6.4
+
+### 4.1.2 (26 November 2026) ###
+
+- Reinstates the "Settings" link on the Plugins screen
+- Shows the object cache data in the overview when a plugin replaces the cache outputter
+- Allows partial text selection in log messages
+- Shows first-class callable closures as the function or method they wrap
+- No longer exposes global `sprintf` functions on every admin screen
+- Hides the focus outline on the toolbar menu after it's clicked with a mouse in WordPress 7.2
+- Removes the `vendor` directory from the plugin package by using a class map autoloader
+
+
+### 4.1.1 (27 October 2026) ###
+
+- Shows the toolbar menu on small screens again
+- Calls any previously registered PHP error handler, and passes fatal errors on to PHP after displaying them so they're logged
+- Prevents infinite recursion when a backtrace is constructed from within a hook
+- Fixes a fatal error and warnings when an HTTP request is short-circuited via the `pre_http_request` filter
+- Clarifies the warning shown for short-circuited HTTP requests
+- Correctly handles closures in call stacks on PHP 8.4+
+- Doesn't show Query Monitor on the login page when reauthentication is required
+- Compatibility with script concatenation and asset URL changes in WordPress 7.2
+- Fixes panels failing to render when the data contains invalid UTF-8
+
+### 4.1.0 (26 October 2026) ###
+
+- Confirms support for WordPress 7.1 (better late than never)
+- Shows the file size of enqueued scripts and styles
+- Improves the styling of the admin toolbar menu and the nav menu
+- Explains why database queries were performed but none were logged
+- Deletes the `db.php` drop-in when Query Monitor is deactivated with WP-CLI
+- Avoids warnings when a preempted HTTP response is missing its code or message
+
+
 ### 4.0.7 (20 June 2026) ###
 
 - Confirms support for WordPress 7.0
@@ -218,35 +247,6 @@ Version 4.0.2 fixes the following:
 - Adds transient updates to the timeline view
 
 [More information at querymonitor.com/4](https://querymonitor.com/4).
-
-### 4.0.1 (7 April 2026) ###
-
-Version 4 of Query Monitor adds a new timeline view, and switches from rendering its panels server-side in PHP to efficiently rendering them client-side in Preact.
-
-- Version 4.0.1 fixes a backwards compatibility issue with plugins that register their own menus or sub-menus in Query Monitor.
-
-[More information at querymonitor.com/4](https://querymonitor.com/4).
-
-### 4.0.0 (7 April 2026) ###
-
-Version 4 of Query Monitor adds a new timeline view, and switches from rendering its panels server-side in PHP to efficiently rendering them client-side in Preact. This new approach provides several benefits:
-
-- Performance is greatly increased, particularly on sites where a large number of queries are performed, a large number of PHP errors are triggered, or a large amount of data is collected in one of the other panels.
-- Further future enhancements are facilitated, such as displaying client-side metrics, lazy-loading data, showing data from different requests, and more remixing of data into different views.
-- The raw data collected by Query Monitor has been reduced in size and memory usage, and is now exposed to the page as JSON. Take a look at the `QueryMonitorData` object in your browser console to play around with it.
-
-[More information at querymonitor.com/4](https://querymonitor.com/4).
-
-### 3.20.4 (19 March 2026) ###
-
-* This is a security release which fixes a reflected XSS vulnerability in the Request panel. [Full details in the security advisory](https://github.com/johnbillion/query-monitor/security/advisories/GHSA-2xr4-chcf-vmvf).
-
-### 3.20.3 (17 March 2026) ###
-
-- Clicking QM in the the admin toolbar a second time will now close the panel
-- Improvements to accessibility of the toggle buttons
-- Failed HTTP API GET requests now show a clickable link
-
 
 ### Earlier versions ###
 

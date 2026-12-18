@@ -146,6 +146,10 @@ class FrmProEntryValidate {
 	 * @param array  $field_choices
 	 *
 	 * @return array
+	 *
+	 * @phpstan-return array
+	 *
+	 * @psalm-return array|false PHP 7 returns false when the array sizes do not match.
 	 */
 	private static function get_normalized_choice_values( $field, $field_choices ) {
 		if ( count( $field_choices ) === count( $field_choices, COUNT_RECURSIVE ) ) { // If flat field choices.

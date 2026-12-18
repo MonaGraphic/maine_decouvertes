@@ -39,11 +39,21 @@ class FrmProForm {
 
 		$options = FrmAppHelper::maybe_filter_array( $options, array( 'edit_msg', 'draft_msg' ) );
 
+		if ( $update && ! empty( $values['id'] ) && ! FrmProAutoDeleteEntriesController::gdpr_is_enabled() ) {
+			self::keep_stored_auto_delete_options( $options, $values['id'] );
+		}
+
+		$options['auto_delete_entries'] = empty( $options['auto_delete_entries'] ) ? 0 : 1;
+		$options['upload_captcha']      = empty( $options['upload_captcha'] ) ? 0 : 1;
+		$options['auto_delete_days']    = FrmProAutoDeleteEntriesController::sanitize_days( $options['auto_delete_days'] );
+
 		$options['single_entry'] = $values['options']['single_entry'] ?? 0;
 
 		if ( $options['single_entry'] ) {
 			$options['single_entry_type'] = $values['options']['single_entry_type'] ?? array();
 		}
+
+		self::sanitize_single_entry_limit_options( $options );
 
 		if ( is_multisite() ) {
 			$options['copy'] = $values['options']['copy'] ?? 0;
@@ -55,6 +65,31 @@ class FrmProForm {
 		}
 
 		return $options;
+	}
+
+	/**
+	 * The auto-delete inputs are disabled while GDPR is off globally, so they are not posted.
+	 * Keep the stored values instead of resetting them to the defaults.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array      $options Form options.
+	 * @param int|string $form_id Form ID.
+	 *
+	 * @return void
+	 */
+	private static function keep_stored_auto_delete_options( &$options, $form_id ) {
+		$form = FrmForm::getOne( $form_id );
+
+		if ( ! $form || ! is_array( $form->options ) ) {
+			return;
+		}
+
+		foreach ( array( 'auto_delete_entries', 'auto_delete_days' ) as $key ) {
+			if ( isset( $form->options[ $key ] ) ) {
+				$options[ $key ] = $form->options[ $key ];
+			}
+		}
 	}
 
 	/**
@@ -95,6 +130,21 @@ class FrmProForm {
 
 			unset( $opt, $default );
 		}
+	}
+
+	/**
+	 * Sanitize the entry limit number and time period for the "Limit number of entries" setting.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array $options Form options.
+	 *
+	 * @return void
+	 */
+	private static function sanitize_single_entry_limit_options( &$options ) {
+		$options['single_entry_limit']          = FrmProFormEntryLimitHelper::get_single_entry_limit( $options );
+		$options['single_entry_interval']       = FrmProFormEntryLimitHelper::get_single_entry_interval( $options );
+		$options['single_entry_interval_count'] = FrmProFormEntryLimitHelper::get_single_entry_interval_count( $options );
 	}
 
 	/**
@@ -562,9 +612,7 @@ class FrmProForm {
 		global $frm_duplicate_ids;
 
 		foreach ( $new_opts['submit_conditions']['hide_field'] as $key => $val ) {
-			if ( isset( $frm_duplicate_ids[ $val ] ) ) {
-				$new_opts['submit_conditions']['hide_field'][ $key ] = $frm_duplicate_ids[ $val ];
-			}
+			$new_opts['submit_conditions']['hide_field'][ $key ] = FrmProConditionalLogicController::switch_logic_field_id( $val, (array) $frm_duplicate_ids );
 		}
 	}
 
@@ -607,17 +655,22 @@ class FrmProForm {
 			$updated = false;
 
 			foreach ( $field->field_options['hide_field'] as $key => $field_id ) {
+				list( $base_id, ) = FrmProConditionalLogicController::get_logic_field_id_and_sub_key( $field_id );
+
 				// Skip entries already remapped to a new ID to avoid double-switching
 				// when a new ID happens to match another field's old ID.
-				if ( in_array( $field_id, $frm_duplicate_ids, true ) ) {
+				// $base_id is a string and the map values are ints, so this is a loose check.
+				if ( in_array( $base_id, $frm_duplicate_ids ) ) {
 					continue;
 				}
 
-				if ( ! isset( $frm_duplicate_ids[ $field_id ] ) ) {
+				$new_field_id = FrmProConditionalLogicController::switch_logic_field_id( $field_id, $frm_duplicate_ids );
+
+				if ( $new_field_id === $field_id ) {
 					continue;
 				}
 
-				$field->field_options['hide_field'][ $key ] = $frm_duplicate_ids[ $field_id ];
+				$field->field_options['hide_field'][ $key ] = $new_field_id;
 				$updated                                    = true;
 			}
 
@@ -822,8 +875,8 @@ class FrmProForm {
 			$updated = false;
 
 			foreach ( $action->post_content['conditions'] as $index => $condition ) {
-				if ( ! is_array( $condition ) ) {
-					// skip data like [send_stop] => send or [any_all] => any
+				if ( ! is_numeric( $index ) || ! is_array( $condition ) ) {
+					// skip data like [send_stop] => send, [any_all] => any or settings that add-ons save alongside the conditions
 					continue;
 				}
 

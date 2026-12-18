@@ -17,6 +17,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FrmProEmailStylesController {
 
 	/**
+	 * Stands in for an escaped [ while the email table shortcodes are processed.
+	 *
+	 * @since 7.1
+	 *
+	 * @var string
+	 */
+	const ESCAPED_BRACKET_PLACEHOLDER = '%%frm_escaped_bracket%%';
+
+	/**
 	 * Track the current table generator object.
 	 *
 	 * @var FrmTableHTMLGenerator
@@ -119,6 +128,10 @@ class FrmProEmailStylesController {
 	/**
 	 * Processes table style shortcodes.
 	 *
+	 * Only the table shortcodes are processed. Shortcodes written in the email message were already
+	 * processed before this filter, so any shortcode left in the message came from a submitted value
+	 * and must not run.
+	 *
 	 * @param string $message     Email message.
 	 * @param string $email_style Email style.
 	 *
@@ -131,15 +144,44 @@ class FrmProEmailStylesController {
 		add_shortcode( 'frm_tr', array( self::class, 'shortcode_tr' ) );
 		add_shortcode( 'frm_td', array( self::class, 'shortcode_td' ) );
 		add_shortcode( 'frm_th', array( self::class, 'shortcode_th' ) );
-		$message = do_shortcode( $message );
-		remove_shortcode( 'frm_table' );
-		remove_shortcode( 'frm_tr' );
-		remove_shortcode( 'frm_td' );
-		remove_shortcode( 'frm_th' );
+		add_filter( 'pre_do_shortcode_tag', array( self::class, 'skip_non_table_shortcode' ), PHP_INT_MAX, 4 );
+
+		// do_shortcode() turns &#91; back into [, so keep escaped brackets as they are.
+		$message = str_replace( '&#91;', self::ESCAPED_BRACKET_PLACEHOLDER, $message );
+
+		try {
+			$message = do_shortcode( $message );
+		} finally {
+			remove_filter( 'pre_do_shortcode_tag', array( self::class, 'skip_non_table_shortcode' ), PHP_INT_MAX );
+			remove_shortcode( 'frm_table' );
+			remove_shortcode( 'frm_tr' );
+			remove_shortcode( 'frm_td' );
+			remove_shortcode( 'frm_th' );
+		}
 
 		self::$current_table_generator = null;
 
-		return $message;
+		return str_replace( self::ESCAPED_BRACKET_PLACEHOLDER, '&#91;', $message );
+	}
+
+	/**
+	 * Leaves every shortcode except the table shortcodes unprocessed while the email table is built.
+	 *
+	 * @since 7.1
+	 *
+	 * @param false|string $output The shortcode output. False to process the shortcode as usual.
+	 * @param string       $tag    The shortcode name.
+	 * @param array|string $attr   The shortcode attributes.
+	 * @param array        $m      The regular expression match for the shortcode.
+	 *
+	 * @return false|string
+	 */
+	public static function skip_non_table_shortcode( $output, $tag, $attr, $m ) {
+		if ( in_array( $tag, array( 'frm_table', 'frm_tr', 'frm_td', 'frm_th' ), true ) ) {
+			return $output;
+		}
+
+		return $m[0];
 	}
 
 	/**

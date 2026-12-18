@@ -7,6 +7,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FrmProAppHelper {
 
 	/**
+	 * Indicates that entry queries exclude spam by default.
+	 *
+	 * @since 7.0
+	 *
+	 * @var bool
+	 */
+	const SPAM_ENTRIES_SUPPORTED = true;
+
+	/**
+	 * Supports explicit all-status queries and safe manual-spam retention.
+	 *
+	 * @since 7.0
+	 *
+	 * @var int
+	 */
+	const SPAM_ENTRIES_VERSION = 2;
+
+	/**
 	 * @var bool
 	 */
 	private static $included_svg = false;
@@ -645,6 +663,7 @@ class FrmProAppHelper {
 			'display'     => false,
 			'drafts'      => 0,
 			'use_ids'     => false,
+			'is_contains' => false,
 		);
 
 		$args = wp_parse_args( $args, $defaults );
@@ -749,9 +768,9 @@ class FrmProAppHelper {
 	private static function prepare_where_args( &$args, $where_field, $entry_ids ) {
 		self::prepare_where_datetime( $args, $where_field );
 
-		if ( $args['where_is'] === '=' && $args['where_val'] != '' && FrmField::is_field_with_multiple_values( $where_field ) && ( $where_field->type !== 'data' || $where_field->field_options['data_type'] !== 'checkbox' || is_numeric( $args['where_val'] ) ) ) {
+		if ( in_array( $args['where_is'], array( '=', '!=' ), true ) && $args['where_val'] != '' && FrmField::is_field_with_multiple_values( $where_field ) && ( $where_field->type !== 'data' || $where_field->field_options['data_type'] !== 'checkbox' || is_numeric( $args['where_val'] ) ) ) {
 			// leave $args['where_is'] the same if this is a data from entries checkbox with a numeric value
-			$args['where_is'] = 'LIKE';
+			$args['where_is'] = '=' === $args['where_is'] ? 'LIKE' : 'not LIKE';
 
 			// Set this to flag that the query was changed.
 			// This is checked in double_check_entry_id_matches.
@@ -855,9 +874,12 @@ class FrmProAppHelper {
 
 			$linked_id = FrmDb::get_col(
 				'frm_items',
-				array(
-					'form_id' => $linked_field->form_id,
-					'item_key ' . FrmDb::append_where_is( $args['temp_where_is'] ) => $args['where_val'],
+				FrmProEntry::exclude_spam(
+					array(
+						'form_id' => $linked_field->form_id,
+						'item_key ' . FrmDb::append_where_is( $args['temp_where_is'] ) => $args['where_val'],
+					),
+					''
 				)
 			);
 		}
@@ -933,14 +955,46 @@ class FrmProAppHelper {
 			}
 		}
 
-		$new_ids = FrmEntryMeta::getEntryIds( $where_statement, '', '', true, $filter_args );
+		$indexed_ids = false;
+
+		if (
+			! $filter_args['return_parent_id'] &&
+			'=' === $args['where_is'] &&
+			is_array( $where_statement ) &&
+			isset( $where_statement['fi.id'], $where_statement[0] ) &&
+			1 === count( $where_statement[0] ) &&
+			count( $where_statement ) <= ( $args['use_ids'] ? 3 : 2 )
+		) {
+			$field_key = key( $where_statement[0] );
+
+			if ( 'meta_value' === trim( $field_key ) ) {
+				$indexed_ids = FrmProMetaIndex::find_entry_ids(
+					$where_field,
+					reset( $where_statement[0] ),
+					array( 'is_draft' => $args['drafts'] )
+				);
+			}
+		}
+
+		if ( false !== $indexed_ids && $args['use_ids'] ) {
+			$indexed_ids = array_intersect( $indexed_ids, $entry_ids );
+		}
+
+		$new_ids = false !== $indexed_ids ? $indexed_ids : FrmEntryMeta::getEntryIds( $where_statement, '', '', true, $filter_args );
+
+		// Double-check against the raw (possibly LIKE-widened) matches before any inversion below,
+		// so a "not equals"/"not LIKE" comparison inverts the precise match set, not the wider one.
+		// A `_contains` filter needs the same double-check: a widened LIKE match against a serialized
+		// array's raw string can false-positive on a short value like "1" (e.g. an `a:1:{...}` count
+		// marker), even though no option actually contains it.
+		// Skip when $new_ids are parent entry IDs (return_parent_id) — frm_item_metas keys the filtered
+		// field's own rows by its own (child) entry ID, so querying it with parent IDs would find nothing.
+		if ( $new_ids && ( ! empty( $args['was_where_is_equals'] ) || ! empty( $args['is_contains'] ) ) && empty( $filter_args['return_parent_id'] ) && FrmField::is_field_with_multiple_values( $where_field ) && 'address' !== $where_field->type ) {
+			$new_ids = self::double_check_entry_id_matches( $new_ids, $where_statement, empty( $args['is_contains'] ) );
+		}
 
 		if ( $args['where_is'] != $args['temp_where_is'] ) {
 			$new_ids = array_diff( (array) $entry_ids, $new_ids );
-		}
-
-		if ( $new_ids && ! empty( $args['was_where_is_equals'] ) && FrmField::is_field_with_multiple_values( $where_field ) && 'address' !== $where_field->type ) {
-			$new_ids = self::double_check_entry_id_matches( $new_ids, $where_statement );
 		}
 	}
 
@@ -953,10 +1007,12 @@ class FrmProAppHelper {
 	 *
 	 * @param array<string> $new_ids
 	 * @param array         $where_statement
+	 * @param bool          $exact Whether a match requires the exact value (an "=" filter widened to LIKE)
+	 *                             or only needs to contain it (a `_contains` filter).
 	 *
 	 * @return array
 	 */
-	private static function double_check_entry_id_matches( $new_ids, $where_statement ) {
+	private static function double_check_entry_id_matches( $new_ids, $where_statement, $exact = true ) {
 		if ( empty( $where_statement['fi.id'] ) || empty( $where_statement[0] ) ) {
 			return $new_ids;
 		}
@@ -980,7 +1036,9 @@ class FrmProAppHelper {
 			FrmAppHelper::unserialize_or_decode( $meta_value );
 
 			if ( ! is_array( $meta_value ) ) {
-				if ( $meta_value === $value ) {
+				$is_match = $exact ? $meta_value === $value : is_scalar( $meta_value ) && is_string( $value ) && false !== stripos( $meta_value, $value );
+
+				if ( $is_match ) {
 					$matches[] = $entry_id;
 				}
 				continue;
@@ -989,6 +1047,7 @@ class FrmProAppHelper {
 			if ( is_array( $value ) ) {
 				// Handle when value is exploded using frm_filter_where_val.
 				// Only return match if all values match the meta values.
+				// Deliberately ignores $exact — no substring analog for an array-vs-array match.
 				$match = true;
 
 				foreach ( $value as $v ) {
@@ -1002,6 +1061,16 @@ class FrmProAppHelper {
 					$matches[] = $entry_id;
 				}
 
+				continue;
+			}
+
+			if ( ! $exact ) {
+				foreach ( $meta_value as $v ) {
+					if ( is_string( $v ) && false !== stripos( $v, (string) $value ) ) {
+						$matches[] = $entry_id;
+						break;
+					}
+				}
 				continue;
 			}
 
@@ -1462,6 +1531,38 @@ class FrmProAppHelper {
 	}
 
 	/**
+	 * Check if Lite provides the shared color picker.
+	 *
+	 * Lite registers the formidable-color-picker script, which also defines frmDom.colorPicker.
+	 * Older Lite versions do not, so Pro falls back to wp-color-picker with the alpha add-on.
+	 * Keep this check in sync with the frmDom.colorPicker check in js/src/settings/index.js.
+	 *
+	 * @since 7.1
+	 *
+	 * @return bool
+	 */
+	public static function use_lite_color_picker() {
+		return wp_script_is( 'formidable-color-picker', 'registered' );
+	}
+
+	/**
+	 * Enqueue the styles for the color picker that is in use.
+	 *
+	 * @since 7.1
+	 *
+	 * @return void
+	 */
+	public static function enqueue_color_picker_style() {
+		if ( ! self::use_lite_color_picker() ) {
+			wp_enqueue_style( 'wp-color-picker' );
+			return;
+		}
+
+		// Lite's formidable-color-picker style loads frm_admin.css, where the picker CSS lives, and wp-components.
+		wp_enqueue_style( wp_style_is( 'formidable-color-picker', 'registered' ) ? 'formidable-color-picker' : 'wp-components' );
+	}
+
+	/**
 	 * Allow falling back to the legacy chosen.js for autocomplete dropdowns.
 	 *
 	 * @since 6.8
@@ -1489,7 +1590,7 @@ class FrmProAppHelper {
 	 */
 	public static function use_jquery_datepicker() {
 		$frmpro_settings = self::get_settings();
-		return 'flatpickr' !== $frmpro_settings->datepicker_library;
+		return 'jquery' === $frmpro_settings->datepicker_library;
 	}
 
 	/**
@@ -1542,7 +1643,7 @@ class FrmProAppHelper {
 	 * @return bool
 	 */
 	public static function no_gdpr_cookies() {
-		return is_callable( 'FrmAppHelper::no_gdpr_cookies' ) ? FrmAppHelper::no_gdpr_cookies() : false;
+		return is_callable( 'FrmAppHelper::no_gdpr_cookies' ) && FrmAppHelper::no_gdpr_cookies();
 	}
 
 	/**

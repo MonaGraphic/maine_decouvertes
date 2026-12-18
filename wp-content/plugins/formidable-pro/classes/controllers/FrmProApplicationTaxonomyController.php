@@ -116,11 +116,13 @@ class FrmProApplicationTaxonomyController {
 	}
 
 	/**
+	 * @since 7.0 Function went to public.
+	 *
 	 * @param int $limit 0 for no limit.
 	 *
 	 * @return array
 	 */
-	private static function get_custom_applications( $limit = 0 ) {
+	public static function get_custom_applications( $limit = 0 ) {
 		$terms        = get_terms(
 			array(
 				'taxonomy'   => 'frm_application',

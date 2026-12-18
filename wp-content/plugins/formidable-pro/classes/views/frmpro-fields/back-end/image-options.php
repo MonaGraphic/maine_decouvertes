@@ -3,7 +3,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( 'You are not allowed to call this page directly.' );
 }
 
-FrmFieldsHelper::show_radio_display_format( $field );
+if ( empty( $field['hide_display_format'] ) ) {
+	FrmFieldsHelper::show_radio_display_format( $field );
+}
 ?>
 <?php if ( ! isset( $field['image_sizes'] ) || ! empty( $field['image_sizes'] ) ) : ?>
 	<?php

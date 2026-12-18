@@ -1,0 +1,312 @@
+.frm-rich-text {
+	position: relative;
+	box-sizing: border-box;
+	max-width: 100%;
+	color: var(--text-color, #282f3b);
+	background: var(--bg-color, #fff);
+	border: 1px solid var(--border-color, #ccd0d4);
+	border-radius: var(--border-radius, 6px);
+}
+
+.frm-rich-text [hidden] {
+	display: none !important;
+}
+
+.frm-rich-text:focus-within {
+	border-color: var(--border-color-active, #4199fd);
+	box-shadow: 0 0 0 2px var(--frm-rich-text-focus-color, #1256ae);
+}
+
+.frm-rich-text-toolbar,
+.frm-rich-text-secondary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	padding: 8px;
+	color: #343b49;
+	background: #f8fafc;
+}
+
+.frm-rich-text-toolbar {
+	position: relative;
+	border-bottom: 1px solid var(--border-color, #ccd0d4);
+	border-radius: inherit;
+}
+
+.frm-rich-text .frm-rich-text-button,
+.frm-rich-text select,
+.frm-rich-text summary {
+	box-sizing: border-box;
+	width: auto;
+	min-width: 32px;
+	min-height: 32px;
+	margin: 0;
+	padding: 5px 8px;
+	font: inherit;
+	font-size: 13px;
+	line-height: 1.4;
+	text-transform: none;
+	letter-spacing: 0;
+	color: inherit;
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	box-shadow: none;
+	cursor: pointer;
+}
+
+.frm-rich-text .frm-rich-text-button:hover,
+.frm-rich-text summary:hover,
+.frm-rich-text [aria-pressed="true"] {
+	color: #164a84;
+	background: #e5effc;
+}
+
+.frm-rich-text [aria-pressed="true"] {
+	border-color: currentColor;
+	box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.frm-rich-text .frm-rich-text-button:focus-visible,
+.frm-rich-text summary:focus-visible,
+.frm-rich-text select:focus-visible,
+.frm-rich-text-color:focus-visible {
+	outline: 2px solid var(--frm-rich-text-focus-color, #1256ae);
+	outline-offset: 1px;
+}
+
+.frm-rich-text .frm-rich-text-button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.frm-rich-text-secondary {
+	position: absolute;
+	inset-inline-start: 8px;
+	top: 100%;
+	z-index: 20;
+	width: min(calc(100% - 32px), 400px);
+	border: 1px solid #ccd0d4;
+	border-radius: 6px;
+	box-shadow: 0 4px 16px #0002;
+}
+
+.frm-rich-text-color {
+	width: 32px !important;
+	height: 32px;
+	padding: 2px !important;
+}
+
+.frm-rich-text-surface {
+	min-height: var(--frm-rich-text-min-height, 10.5em);
+	padding: 12px 16px;
+	resize: vertical;
+	overflow: auto;
+}
+
+.frm-rich-text-surface .tiptap {
+	min-height: inherit;
+	outline: none;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.frm-rich-text-surface p {
+	margin: 0 0 0.8em;
+}
+
+.frm-rich-text-surface p:last-child {
+	margin-bottom: 0;
+}
+
+.frm-rich-text-surface .is-editor-empty:first-child::before {
+	float: inline-start;
+	height: 0;
+	color: var(--description-color, #626b78);
+	content: attr(data-placeholder);
+	white-space: pre-wrap;
+	pointer-events: none;
+}
+
+.frm-rich-text-status.frm_limit_error {
+	color: var(--error-500, #b42318);
+}
+
+.frm-rich-text-surface ul,
+.frm-rich-text-surface ol {
+	padding-inline-start: 1.8em;
+}
+
+.frm-rich-text-surface ul {
+	list-style: disc;
+}
+
+.frm-rich-text-surface ol {
+	list-style: decimal;
+}
+
+.frm-rich-text-surface blockquote {
+	margin-inline: 0;
+	padding-inline-start: 1em;
+	border-inline-start: 3px solid var(--border-color, #ccd0d4);
+}
+
+.frm-rich-text-surface img {
+	max-width: 100%;
+	height: auto;
+}
+
+.frm-rich-text .frm-rich-text-input {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 160px;
+	margin: 0;
+	padding: 12px;
+	font-family: monospace;
+	border: 0;
+	border-radius: 0;
+}
+
+.frm-rich-text-ready:not(.frm-rich-text-source) .frm-rich-text-input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	min-height: 0;
+	padding: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.frm-rich-text-ready:not(.frm-rich-text-source) .quicktags-toolbar {
+	display: none;
+}
+
+.frm-rich-text .quicktags-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 8px;
+}
+
+.frm-rich-text .quicktags-toolbar input {
+	width: auto;
+	padding: 4px 8px;
+	font-size: 13px;
+}
+
+.frm-rich-text-status,
+.frm-rich-text-message {
+	padding: 6px 12px;
+	font-size: 12px;
+	color: var(--description-color, #626b78);
+}
+
+.frm-rich-text-message:empty {
+	display: none;
+}
+
+.frm-rich-text-fullscreen-open,
+.frm-rich-text-fullscreen-open body {
+	overflow: hidden;
+}
+
+.frm-rich-text-fullscreen-dialog {
+	box-sizing: border-box;
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	height: 100dvh;
+	max-height: none;
+	margin: 0;
+	padding: 16px;
+	font: inherit;
+	color: inherit;
+	background: transparent;
+	border: 0;
+	overflow: hidden;
+}
+
+.frm-rich-text-fullscreen-dialog::backdrop {
+	background: #0006;
+}
+
+.frm-rich-text-fullscreen {
+	display: flex;
+	position: relative;
+	flex-direction: column;
+	width: auto !important;
+	height: 100%;
+	background: var(--bg-color, #fff);
+}
+
+.frm-rich-text-fullscreen .frm-rich-text-surface,
+.frm-rich-text-fullscreen .frm-rich-text-input {
+	flex: 1;
+	min-height: 0;
+	resize: none;
+}
+
+.frm-rich-text-fullscreen .frm-rich-text-surface {
+	display: flex;
+}
+
+.frm-rich-text-fullscreen .tiptap {
+	flex: 1;
+	min-width: 0;
+}
+
+.frm-rich-text-fullscreen .frm-rich-text-toolbar,
+.frm-rich-text-fullscreen .quicktags-toolbar,
+.frm-rich-text-fullscreen .frm-rich-text-status {
+	flex-shrink: 0;
+}
+
+.frm-rich-text-dialog {
+	box-sizing: border-box;
+	width: min(90vw, 440px);
+	padding: 24px;
+	color: #282f3b;
+	background: #fff;
+	border: 1px solid #ccd0d4;
+	border-radius: 8px;
+	box-shadow: 0 12px 48px #0003;
+}
+
+.frm-rich-text-dialog::backdrop {
+	background: #0006;
+}
+
+.frm-rich-text-dialog label {
+	display: block;
+	margin-bottom: 16px;
+}
+
+.frm-rich-text-dialog-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+@media (forced-colors: active) {
+	.frm-rich-text:focus-within {
+		outline: 2px solid Highlight;
+		outline-offset: 1px;
+	}
+
+	.frm-rich-text .frm-rich-text-button:focus-visible,
+	.frm-rich-text summary:focus-visible,
+	.frm-rich-text select:focus-visible,
+	.frm-rich-text-color:focus-visible {
+		outline-color: Highlight;
+	}
+
+	.frm-rich-text [aria-pressed="true"] {
+		color: HighlightText;
+		background: Highlight;
+		border-color: HighlightText;
+		forced-color-adjust: none;
+	}
+}

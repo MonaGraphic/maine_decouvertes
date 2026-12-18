@@ -23,7 +23,8 @@ class FrmProCronController {
 	 */
 	private static function get_events() {
 		return array(
-			'frm_pro_delete_temp_files_event' => 'hourly',
+			'frm_pro_delete_temp_files_event'   => 'hourly',
+			'frm_pro_auto_delete_entries_event' => 'hourly',
 		);
 	}
 

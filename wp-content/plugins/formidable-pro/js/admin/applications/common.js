@@ -128,7 +128,7 @@
 
 	function getNoApplicationsIcon() {
 		return div({
-			child: img({ src: frmGlobal.url + '/images/applications/folder.svg' })
+			child: img({ src: frmGlobal.url + '/images/applications/folder.svg', alt: '' })
 		});
 	}
 

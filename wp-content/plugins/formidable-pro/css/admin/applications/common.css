@@ -44,7 +44,7 @@
 	display: flex;
 	flex-direction: row;
 	flex-wrap: wrap;
-	gap: var(--gap-xs);
+	gap: 0;
 }
 
 table.toplevel_page_formidable .column-application:not(.hidden):not(.frm_hidden),
@@ -53,5 +53,132 @@ table.table-view-list .column-application:not(.hidden):not(.frm_hidden) {
 }
 
 .column-application .frm-meta-tag {
-	font-weight: normal;
+	display: inline-block;
+	box-sizing: border-box;
+	max-width: 100%;
+	margin: 0 var(--gap-2xs) var(--gap-2xs) 0;
+	font-weight: 400;
+	vertical-align: middle;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+}
+
+.column-application a.frm-meta-tag:hover,
+.column-application a.frm-meta-tag:focus-visible {
+	background-color: var(--grey-300);
+}
+
+.column-application .frm-add-applications {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--gap-2xs);
+	min-height: 24px;
+	padding: 0;
+	vertical-align: middle;
+	border: 0;
+	background: none;
+	color: var(--primary-500);
+	font-size: var(--text-sm);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.column-application .frm-add-applications:hover {
+	color: var(--primary-700);
+}
+
+.column-application .frm-add-applications:focus-visible {
+	outline: 2px solid var(--primary-500);
+	outline-offset: 2px;
+	border-radius: var(--x-small-radius);
+}
+
+/* Let the applications dropdown overflow the modal instead of being clipped. */
+.frm-dialog.frm-add-applications-dialog,
+#frm_add_applications_modal.frm-modal:not(#frm-dismissable-cta) .postbox {
+	overflow: visible;
+}
+
+#frm_add_applications_modal .frm_modal_content > .inside {
+	padding-top: var(--gap-xs);
+}
+
+#frm_add_applications_modal .frm-add-applications-description {
+	margin: 0;
+}
+
+/* Space the field from the description here, so no gap is left when the field is hidden. */
+#frm-add-applications-content .frm_form_field {
+	margin-top: var(--gap-sm);
+}
+
+/* bootstrap-multiselect leaves the native select in place, so hide it like the form settings page does. */
+#frm_add_applications_modal .multiselect-native-select select {
+	display: none;
+}
+
+#frm_add_applications_modal .frm-btn-group,
+#frm_add_applications_modal .multiselect.dropdown-toggle {
+	width: 100%;
+}
+
+/* Match the 14px text in the rest of the modal. */
+#frm_add_applications_modal .multiselect.dropdown-toggle {
+	height: auto;
+	min-height: 36px;
+	font-size: var(--text-sm);
+}
+
+/* Application names can be long, so wrap them instead of cutting them off. */
+#frm_add_applications_modal .multiselect-selected-text,
+#frm_add_applications_modal .multiselect-option,
+#frm_add_applications_modal .multiselect-option .form-check-label {
+	overflow: visible;
+	text-overflow: clip;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	text-align: left;
+}
+
+#frm_add_applications_modal .multiselect-selected-text {
+	display: inline-block;
+	max-width: calc(100% - 20px);
+	vertical-align: middle;
+}
+
+#frm_add_applications_modal .multiselect-container {
+	/* Lite pads the list on a content-box, so it would overhang the field at 100% width. */
+	box-sizing: border-box;
+	width: 100%;
+	max-width: none;
+	max-height: 240px;
+	overflow-y: auto;
+}
+
+/* Keep the checkbox beside its label when a long name wraps. */
+#frm_add_applications_modal .multiselect-option .form-check {
+	display: flex;
+	align-items: flex-start;
+}
+
+/* Center the 16px checkbox on the first 21px line of the label. */
+#frm_add_applications_modal .multiselect-option .form-check-input {
+	flex-shrink: 0;
+	margin-top: 2.5px;
+}
+
+#frm_add_applications_modal .multiselect-container button.multiselect-option .form-check-label {
+	display: inline-block;
+}
+
+/* Same as Lite's disabled primary button, which only applies inside .frm_wrap. The dialog sits outside it. */
+#frm-add-applications-save:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+#frm_add_applications_modal .frm-add-applications-error {
+	margin: var(--gap-xs) 0 0;
+	color: var(--error-700);
 }

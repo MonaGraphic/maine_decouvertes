@@ -47,11 +47,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 	</div>
 
 	<div class="frm5 frm_form_field">
-		<label 
-			for="frm_slider_font_size"
-			class="frm-style-item-heading">
-			<?php esc_html_e( 'Font Size', 'formidable' ); ?>
-		</label>
+		<?php FrmProStylesController::style_item_heading( $style->post_content['slider_font_size'], 'frm_slider_font_size', __( 'Font Size', 'formidable' ) ); ?>
 	</div>
 	<div class="frm7 frm_form_field">
 		<?php
@@ -67,11 +63,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 	</div>
 
 	<div class="frm5 frm_form_field">
-		<label 
-			for="frm_slider_track_size"
-			class="frm-style-item-heading">
-			<?php esc_html_e( 'Track Height', 'formidable-pro' ); ?>
-		</label>
+		<?php FrmProStylesController::style_item_heading( $style->post_content['slider_track_size'], 'frm_slider_track_size', __( 'Track Height', 'formidable-pro' ) ); ?>
 	</div>
 	<div class="frm7 frm_form_field">
 		<?php
@@ -87,11 +79,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 	</div>
 
 	<div class="frm5 frm_form_field">
-		<label 
-			for="frm_slider_circle_size"
-			class="frm-style-item-heading">
-			<?php esc_html_e( 'Circle Size', 'formidable-pro' ); ?>
-		</label>
+		<?php FrmProStylesController::style_item_heading( $style->post_content['slider_circle_size'], 'frm_slider_circle_size', __( 'Circle Size', 'formidable-pro' ) ); ?>
 	</div>
 	<div class="frm7 frm_form_field">
 		<?php

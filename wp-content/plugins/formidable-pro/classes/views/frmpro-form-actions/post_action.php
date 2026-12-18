@@ -44,7 +44,7 @@ class FrmProPostAction extends FrmFormAction {
         // Get array of all custom fields
         $custom_fields = array();
 
-        if ( isset( $form_action->post_content['post_custom_fields'] ) ) {
+        if ( is_array( $form_action->post_content ) && ! empty( $form_action->post_content['post_custom_fields'] ) ) {
             foreach ( $form_action->post_content['post_custom_fields'] as $custom_field_opts ) {
 				if ( isset( $custom_field_opts['meta_name'] ) ) {
 					$custom_fields[] = $custom_field_opts['meta_name'];
@@ -57,7 +57,7 @@ class FrmProPostAction extends FrmFormAction {
 		$fields             = array_merge( $values['fields'], $embedded_fields );
         $embedded_field_ids = array_column( $embedded_fields, 'id' );
 
-		if ( empty( $form_action->post_content['post_category'] ) && $fields ) {
+		if ( ( ! is_array( $form_action->post_content ) || empty( $form_action->post_content['post_category'] ) ) && $fields ) {
 			foreach ( $values['fields'] as $fo_key => $fo ) {
 				if ( $fo['post_field'] === 'post_category' ) {
 					if ( ! isset( $fo['taxonomy'] ) || $fo['taxonomy'] == '' ) {

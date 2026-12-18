@@ -148,6 +148,7 @@ DEFAULT_HTML;
 	 */
 	protected function before_replace_html_shortcodes( $args, $html ) {
 		$add_class = ' frm_section_spacing';
+		$html      = str_replace( '[field_name]', '<span>[field_name]</span>', $html );
 
 		if ( FrmField::is_option_true( $this->field, 'description' ) ) {
 			return str_replace( 'frm_description', 'frm_description' . $add_class, $html );

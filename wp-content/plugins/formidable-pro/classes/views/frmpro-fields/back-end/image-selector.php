@@ -22,7 +22,7 @@ $show_image = FrmProImages::should_show_images( $field );
 			</div>
 		</div>
 	</div>
-	<button type="button" class="frm_choose_image_box frm_button frm-flex-center frm-gap-xs frm_no_style_button<?php echo ! empty( $image['url'] ) ? ' frm_hidden' : ''; ?>">
+	<button type="button" class="frm_choose_image_box frm-button-secondary frm-flex-center frm-gap-xs frm_no_style_button<?php echo ! empty( $image['url'] ) ? ' frm_hidden' : ''; ?>">
 		<?php FrmAppHelper::icon_by_class( 'frmfont frm_upload3_icon frm_svg20' ); ?>
 		<span><?php esc_html_e( 'Upload image', 'formidable-pro' ); ?></span>
 	</button>

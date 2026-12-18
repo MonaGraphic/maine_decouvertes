@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FrmProFieldSelect extends FrmFieldSelect {
 
 	/**
-	 * @return array
+	 * @return array<bool>
 	 */
 	protected function field_settings_for_type() {
 		$settings                  = parent::field_settings_for_type();
@@ -36,6 +36,7 @@ class FrmProFieldSelect extends FrmFieldSelect {
 			array(
 				'set_choices_limit'       => false,
 				'show_remaining_quantity' => false,
+				'other_placeholder'       => array(),
 			)
 		);
 	}

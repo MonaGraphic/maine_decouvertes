@@ -37,11 +37,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 					'div_class'   => 'frm-leading-none frm-my-sm',
 					'input_html'  => array(
 						'data-group-name' => 'conditional-logic',
-						'data-enable'     => '#frm_logic_row_{id},#frm_logic_rows_{id} .frm_add_logic_row',
+						'data-enable'     => '#frm_logic_row_{id},#frm_logic_rows_{id} .frm_add_logic_row,#frm_logic_rows_{id} .frm-logic-rows-actions > *',
 					),
 				)
 			);
 		}
+
+		$logic_rows_args = array(
+			'type'          => 'field',
+			'keys'          => ! empty( $field['hide_field'] ) ? array_keys( (array) $field['hide_field'] ) : array(),
+			'settings'      => $field,
+			'name_format'   => 'field_options[%s_' . absint( $field['id'] ) . ']',
+			'render_row'    => function ( $meta_name ) use ( $field ) {
+				$hide_field  = $field['hide_field'][ $meta_name ];
+				$form_id     = $field['parent_form_id'] ?? $field['form_id'];
+				$form_fields = FrmProConditionalLogicOptionData::get_all_fields_for_form( $form_id );
+				include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/_logic_row.php';
+			},
+			'add_row_attrs' => array(
+				'class' => 'frm_add_logic_row',
+			),
+		);
 		?>
 		<div id="frm_logic_row_<?php echo absint( $field['id'] ); ?>" class="frm-mb-sm">
 			<div class="frm-flex frm-flex-wrap frm-gap-xs frm-items-center frm-mt-md frm-mb-sm">
@@ -64,27 +80,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</span>
 			</div>
 
-			<?php
-			FrmProHtmlHelper::echo_radio_group(
-				'field_options[any_all_' . absint( $field['id'] ) . ']',
-				array(
-					'any' => esc_html__( 'Any', 'formidable-pro' ),
-					'all' => esc_html__( 'All', 'formidable' ),
-				),
-				$field['any_all']
-			);
-
-			if ( ! empty( $field['hide_field'] ) ) {
-				foreach ( (array) $field['hide_field'] as $meta_name => $hide_field ) {
-					include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/_logic_row.php';
-				}
-			}
-			?>
+			<?php FrmProConditionalLogicController::echo_logic_rows( $logic_rows_args ); ?>
 		</div>
 
-		<a href="javascript:void(0)" class="frm-flex-center frm-gap-2xs frm_add_logic_row button frm-button-secondary">
-			<?php FrmAppHelper::icon_by_class( 'frmfont frm_plus1_icon frm_svg12' ); ?>
-			<span><?php esc_html_e( 'Add Condition', 'formidable-pro' ); ?></span>
-		</a>
+		<div class="frm-logic-rows-actions frm-flex frm-flex-wrap frm-gap-xs">
+			<button type="button" class="frm-flex-center frm-gap-2xs frm_add_logic_row button frm-button-secondary">
+				<?php FrmAppHelper::icon_by_class( 'frmfont frm_plus1_icon frm_svg12', array( 'aria-hidden' => 'true' ) ); ?>
+				<span><?php esc_html_e( 'Add Condition', 'formidable-pro' ); ?></span>
+			</button>
+			<?php
+			/**
+			 * Fires after the "Add Condition" button of a set of conditional logic.
+			 *
+			 * @since 7.1
+			 *
+			 * @param array $logic_rows_args The arguments passed to FrmProConditionalLogicController::echo_logic_rows().
+			 */
+			do_action( 'frm_after_add_condition_button', $logic_rows_args );
+			?>
+		</div>
 	</div>
 </div>

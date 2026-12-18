@@ -393,4 +393,77 @@ class FrmProPageField {
 
 		return compact( 'rootline', 'page_array' );
 	}
+
+	/**
+	 * Adds pagination data attributes to the form tag so JS can tell, without an AJAX
+	 * round trip, whether hiding/showing a page break field (via conditional logic)
+	 * leaves the form with only two effective pages and needs to swap the Submit
+	 * button's label between its Next and Submit text.
+	 *
+	 * @since 7.0
+	 *
+	 * @param string   $attributes
+	 * @param stdClass $form
+	 *
+	 * @return string
+	 */
+	public static function add_pagination_data_attributes( $attributes, $form ) {
+		$page_breaks = FrmDb::get_count(
+			'frm_fields',
+			array(
+				'type'    => 'break',
+				'form_id' => $form->id,
+			)
+		);
+
+		if ( ! $page_breaks ) {
+			return $attributes;
+		}
+
+		$attributes .= ' data-pages-count="' . esc_attr( $page_breaks + 1 ) . '"';
+
+		if ( $page_breaks !== 1 ) {
+			return $attributes;
+		}
+
+		$submit_buttons = FrmDb::get_results(
+			'frm_fields',
+			array(
+				'form_id' => $form->id,
+				'type'    => array( 'break', 'submit' ),
+			),
+			'type,name'
+		);
+		$labels         = wp_list_pluck( $submit_buttons, 'name', 'type' );
+		$attributes    .= ' data-submit-label="' . esc_attr( self::get_submit_label( $form, $labels ) ) . '"';
+
+		if ( isset( $labels['break'] ) ) {
+			$attributes .= ' data-next-label="' . esc_attr( $labels['break'] ) . '"';
+		}
+
+		return $attributes;
+	}
+
+	/**
+	 * Most forms have no field of type 'submit' (the button text comes from the form's
+	 * submit_value option instead), so that's the fallback when there's no such field.
+	 *
+	 * @since 7.0
+	 *
+	 * @param stdClass $form
+	 * @param array    $labels
+	 *
+	 * @return string
+	 */
+	private static function get_submit_label( $form, $labels ) {
+		if ( isset( $labels['submit'] ) ) {
+			return $labels['submit'];
+		}
+
+		if ( ! empty( $form->options['submit_value'] ) ) {
+			return $form->options['submit_value'];
+		}
+
+		return FrmAppHelper::get_settings()->submit_value;
+	}
 }

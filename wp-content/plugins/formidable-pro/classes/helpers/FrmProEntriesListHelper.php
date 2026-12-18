@@ -34,7 +34,51 @@ class FrmProEntriesListHelper extends FrmEntriesListHelper {
 			return;
 		}
 
-		// Load every match without a limit so child entries can be mapped back to their parents.
+		$this->load_all_matching_items( $s_query, $order, $embedded_form_ids, $join_form_in_query );
+		$this->paginate_loaded_items( $per_page );
+		$this->prepare_pagination();
+	}
+
+	/**
+	 * The ids of every entry the list matches, on every page. Selecting all entries sends only
+	 * the search that was used, and this resolves it to the entries on the server.
+	 *
+	 * @since 7.1
+	 *
+	 * @return int[]
+	 */
+	public function get_matching_entry_ids() {
+		global $wpdb;
+
+		$join_form_in_query = false;
+		$s_query            = $this->get_search_query( $join_form_in_query );
+		$embedded_form_ids  = $this->get_embedded_form_ids_to_search();
+
+		if ( $this->is_searching_child_forms( $s_query, $embedded_form_ids ) ) {
+			$this->load_all_matching_items( $s_query, $this->get_order_by(), $embedded_form_ids, $join_form_in_query );
+			return array_map( 'absint', wp_list_pluck( $this->items, 'id' ) );
+		}
+
+		// Only the ids are needed, so skip loading every entry and its values.
+		$where = class_exists( 'FrmSpamEntriesHelper' ) ? FrmSpamEntriesHelper::exclude_spam( $s_query ) : $s_query;
+		$query = 'SELECT it.id FROM ' . $wpdb->prefix . 'frm_items it' . FrmDb::prepend_and_or_where( ' WHERE ', $where );
+
+		return array_map( 'absint', $wpdb->get_col( $query ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+	}
+
+	/**
+	 * Load every match without a limit so child entries can be mapped back to their parents.
+	 *
+	 * @since 7.1
+	 *
+	 * @param array  $s_query            The search query for the listed form.
+	 * @param string $order              The ORDER BY clause.
+	 * @param array  $embedded_form_ids  The ids of forms embedded in the listed form.
+	 * @param bool   $join_form_in_query Whether the query joins the forms table.
+	 *
+	 * @return void
+	 */
+	private function load_all_matching_items( $s_query, $order, $embedded_form_ids, $join_form_in_query ) {
 		$this->items = FrmEntry::getAll( $s_query, $order, false, true, $join_form_in_query );
 
 		if ( $embedded_form_ids ) {
@@ -43,8 +87,6 @@ class FrmProEntriesListHelper extends FrmEntriesListHelper {
 		}
 
 		$this->replace_child_entries_with_parents( $order );
-		$this->paginate_loaded_items( $per_page );
-		$this->prepare_pagination();
 	}
 
 	/**
@@ -117,10 +159,27 @@ class FrmProEntriesListHelper extends FrmEntriesListHelper {
 			'it.form_id' => $embedded_form_ids,
 		);
 
-		$s   = $this->get_search_term();
-		$fid = $this->get_param( array( 'param' => 'fid' ) );
+		$s                = $this->get_search_term();
+		$fid              = $this->get_param( array( 'param' => 'fid' ) );
+		$s_query_embedded = FrmProEntriesHelper::get_search_str( $s_query_embedded, $s, $embedded_form_ids, $fid );
+		$this->maybe_add_status_to_query( $s_query_embedded );
 
-		return FrmProEntriesHelper::get_search_str( $s_query_embedded, $s, $embedded_form_ids, $fid );
+		return $s_query_embedded;
+	}
+
+	/**
+	 * Keep spam entries in the Spam tab, and out of the Entries tab.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array $s_query
+	 *
+	 * @return void
+	 */
+	private function maybe_add_status_to_query( &$s_query ) {
+		if ( method_exists( $this, 'add_status_to_query' ) ) {
+			$this->add_status_to_query( $s_query );
+		}
 	}
 
 	/**
@@ -151,9 +210,9 @@ class FrmProEntriesListHelper extends FrmEntriesListHelper {
 	/**
 	 * @since 6.34
 	 *
-	 * @param int $form_id
+	 * @param int|string $form_id
 	 *
-	 * @return array
+	 * @return array<int>
 	 */
 	protected function get_form_ids( $form_id ) {
 		if ( ! $this->is_searching_for_term() ) {
@@ -200,11 +259,14 @@ class FrmProEntriesListHelper extends FrmEntriesListHelper {
 		 * Restricting to the listed form drops the child entries themselves, along with any
 		 * parent that belongs to another form using the same embedded form.
 		 */
+		$where = array(
+			'it.id'      => $item_ids,
+			'it.form_id' => $this->params['form'],
+		);
+		$this->maybe_add_status_to_query( $where );
+
 		$this->items = FrmEntry::getAll(
-			array(
-				'it.id'      => $item_ids,
-				'it.form_id' => $this->params['form'],
-			),
+			$where,
 			$order,
 			false,
 			true,
@@ -229,14 +291,46 @@ class FrmProEntriesListHelper extends FrmEntriesListHelper {
 		return $actions;
 	}
 
+	/**
+	 * Describe the selected entries being deleted.
+	 *
+	 * @since 7.1
+	 *
+	 * @return string
+	 */
+	protected function confirm_bulk_delete() {
+		return sprintf(
+			/* translators: %1$s: HTML line break, %2$s: HTML bold confirmation text. */
+			esc_html__( 'The selected entries will be permanently deleted.%1$sWant to proceed? Type %2$s below.', 'formidable-pro' ),
+			'<br/>',
+			'<b>DELETE ALL</b>'
+		);
+	}
+
 	protected function extra_tablenav( $which ) {
 		parent::extra_tablenav( $which );
-		$is_footer    = $which !== 'top';
-		$entries_args = array(
-			'entries_count'                    => $this->total_items,
-			'bulk_delete_confirmation_message' => $this->confirm_bulk_delete(),
+		$is_footer = $which !== 'top';
+		FrmProEntriesHelper::before_table( $is_footer, $this->params['form'] );
+
+		if ( ! $is_footer ) {
+			$this->render_total_entries();
+		}
+	}
+
+	/**
+	 * Hands the number of entries the list matches to the script that offers to select all of them.
+	 *
+	 * @since 7.1
+	 *
+	 * @return void
+	 */
+	private function render_total_entries() {
+		$attrs = array(
+			'id'                 => 'frm-entries-total',
+			'hidden'             => 'hidden',
+			'data-total-entries' => (int) $this->total_items,
 		);
-		FrmProEntriesHelper::before_table( $is_footer, $this->params['form'], $entries_args );
+		echo '<span ' . FrmAppHelper::array_to_html_params( $attrs ) . '></span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	/**
@@ -290,7 +384,7 @@ class FrmProEntriesListHelper extends FrmEntriesListHelper {
 ?>
 <div class="frm-search">
 	<label class="screen-reader-text" for="<?php echo esc_attr( $input_id ); ?>"><?php echo esc_html( $text ); ?>:</label>
-	<?php FrmAppHelper::icon_by_class( 'frmfont frm_search_icon' ); ?>
+	<?php FrmAppHelper::icon_by_class( 'frmfont frm_search_icon', array( 'aria-hidden' => 'true' ) ); ?>
 	<input type="text" id="<?php echo esc_attr( $input_id ); ?>" name="s" value="<?php echo esc_attr( $search_str ); ?>" class="frm-search-input" />
 	<?php
 	if ( ! $field_list ) {

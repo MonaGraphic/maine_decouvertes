@@ -12,6 +12,16 @@ class FrmProSettings extends FrmSettings {
 	public $edit_msg;
 	public $update_value;
 	public $already_submitted;
+
+	/**
+	 * Message shown when a custom submission limit is reached.
+	 *
+	 * @since 7.0
+	 *
+	 * @var string
+	 */
+	public $submission_limit_reached;
+
 	public $cal_date_format;
 	public $date_format;
 	public $menu_icon;
@@ -19,7 +29,29 @@ class FrmProSettings extends FrmSettings {
 	public $repeater_row_delete_confirmation;
 	public $hide_dashboard_videos;
 	public $entry_delete_message;
+
+	/**
+	 * @var string
+	 */
 	public $datepicker_library;
+
+	/**
+	 * The default front-end rich text editor, either tiptap or wordpress.
+	 *
+	 * @since 7.2
+	 *
+	 * @var string
+	 */
+	public $rich_text_editor;
+
+	/**
+	 * The number of days to keep spam entries. 0 keeps them until they are deleted.
+	 *
+	 * @since 7.0
+	 *
+	 * @var int
+	 */
+	public $spam_retention_days;
 
 	// Currency Options.
 	public $use_custom_currency_format;
@@ -47,8 +79,11 @@ class FrmProSettings extends FrmSettings {
 			'edit_msg'                         => __( 'Your submission was successfully saved.', 'formidable-pro' ),
 			'update_value'                     => __( 'Update', 'formidable' ),
 			'already_submitted'                => __( 'You have already submitted that form', 'formidable-pro' ),
+			/* translators: [limit] is a placeholder for the submission count and time period. */
+			'submission_limit_reached'         => __( 'You have reached the submission limit for this form ([limit]).', 'formidable-pro' ),
 			'date_format'                      => 'm/d/Y',
-			'datepicker_library'               => 'default',
+			'datepicker_library'               => 'flatpickr',
+			'rich_text_editor'                 => 'tiptap',
 			'cal_date_format'                  => $this->get_cal_date(),
 			'menu_icon'                        => '',
 			'currency'                         => 'USD',
@@ -76,6 +111,7 @@ class FrmProSettings extends FrmSettings {
 			'email_link_color'                 => '#4199fd',
 			'email_divider_color'              => '#dddddd',
 			'email_font'                       => '',
+			'spam_retention_days'              => 30,
 		);
 	}
 
@@ -93,6 +129,7 @@ class FrmProSettings extends FrmSettings {
 			'edit_msg',
 			'update_value',
 			'already_submitted',
+			'submission_limit_reached',
 			'repeater_row_delete_confirmation',
 			'hide_dashboard_videos',
 			'entry_delete_message',
@@ -102,6 +139,15 @@ class FrmProSettings extends FrmSettings {
 			'decimals',
 		);
 		parent::fill_with_defaults( $params );
+
+		if ( 'jquery' !== $this->datepicker_library ) {
+			$this->datepicker_library = 'flatpickr';
+		}
+
+		if ( 'wordpress' !== $this->rich_text_editor ) {
+			$this->rich_text_editor = 'tiptap';
+		}
+
 		$this->fill_inbox_defaults();
 	}
 
@@ -133,10 +179,18 @@ class FrmProSettings extends FrmSettings {
 			$this->on_datepicker_library_change();
 		}
 
+		if ( isset( $params['frm_rich_text_editor'] ) ) {
+			$this->rich_text_editor = sanitize_key( $params['frm_rich_text_editor'] );
+		}
+
 		$this->get_cal_date();
 
 		$this->fill_with_defaults( $params );
 		$this->update_checkbox_settings( $params );
+
+		if ( isset( $params['frm_spam_retention_days'] ) ) {
+			$this->spam_retention_days = FrmProSpamEntriesController::sanitize_retention_days( $params['frm_spam_retention_days'] );
+		}
 	}
 
 	/**

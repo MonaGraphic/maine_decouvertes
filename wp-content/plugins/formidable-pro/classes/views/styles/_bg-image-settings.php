@@ -6,9 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // TODO: Remove the 'else' block when the majority of active LITE version installations are above 6.14.
 if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 <div class="frm5 frm_form_field <?php echo esc_attr( $class ); ?>">
-	<label class="frm-style-item-heading">
-		<?php esc_html_e( 'Image Opacity', 'formidable-pro' ); ?>
-	</label>
+	<?php FrmProStylesController::style_item_heading( $bg_image_opacity, 'frm_bg_image_opacity', __( 'Image Opacity', 'formidable-pro' ) ); ?>
 </div>
 <div id="frm-bg-image-opacity-slider" class="frm7 frm_form_field <?php echo esc_attr( $class ); ?>">
 	<?php

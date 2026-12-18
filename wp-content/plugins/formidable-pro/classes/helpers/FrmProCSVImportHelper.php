@@ -566,7 +566,7 @@ class FrmProCSVImportHelper {
 		$section_id = $field->field_options['in_section'];
 		$section    = FrmProXMLHelper::get_field( $section_id );
 
-		return $section ? FrmField::is_repeating_field( $section ) : false;
+		return $section && FrmField::is_repeating_field( $section );
 	}
 
 	/**

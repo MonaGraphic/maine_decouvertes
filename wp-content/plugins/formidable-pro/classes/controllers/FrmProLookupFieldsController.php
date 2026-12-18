@@ -7,6 +7,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FrmProLookupFieldsController {
 
 	/**
+	 * @since 7.0
+	 *
+	 * @var array Source entries indexed by lookup field ID and raw option value.
+	 */
+	private static $lookup_option_entries = array();
+
+	/**
+	 * Filter a label using the permissions of its source entries.
+	 *
+	 * @since 7.0
+	 *
+	 * @param string       $label Display label.
+	 * @param string       $value Raw source option value.
+	 * @param array|object $field Lookup field.
+	 *
+	 * @return string
+	 */
+	public static function sanitize_lookup_label( $label, $value, $field ) {
+		$field_id = is_object( $field ) ? $field->id : $field['id'];
+		$entries  = self::$lookup_option_entries[ $field_id ][ $value ] ?? array();
+		return FrmProFieldsHelper::sanitize_entry_html( $label, $entries );
+	}
+
+	/**
 	 * @since 6.10.1
 	 *
 	 * @var array
@@ -149,8 +173,9 @@ class FrmProLookupFieldsController {
 
 		$form_id    = FrmAppHelper::get_post_param( 'form_id', '', 'absint' );
 		$field_type = FrmAppHelper::get_post_param( 'field_type', '', 'sanitize_text_field' );
-		$field_obj  = FrmFieldFactory::get_field_type( 'lookup' );
-		$fields     = $field_obj->get_fields_for_get_values_field_dropdown( $form_id, $field_type );
+		/** @var FrmProFieldLookup $field_obj */
+		$field_obj = FrmFieldFactory::get_field_type( 'lookup' );
+		$fields    = $field_obj->get_fields_for_get_values_field_dropdown( $form_id, $field_type );
 
 		self::show_options_for_get_values_field( $fields );
 		wp_die();
@@ -457,14 +482,9 @@ class FrmProLookupFieldsController {
 			return;
 		}
 
-		$label_by_value = array();
-
-		foreach ( $linked_field->options as $field_option ) {
-			$label_by_value[ $field_option['value'] ] = $field_option['label'];
-		}
-
-		$field_id = (int) ( is_object( $child_field ) ? $child_field->id : $child_field['id'] );
-		$callback = function ( $value, $filter_field ) use ( $label_by_value, $field_id ) {
+		$label_by_value = wp_list_pluck( $linked_field->options, 'label', 'value' );
+		$field_id       = (int) ( is_object( $child_field ) ? $child_field->id : $child_field['id'] );
+		$callback       = function ( $value, $filter_field ) use ( $label_by_value, $field_id ) {
 			if ( (int) $filter_field['id'] === $field_id && isset( $label_by_value[ $value ] ) ) {
 				return $label_by_value[ $value ];
 			}
@@ -538,6 +558,7 @@ class FrmProLookupFieldsController {
 
 		foreach ( $metas as $value ) {
 			if ( 'address' === $linked_field->type ) {
+				/** @var FrmFieldAddress $field_class */
 				$result[] = $field_class->format_address_for_display( $value, array( 'line_sep' => ' ' ) );
 			} elseif ( 'name' === $linked_field->type ) {
 				$result[] = $field_class->get_display_value( $value );
@@ -768,6 +789,7 @@ class FrmProLookupFieldsController {
 			}
 
 			$response[ $unique_key ] = self::get_filtered_values_for_dependent_lookup_field( $parent_args, $child_field );
+			$source_values           = $response[ $unique_key ];
 			$lookup_saved_value      = FrmField::get_option( $child_field, 'lookup_saved_value' );
 			$lookup_displayed_value  = FrmField::get_option( $child_field, 'lookup_displayed_value' );
 
@@ -785,6 +807,17 @@ class FrmProLookupFieldsController {
 				foreach ( $response[ $unique_key ] as $value ) {
 					$response[ $unique_key . '_label' ][] = FrmProFieldLookup::filter_lookup_displayed_value( $value, (array) $child_field );
 				}
+			}
+
+			if ( 'data' !== FrmField::get_option( $child_field, 'data_type' ) ) {
+				continue;
+			}
+
+			$labels                             = $response[ $unique_key . '_label' ] ?? $response[ $unique_key ];
+			$response[ $unique_key . '_label' ] = array();
+
+			foreach ( $labels as $key => $label ) {
+				$response[ $unique_key . '_label' ][] = self::sanitize_lookup_label( $label, $source_values[ $key ], $child_field );
 			}
 		}
 
@@ -1015,6 +1048,12 @@ class FrmProLookupFieldsController {
 			$args['user_id'] = get_current_user_id();
 		}
 
+		$indexed_ids = self::get_entry_ids_from_index( $parent_field_ids, $selected_values, $child_field, $args );
+
+		if ( false !== $indexed_ids ) {
+			return $indexed_ids;
+		}
+
 		foreach ( $parent_field_ids as $i => $p_field_id ) {
 			$parent_field = FrmField::getOne( $p_field_id );
 
@@ -1042,6 +1081,61 @@ class FrmProLookupFieldsController {
 			self::append_child_entry_ids( $entry_ids );
 
 			$args['entry_ids'] = $entry_ids;
+		}
+
+		return $entry_ids;
+	}
+
+	/**
+	 * Match every parent value in one indexed query when each is a single exact match.
+	 *
+	 * Matches the loop in get_entry_ids_from_parent_vals(): its per-parent results are
+	 * all restricted to the same entries, so they reduce to one intersection.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array    $parent_field_ids Parent Lookup field IDs.
+	 * @param array    $selected_values  Selected parent values, keyed like the parent field IDs.
+	 * @param stdClass $child_field      The Lookup field being filtered.
+	 * @param array    $args             Query arguments, including any current-user filter.
+	 *
+	 * @return array|false Entry IDs, or false when the per-parent queries are required.
+	 */
+	private static function get_entry_ids_from_index( $parent_field_ids, $selected_values, $child_field, $args ) {
+		$conditions = array();
+
+		foreach ( $parent_field_ids as $i => $p_field_id ) {
+			$parent_field = FrmField::getOne( $p_field_id );
+
+			if ( ! $parent_field || ! array_key_exists( $i, $selected_values ) ) {
+				continue;
+			}
+
+			$parent_val = $selected_values[ $i ];
+
+			if ( is_array( $parent_val ) ) {
+				return false;
+			}
+
+			$linked_field = FrmField::getOne( $parent_field->field_options['get_values_field'] );
+
+			if ( ! $linked_field ) {
+				return false;
+			}
+
+			if ( 'equals' !== apply_filters( 'frm_set_comparison_type_for_lookup', 'equals', $parent_field, $child_field ) ) {
+				return false;
+			}
+
+			self::apply_current_user_filter_for_non_lookup( $child_field, $parent_field, $args );
+			self::get_save_value_from_display( $linked_field, $parent_val );
+			$conditions[] = array( $linked_field, $parent_val );
+		}
+
+		$entry_ids = FrmProMetaIndexQuery::find_entry_ids_for_all( $conditions, $args );
+
+		if ( $entry_ids ) {
+			self::append_child_entry_ids( $entry_ids );
 		}
 
 		return $entry_ids;
@@ -1215,11 +1309,34 @@ class FrmProLookupFieldsController {
 	 *
 	 * @param object $field
 	 * @param array $args
+	 *
+	 * @return array
 	 */
 	private static function get_filtered_lookup_options( $field, $args ) {
-		$options = FrmProEntryMeta::get_all_metas_for_field( $field, $args );
-		$options = self::format_field_value_for_lookup( $options, $field, $args );
-		$options = self::flatten_and_unserialize_meta_values( $options );
+		$lookup_field                             = $args['lookup_field'];
+		$field_id                                 = is_object( $lookup_field ) ? $lookup_field->id : $lookup_field['id'];
+		self::$lookup_option_entries[ $field_id ] = array();
+		$args['include_entry_info']               = true;
+		$metas                                    = FrmProEntryMeta::get_all_metas_for_field( $field, $args );
+
+		if ( ! is_array( $metas ) ) {
+			return array();
+		}
+
+		$options = array();
+
+		foreach ( $metas as $meta ) {
+			$source_value = $meta->meta_value;
+			FrmAppHelper::unserialize_or_decode( $source_value );
+			$values = self::format_field_value_for_lookup( array( $source_value ), $field, $args );
+			$values = self::flatten_and_unserialize_meta_values( $values );
+
+			foreach ( $values as $value ) {
+				self::$lookup_option_entries[ $field_id ][ $value ][] = $meta;
+				$options[] = $value;
+			}
+		}
+
 		self::get_unique_values( $options );
 
 		/**

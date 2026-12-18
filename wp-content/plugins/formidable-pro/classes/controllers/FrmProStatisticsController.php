@@ -399,7 +399,8 @@ class FrmProStatisticsController {
 		if ( in_array( $atts['type'], array( 'count', 'minimum', 'maximum', 'unique', 'median' ), true ) ) {
 			$total = 0;
 		} else {
-			$total = array_sum( $meta_values );
+			// Non-numeric values count as 0. PHP 8.3+ warns when array_sum gets them.
+			$total = array_sum( array_filter( $meta_values, 'is_numeric' ) );
 		}
 
 		switch ( $atts['type'] ) {
@@ -510,8 +511,8 @@ class FrmProStatisticsController {
 	 */
 	private static function get_formatted_statistic( $atts, $stat ) {
 		if ( isset( $atts['thousands_sep'] ) || isset( $atts['dec_point'] ) ) {
-			$dec_point     = $atts['dec_point'] ?? '.';
-			$thousands_sep = $atts['thousands_sep'] ?? ',';
+			$dec_point     = wp_kses_post( (string) ( $atts['dec_point'] ?? '.' ) );
+			$thousands_sep = wp_kses_post( (string) ( $atts['thousands_sep'] ?? ',' ) );
 			$statistic     = number_format( $stat, $atts['decimal'], $dec_point, $thousands_sep );
 		} elseif ( is_numeric( $stat ) ) {
 			$statistic = round( $stat, $atts['decimal'] );
@@ -537,7 +538,9 @@ class FrmProStatisticsController {
 			'post_id >' => 1,
 		);
 
-		if ( $atts['drafts'] !== 'both' ) {
+		if ( $atts['drafts'] === 'both' ) {
+			$where_post['is_draft'] = array( '0', '1' );
+		} elseif ( 'all' !== $atts['drafts'] ) {
 			$where_post['is_draft'] = $atts['drafts'];
 		}
 
@@ -604,8 +607,8 @@ class FrmProStatisticsController {
 		}
 
 		foreach ( $atts['filters'] as $orig_f => $val ) {
-			// Replace HTML entities with less than/greater than symbols
-			$val = str_replace( array( '&gt;', '&lt;' ), array( '>', '<' ), $val );
+			// Undo esc_attr()'s &, <, > encoding (not quotes - a decoded leading quote can misfire the reassembly check below).
+			$val = wp_specialchars_decode( $val );
 
 			// If first character is a quote, but the last character is not a quote
 			if ( ( str_starts_with( $val, '"' ) && ! str_ends_with( $val, '"' ) ) || ( str_starts_with( $val, "'" ) && ! str_ends_with( $val, "'" ) ) ) {
@@ -719,7 +722,112 @@ class FrmProStatisticsController {
 
 		self::prepare_filter_value( $filter_args );
 
+		self::maybe_filter_by_parent_form_field( $filter_args );
+
 		return $filter_args;
+	}
+
+	/**
+	 * Allow a stat or graph for a field in a repeating section or embedded form to be filtered by a field in the parent form.
+	 * The filter has to run against the parent form, so the entry IDs it matches get mapped back to child entry IDs afterward.
+	 *
+	 * @since 6.36
+	 *
+	 * @param array $filter_args
+	 *
+	 * @return void
+	 */
+	private static function maybe_filter_by_parent_form_field( &$filter_args ) {
+		if ( ! is_numeric( $filter_args['field'] ) || ! is_numeric( $filter_args['form_id'] ) ) {
+			// A graph for fields in several forms passes an array of form IDs. There is no single parent to map to.
+			return;
+		}
+
+		$where_field = FrmField::getOne( $filter_args['field'] );
+
+		if ( ! $where_field || (int) $where_field->form_id === (int) $filter_args['form_id'] ) {
+			return;
+		}
+
+		$child_form = FrmForm::getOne( $filter_args['form_id'] );
+
+		if ( ! $child_form || (int) $child_form->parent_form_id !== (int) $where_field->form_id ) {
+			// The filter field is in an unrelated form, so there is nothing to map.
+			return;
+		}
+
+		$filter_args['child_form_id']   = (int) $filter_args['form_id'];
+		$filter_args['child_entry_ids'] = $filter_args['entry_ids'];
+		$filter_args['form_id']         = (int) $where_field->form_id;
+		// Child entries never have posts attached, so the posts collected for the child form do not apply to the parent.
+		$filter_args['form_posts'] = array();
+		$filter_args['entry_ids']  = self::get_parent_entry_ids_for_filter( $filter_args );
+	}
+
+	/**
+	 * Convert the child entry IDs a filter started with into the parent entry IDs it needs to compare against.
+	 *
+	 * @since 6.36
+	 *
+	 * @param array $filter_args
+	 *
+	 * @return array
+	 */
+	private static function get_parent_entry_ids_for_filter( $filter_args ) {
+		if ( ! $filter_args['child_entry_ids'] ) {
+			return array();
+		}
+
+		if ( $filter_args['after_where'] ) {
+			// An earlier filter narrowed the child entries, so only their parents are still eligible.
+			return FrmDb::get_col( 'frm_items', array( 'id' => $filter_args['child_entry_ids'] ), 'parent_item_id' );
+		}
+
+		// Every entry in the child form was included, so include every entry in the parent form.
+		$parent_args = array(
+			'entry_ids'   => array(),
+			'after_where' => false,
+			'form_id'     => $filter_args['form_id'],
+			'drafts'      => $filter_args['drafts'],
+		);
+		self::maybe_get_all_entry_ids_for_form( $parent_args );
+
+		return $parent_args['entry_ids'];
+	}
+
+	/**
+	 * Map the parent entry IDs matched by a parent form filter back to the child entry IDs the stat is calculated from.
+	 *
+	 * @since 6.36
+	 *
+	 * @param array $entry_ids
+	 * @param array $filter_args
+	 *
+	 * @return array
+	 */
+	private static function maybe_convert_parent_entry_ids_to_child_entry_ids( $entry_ids, $filter_args ) {
+		if ( empty( $filter_args['child_form_id'] ) ) {
+			return $entry_ids;
+		}
+
+		if ( ! $entry_ids ) {
+			return array();
+		}
+
+		$child_entry_ids = FrmDb::get_col(
+			'frm_items',
+			array(
+				'form_id'        => $filter_args['child_form_id'],
+				'parent_item_id' => $entry_ids,
+			)
+		);
+
+		if ( $filter_args['after_where'] && $filter_args['child_entry_ids'] ) {
+			// Keep the child entries an earlier filter already excluded out of the results.
+			$child_entry_ids = array_values( array_intersect( $child_entry_ids, $filter_args['child_entry_ids'] ) );
+		}
+
+		return $child_entry_ids;
 	}
 
 	/**
@@ -823,8 +931,9 @@ class FrmProStatisticsController {
 	 * @param array $filter_args
 	 */
 	private static function get_contains_filter_args( $f, &$filter_args ) {
-		$filter_args['field']    = str_replace( '_contains', '', $f );
-		$filter_args['operator'] = 'LIKE';
+		$filter_args['field']       = str_replace( '_contains', '', $f );
+		$filter_args['operator']    = 'LIKE';
+		$filter_args['is_contains'] = true;
 	}
 
 	/**
@@ -895,9 +1004,16 @@ class FrmProStatisticsController {
 			$filter_args['value'] = str_replace( array( '"', "'" ), '', $filter_args['value'] );
 			$filter_args['value'] = gmdate( 'Y-m-d H:i:s', strtotime( $filter_args['value'] ) );
 			$filter_args['value'] = get_gmt_from_date( $filter_args['value'] );
-		} else {
-			$filter_args['value'] = trim( trim( $filter_args['value'], "'" ), '"' );
+
+			return;
 		}
+
+		$filter_args['value'] = trim( trim( $filter_args['value'], "'" ), '"' );
+
+		// Decode esc_attr()'s quote encoding only after the trim() above -
+		// doing it earlier could make the trim() strip a quote character
+		// that's part of the real value, not a leftover wrapping delimiter.
+		$filter_args['value'] = wp_specialchars_decode( $filter_args['value'], ENT_QUOTES );
 	}
 
 	/**
@@ -968,15 +1084,19 @@ class FrmProStatisticsController {
 	 * @param array $args
 	 */
 	private static function maybe_get_all_entry_ids_for_form( &$args ) {
-		if ( empty( $args['entry_ids'] ) && $args['after_where'] == 0 ) {
-			$query = array( 'form_id' => $args['form_id'] );
-
-			if ( $args['drafts'] !== 'both' ) {
-				$query['is_draft'] = $args['drafts'];
-			}
-
-			$args['entry_ids'] = FrmDb::get_col( 'frm_items', $query );
+		if ( ! empty( $args['entry_ids'] ) || $args['after_where'] != 0 ) {
+			return;
 		}
+
+		$query = array( 'form_id' => $args['form_id'] );
+
+		if ( $args['drafts'] === 'both' ) {
+			$query['is_draft'] = array( '0', '1' );
+		} elseif ( 'all' !== $args['drafts'] ) {
+			$query['is_draft'] = $args['drafts'];
+		}
+
+		$args['entry_ids'] = FrmDb::get_col( 'frm_items', $query );
 	}
 
 	/**
@@ -1022,9 +1142,12 @@ class FrmProStatisticsController {
 			'form_posts'  => $filter_args['form_posts'],
 			'after_where' => $filter_args['after_where'],
 			'drafts'      => $filter_args['drafts'],
+			'is_contains' => ! empty( $filter_args['is_contains'] ),
 		);
 
-		return FrmProAppHelper::filter_where( $filter_args['entry_ids'], $pass_args );
+		$entry_ids = FrmProAppHelper::filter_where( $filter_args['entry_ids'], $pass_args );
+
+		return self::maybe_convert_parent_entry_ids_to_child_entry_ids( $entry_ids, $filter_args );
 	}
 
 	/**

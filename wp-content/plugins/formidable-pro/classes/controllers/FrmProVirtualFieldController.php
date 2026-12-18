@@ -69,11 +69,89 @@ class FrmProVirtualFieldController {
 			return $value;
 		}
 
+		$stored_value = self::get_stored_value_on_update( $posted_field, $args );
+
+		if ( null !== $stored_value ) {
+			FrmEntriesHelper::set_posted_value( $posted_field, $stored_value, $args );
+			return $stored_value;
+		}
+
 		$default_value = $posted_field->default_value ?? '';
 		$value         = FrmProFieldsHelper::get_default_value( $default_value, $posted_field );
 		FrmEntriesHelper::set_posted_value( $posted_field, $value, $args );
 
 		return $value;
+	}
+
+	/**
+	 * Get the saved value of a virtual field when an existing entry is updated.
+	 *
+	 * Preserve values that are not posted. Defaults apply to new entries, while calculations rerun on updates.
+	 *
+	 * @since 7.1
+	 *
+	 * @param object $posted_field The virtual field being processed.
+	 * @param array  $args         Includes the repeater context, if any. Existing repeater rows
+	 *                             are posted with an 'i' prefix on the row entry id, like 'i25'.
+	 *
+	 * @return mixed The saved value, or null when the default value should be used.
+	 */
+	private static function get_stored_value_on_update( $posted_field, $args ) {
+		if ( ! empty( $posted_field->field_options['calc'] ) ) {
+			return null;
+		}
+
+		if ( 'update' !== FrmAppHelper::get_post_param( 'frm_action', '', 'sanitize_text_field' ) ) {
+			return null;
+		}
+
+		$entry_id = FrmAppHelper::get_post_param( 'id', 0, 'absint' );
+
+		if ( ! $entry_id ) {
+			return null;
+		}
+
+		if ( ! empty( $args['parent_field_id'] ) ) {
+			// A repeater row. New rows have no saved value.
+			$row_key = (string) ( $args['key_pointer'] ?? '' );
+
+			if ( ! str_starts_with( $row_key, 'i' ) ) {
+				return null;
+			}
+
+			$parent_entry_id = $entry_id;
+			$entry_id        = absint( substr( $row_key, 1 ) );
+		}
+
+		$entry = $entry_id ? FrmEntry::getOne( $entry_id ) : null;
+
+		if ( ! $entry || (int) $entry->form_id !== (int) $posted_field->form_id ) {
+			return null;
+		}
+
+		if ( isset( $parent_entry_id ) && (int) $entry->parent_item_id !== $parent_entry_id ) {
+			return null;
+		}
+
+		if ( ! self::user_can_read_saved_value( $parent_entry_id ?? (int) $entry->id ) ) {
+			return null;
+		}
+
+		return FrmEntryMeta::get_entry_meta_by_field( $entry->id, $posted_field->id );
+	}
+
+	/**
+	 * The posted entry ID comes from the request, so only read its saved values for someone
+	 * allowed to edit it. Otherwise the default value is used, and the update itself is refused.
+	 *
+	 * @since 7.1
+	 *
+	 * @param int $entry_id The top level entry being updated.
+	 *
+	 * @return bool
+	 */
+	private static function user_can_read_saved_value( $entry_id ) {
+		return current_user_can( 'frm_edit_entries' ) || (bool) FrmProEntriesHelper::user_can_edit( $entry_id );
 	}
 
 	/**

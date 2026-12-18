@@ -126,7 +126,7 @@ class FrmProField {
 	 * @return array
 	 */
 	public static function update( $field_options, $field, $values ) {
-		foreach ( $field_options['hide_field'] as $i => $f ) {
+		foreach ( $field_options['hide_field'] ?? array() as $i => $f ) {
 			if ( ! $f ) {
 				unset( $field_options['hide_field'][ $i ], $field_options['hide_field_cond'][ $i ] );
 
@@ -143,6 +143,8 @@ class FrmProField {
 			self::format_mime_types( $field_options, $field->id );
 		}
 
+		$field_options = self::update_allow_typing( $field, $field_options, $values );
+
 		$field_options['custom_currency'] = 0; // This setting no longer exists.
 
 		if ( isset( $field_options['custom_decimals'] ) ) {
@@ -155,9 +157,30 @@ class FrmProField {
 		}
 
 		$field_options = self::sanitize_custom_thousand_separator( $field_options );
+		$field_options = self::sanitize_other_placeholders( $field_options );
 		$field_options = self::update_show_slider_range_value( $field->type, $field_options );
+		$field_options = FrmProSliderFieldOptions::keep_saved_total( $field_options, $field );
 
 		return self::reset_conditional_logic_settings( $field->id, $field_options );
+	}
+
+	/**
+	 * An unchecked box is not posted: the marker tells it apart from a save that never had the setting.
+	 *
+	 * @since 7.1.1
+	 *
+	 * @param stdClass $field
+	 * @param array    $field_options
+	 * @param array    $values
+	 *
+	 * @return array
+	 */
+	private static function update_allow_typing( $field, $field_options, $values ) {
+		if ( 'date' === $field->type && isset( $values['field_options'][ 'allow_typing_submitted_' . $field->id ] ) && ! isset( $values['field_options'][ 'allow_typing_' . $field->id ] ) ) {
+			$field_options['allow_typing'] = 0;
+		}
+
+		return $field_options;
 	}
 
 	/**
@@ -264,6 +287,40 @@ class FrmProField {
 		if ( ! empty( $field_options['custom_thousand_separator'] ) ) {
 			$field_options['custom_thousand_separator'] = strip_tags( $field_options['custom_thousand_separator'] );
 		}
+		return $field_options;
+	}
+
+	/**
+	 * Sanitize the placeholders for "Other" text boxes, keyed by "Other" option key.
+	 * Array options are not sanitized by Lite, so each value is sanitized here.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array $field_options
+	 *
+	 * @return array
+	 */
+	private static function sanitize_other_placeholders( $field_options ) {
+		if ( ! isset( $field_options['other_placeholder'] ) ) {
+			return $field_options;
+		}
+
+		$placeholders = array();
+
+		if ( is_array( $field_options['other_placeholder'] ) ) {
+			foreach ( $field_options['other_placeholder'] as $opt_key => $placeholder ) {
+				$placeholder = is_string( $placeholder ) ? sanitize_text_field( $placeholder ) : '';
+
+				if ( '' === $placeholder || ! FrmFieldsHelper::is_other_opt( (string) $opt_key ) ) {
+					continue;
+				}
+
+				$placeholders[ $opt_key ] = $placeholder;
+			}
+		}
+
+		$field_options['other_placeholder'] = $placeholders;
+
 		return $field_options;
 	}
 
@@ -375,6 +432,8 @@ class FrmProField {
 
 	/**
 	 * @since 6.35
+	 * @since 7.0 A reference to part of a Name or Address field, stored as "{field_id}_{part}", is
+	 *            switched too, keeping the part.
 	 *
 	 * @param int|string $old_id  Original field id.
 	 * @param array      $id_map  Map of original field ids to their new ids.
@@ -383,12 +442,13 @@ class FrmProField {
 	 * @return int|string The new field id, or the original when it is not in the map.
 	 */
 	private static function switch_single_field_id( $old_id, $id_map, &$changed ) {
-		if ( empty( $id_map[ $old_id ] ) ) {
+		$new_id = FrmProConditionalLogicController::switch_logic_field_id( $old_id, $id_map );
+
+		if ( $new_id === $old_id ) {
 			return $old_id;
 		}
 
 		$changed = true;
-		$new_id  = $id_map[ $old_id ];
 
 		// Keep the original value type so the serialized field options keep their shape.
 		return is_string( $old_id ) ? (string) $new_id : $new_id;
@@ -563,7 +623,9 @@ class FrmProField {
 		}
 
 		foreach ( $old_ids as $old_id ) {
-			if ( $old_id && empty( $frm_duplicate_ids[ $old_id ] ) ) {
+			list( $base_id, ) = FrmProConditionalLogicController::get_logic_field_id_and_sub_key( $old_id );
+
+			if ( $old_id && empty( $frm_duplicate_ids[ $base_id ] ) ) {
 				return true;
 			}
 		}
@@ -736,7 +798,7 @@ class FrmProField {
 	 *
 	 * @param array $field
 	 *
-	 * @return array|null
+	 * @return array
 	 */
 	private static function get_children_from_standard_section( $field ) {
 		$child_where = array( 'form_id' => $field['form_id'] );

@@ -88,7 +88,7 @@ class FrmProDashboardHelper {
 				if ( false !== $expiring_days ) {
 					$expiring_days = time() + ( $expiring_days * DAY_IN_SECONDS );
 					/* translators: %s: A period to expire. */
-					return sprintf( __( 'Expiring soon (%s)', 'formidable-pro' ), FrmAppHelper::human_time_diff( $expiring_days, '', 2 ) );
+					return strval( sprintf( __( 'Expiring soon (%s)', 'formidable-pro' ), FrmAppHelper::human_time_diff( $expiring_days, '', 2 ) ) );
 				}
 
 				return __( 'Expiring soon', 'formidable-pro' );

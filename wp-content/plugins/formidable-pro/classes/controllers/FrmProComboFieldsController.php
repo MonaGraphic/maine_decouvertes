@@ -76,6 +76,7 @@ class FrmProComboFieldsController {
 		$field_obj     = FrmFieldFactory::get_field_type( $atts['field']['type'], $atts['field'] );
 
 		if ( $atts['field']['type'] === 'address' ) {
+			/** @var FrmFieldAddress $field_obj */
 			$placeholder   = $field_obj->address_string_to_array( $placeholder );
 			$default_value = $field_obj->address_string_to_array( $default_value );
 		}
@@ -87,6 +88,17 @@ class FrmProComboFieldsController {
 
 		if ( 'select' === $atts['sub_field']['type'] && ! empty( $atts['field']['read_only'] ) ) {
 			$atts['sub_field']['atts']['disabled'] = 'disabled';
+		}
+
+		// Lets FrmFieldsController::add_shortcodes_to_html() pick this sub field's own
+		// aria-invalid-{key} value out of $field['shortcodes'] instead of skipping it.
+		$atts['field']['subfield_name'] = $atts['key'];
+
+		if ( method_exists( $field_obj, 'get_sub_field_label' ) ) {
+			// Use saved descriptions, matching server validation instead of display defaults.
+			/** @var FrmFieldCombo $label_field_obj */
+			$label_field_obj                 = FrmFieldFactory::get_field_factory( $atts['field'] );
+			$atts['field']['subfield_label'] = $label_field_obj->get_sub_field_label( $atts['key'] );
 		}
 
 		if ( ! empty( $atts['sub_field']['optional'] ) ) {

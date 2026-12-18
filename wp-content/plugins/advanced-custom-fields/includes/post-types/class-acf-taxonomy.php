@@ -235,7 +235,7 @@ if ( ! class_exists( 'ACF_Taxonomy' ) ) {
 				'meta_box'               => 'default',
 				'meta_box_cb'            => '',
 				'meta_box_sanitize_cb'   => '',
-				'allow_ai_access'        => false,
+				'enable_acf_abilities'   => true,
 				'ai_description'         => '',
 			);
 		}
@@ -603,7 +603,8 @@ if ( ! class_exists( 'ACF_Taxonomy' ) ) {
 			$args    = $this->format_code_for_export( $args );
 			$objects = $this->format_code_for_export( $objects );
 
-			$return .= "register_taxonomy( '{$taxonomy_key}', {$objects}, {$args} );\r\n";
+			$taxonomy_key = var_export( (string) $taxonomy_key, true ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions -- Used for PHP export.
+			$return      .= "register_taxonomy( {$taxonomy_key}, {$objects}, {$args} );\r\n";
 
 			return esc_textarea( $return );
 		}

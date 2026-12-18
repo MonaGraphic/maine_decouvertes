@@ -456,7 +456,8 @@
 
 .ui-datepicker .ui-datepicker-prev:before,
 .ui-datepicker .ui-datepicker-next:before {
-	font: normal 20px/34px 's11-fp';
+	font-size: 20px;
+	line-height: 34px;
 	padding-left: 7px;
 	color: #fff;
 	speak: none;
@@ -465,10 +466,6 @@
 	width: 34px;
 	height: 34px;
 }
-
-.ui-datepicker .ui-datepicker-prev:before {content: '\e62a';}
-
-.ui-datepicker .ui-datepicker-next:before {content: '\e62d';}
 
 .ui-datepicker .ui-datepicker-prev-hover:before,
 .ui-datepicker .ui-datepicker-next-hover:before {

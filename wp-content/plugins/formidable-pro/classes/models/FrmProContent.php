@@ -17,6 +17,28 @@ class FrmProContent {
 		$args['odd']  = $odd;
 		$args['show'] = $show;
 
+		/**
+		 * Filters content before the shortcodes in it are replaced, for example to process block shortcodes first.
+		 *
+		 * When the content changes, the shortcodes are found again in the filtered content.
+		 *
+		 * @since 7.1
+		 *
+		 * @param string $content The content with shortcodes.
+		 * @param array  $atts    {
+		 *
+		 *     @type stdClass      $entry   The entry the shortcodes are replaced for.
+		 *     @type false|WP_Post $display The view being shown, or false outside of a view.
+		 *     @type array         $args    Shortcode processing arguments, including "show" and "odd".
+		 * }
+		 */
+		$filtered_content = apply_filters( 'frm_content_before_replace_shortcodes', $content, compact( 'entry', 'display', 'args' ) );
+
+		if ( is_string( $filtered_content ) && $filtered_content !== $content ) {
+			$content    = $filtered_content;
+			$shortcodes = FrmProDisplaysHelper::get_shortcodes( $content, $entry->form_id );
+		}
+
 		// Track the count of shortcoe types that are replaced in "replace_single_shortcode"
 		$shortcode_types_count = array(
 			'date_field' => 0,
@@ -155,7 +177,11 @@ class FrmProContent {
 			// Get entry ids linked through repeat field or embedded form
 			$child_entries = FrmProEntry::get_sub_entries( $parent_entry->id, true );
 			$replace_with  = FrmProEntryMetaHelper::get_sub_meta_values( $child_entries, $field, $atts );
-			$replace_with  = FrmAppHelper::array_flatten( $replace_with );
+
+			// Flattening a 'name' field array would keep only one row's sub array instead of one per entry, so skip it.
+			if ( $field->type !== 'name' ) {
+				$replace_with = FrmAppHelper::array_flatten( $replace_with );
+			}
 		}
 
 		if ( $field->type === 'address' && ! isset( $atts['blank'] ) ) {
@@ -184,7 +210,7 @@ class FrmProContent {
 			$keep_array = apply_filters( 'frm_keep_value_array', false, compact( 'field', 'replace_with' ) );
 			$keep_array = apply_filters( 'frm_keep_' . $field->type . '_value_array', $keep_array, compact( 'field', 'replace_with' ) );
 
-			if ( ! $keep_array && ! in_array( $field->type, array( 'file', 'star' ), true ) ) {
+			if ( ! $keep_array && ! in_array( $field->type, array( 'file', 'star', 'name' ), true ) ) {
 				$replace_with = FrmAppHelper::array_flatten( $replace_with );
 				$replace_with = array_filter( $replace_with, array( 'FrmProContent', 'is_not_empty' ) );
 
@@ -240,6 +266,15 @@ class FrmProContent {
 			}
 
 			self::trigger_shortcode_atts( $atts, $display, $args, $replace_with );
+
+			if ( FrmProEntry::is_spam( $entry ) ) {
+				$replace_with = FrmSpamEntriesHelper::escape_value( $replace_with );
+
+				if ( is_string( $replace_with ) ) {
+					$replace_with = str_replace( '[', '&#91;', $replace_with );
+				}
+			}
+
 			FrmFieldsHelper::sanitize_embedded_shortcodes( compact( 'entry' ), $replace_with );
 
 			if ( is_null( $replace_with ) ) {
@@ -766,6 +801,8 @@ class FrmProContent {
 			$atts['short_key'] = $shortcodes[0][ $short_key ];
 			self::check_conditional_shortcode( $content, $replace_with, $atts, $args['tag'], 'if' );
 		} else {
+			// The value comes from the URL, and the content may have its shortcodes processed next.
+			FrmProFieldsHelper::escape_shortcodes( $replace_with );
 			$content = str_replace( $shortcodes[0][ $short_key ], $replace_with, $content );
 		}
 	}
@@ -790,7 +827,9 @@ class FrmProContent {
 			$atts['short_key'] = $shortcodes[0][ $short_key ];
 			self::check_conditional_shortcode( $content, $args['entry']->{$args['tag']}, $atts, $args['tag'] );
 		} else {
-			$content = str_replace( $shortcodes[0][ $short_key ], $replace_with, $content );
+			// The user can change their own name, and the content may have its shortcodes processed next.
+			FrmFieldsHelper::sanitize_embedded_shortcodes( array( 'entry' => $args['entry'] ), $replace_with );
+			$content = str_replace( $shortcodes[0][ $short_key ], (string) $replace_with, $content );
 		}
 	}
 
@@ -1045,10 +1084,10 @@ class FrmProContent {
 		}
 
 		if ( ! $else ) {
-			return substr( $substring, 0, $else_pos );
+			return (string) substr( $substring, 0, $else_pos );
 		}
 
-		return substr( $substring, $else_pos + strlen( '[else]' ) );
+		return (string) substr( $substring, $else_pos + strlen( '[else]' ) );
 	}
 
 	/**
@@ -1104,7 +1143,7 @@ class FrmProContent {
 	private static function get_conditional_substring( $args ) {
 		$start  = $args['start_pos'] + $args['start_pos_len'];
 		$length = $args['end_pos'] - $start;
-		return substr( $args['content'], $start, $length );
+		return (string) substr( $args['content'], $start, $length );
 	}
 
 	/**

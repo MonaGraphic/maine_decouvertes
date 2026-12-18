@@ -10,6 +10,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FrmProImages {
 
 	/**
+	 * Image ids that have no post, keyed by blog id and image id ("1:123").
+	 *
+	 * WordPress does not cache a failed post lookup, so a choice that still
+	 * points to a deleted image would run new queries for every option render.
+	 *
+	 * @since 7.2
+	 *
+	 * @var array<string, bool>
+	 */
+	private static $missing_image_ids = array();
+
+	/**
 	 * Checks if field has image options. This wraps FrmProImages:should_show_images() method.
 	 *
 	 * @param array $field Field data.
@@ -17,7 +29,7 @@ class FrmProImages {
 	 * @return bool
 	 */
 	public static function has_image_options( $field ) {
-		return self::field_type_support_image_options( $field ) && self::should_show_images( $field );
+		return ( FrmProChoiceImagesHelper::has_images( $field ) || self::field_type_support_image_options( $field ) ) && self::should_show_images( $field );
 	}
 
 	/**
@@ -89,10 +101,15 @@ class FrmProImages {
 			return;
 		}
 
+		if ( in_array( $field['type'], array( 'radio', 'checkbox' ), true ) ) {
+			FrmProChoiceButtonsController::show_display_options( $field );
+			return;
+		}
+
 		$columns = array(
 			'small'  => __( 'Small', 'formidable' ),
 			'medium' => __( 'Medium', 'formidable' ),
-			'large'  => __( 'Large', 'formidable' ),
+			'large'  => __( 'Large', 'formidable-pro' ),
 			'xlarge' => __( 'Extra Large', 'formidable-pro' ),
 		);
 
@@ -148,9 +165,15 @@ class FrmProImages {
 	public static function should_show_images( $field ) {
 		$image_options = FrmField::get_option( $field, 'image_options' );
 
+		if ( FrmProChoiceImagesHelper::has_images( $field ) ) {
+			$image_options = FrmProChoiceImagesHelper::has_image_majority( $field );
+		}
+
 		if ( 'product' === FrmField::get_field_type( $field ) && ! in_array( FrmField::get_option( $field, 'data_type' ), array( 'radio', 'checkbox', 'single' ), true ) ) {
 			$image_options = 0;
 		}
+
+		$show = FrmProChoiceButtonsController::field_should_show_images( ! empty( $image_options ), compact( 'field' ) );
 
 		/**
 		 * Allows show or hide choice field images using custom code.
@@ -160,7 +183,7 @@ class FrmProImages {
 		 * @param bool  $show Show images or not.
 		 * @param array $args The arguments. Contains `field`.
 		 */
-		return apply_filters( 'frm_pro_field_should_show_images', ! empty( $image_options ), compact( 'field' ) );
+		return apply_filters( 'frm_pro_field_should_show_images', $show, compact( 'field' ) );
 	}
 
 	/**
@@ -210,8 +233,20 @@ class FrmProImages {
 		}
 
 		$image_id = (int) $image_id;
-		$src      = wp_get_attachment_image_src( $image_id, self::get_default_size() );
-		$url      = is_array( $src ) ? $src[0] : '';
+		// get_post() reads the current blog, so an id missing on one site may exist on another.
+		$missing_key = get_current_blog_id() . ':' . $image_id;
+
+		if ( isset( self::$missing_image_ids[ $missing_key ] ) ) {
+			return '';
+		}
+
+		if ( ! get_post( $image_id ) ) {
+			self::$missing_image_ids[ $missing_key ] = true;
+			return '';
+		}
+
+		$src = wp_get_attachment_image_src( $image_id, self::get_default_size() );
+		$url = is_array( $src ) ? $src[0] : '';
 
 		if ( ! $url ) {
 			$url = wp_get_attachment_image_url( $image_id );
@@ -258,8 +293,8 @@ class FrmProImages {
 	 * @param string       $image_url
 	 */
 	private static function get_label( $field, $opt, $image_url = '' ) {
-		if ( ! self::should_show_images( $field ) ) {
-			return $opt;
+		if ( ! self::should_show_images( $field ) || ( ! empty( $opt['file'] ) && empty( $opt['image'] ) ) ) {
+			return self::get_label_from_opt( $opt, $field );
 		}
 
 		$show_label  = self::should_show_label( $field );
@@ -293,6 +328,11 @@ class FrmProImages {
 	 * @return string
 	 */
 	private static function get_remaining_choices_text( $field, $choice ) {
+		if ( in_array( FrmField::get_field_type( $field ), array( 'radio', 'checkbox' ), true ) && 'buttons' === FrmField::get_option( $field, 'image_options' ) ) {
+			$value = FrmFieldsHelper::get_value_from_array( $choice, '', $field );
+			return FrmProChoiceButtonsController::get_remaining_choices_text( $field, $value );
+		}
+
 		if ( ! FrmProFieldsHelper::should_show_remaining_choices( $field ) || ! FrmField::get_option( $field, 'set_choices_limit' ) || empty( $choice['limit'] ) ) {
 			return '';
 		}
@@ -315,6 +355,8 @@ class FrmProImages {
 	 * @return bool
 	 */
 	private static function should_show_label( $field ) {
+		$show = FrmProChoiceButtonsController::field_should_show_label( empty( $field['hide_image_text'] ), compact( 'field' ) );
+
 		/**
 		 * Allows showing or hiding image label from custom code.
 		 *
@@ -323,7 +365,7 @@ class FrmProImages {
 		 * @param bool  $show Set to `true` to show.
 		 * @param array $args The arguments. Contains `field`.
 		 */
-		return apply_filters( 'frm_pro_field_should_show_label', empty( $field['hide_image_text'] ), compact( 'field' ) );
+		return apply_filters( 'frm_pro_field_should_show_label', $show, compact( 'field' ) );
 	}
 
 	/**
@@ -361,7 +403,8 @@ class FrmProImages {
 	 * @param array  $field
 	 */
 	public static function get_image_option_classes( $classes, $field ) {
-		return $classes . self::get_option_classes_from_field( $field );
+		$classes .= self::get_option_classes_from_field( $field );
+		return FrmProChoiceButtonsController::add_field_classes( $classes, $field );
 	}
 
 	/**
@@ -411,6 +454,10 @@ class FrmProImages {
 	 * @return array|string
 	 */
 	public static function display( $field, $value, $atts ) {
+		if ( FrmProChoiceImagesHelper::has_images( $field ) ) {
+			return FrmProChoiceImagesHelper::display( $field, $value, $atts );
+		}
+
 		$multiple_values = is_array( $value );
 		$f_values        = array();
 		$f_labels        = array();
@@ -423,7 +470,7 @@ class FrmProImages {
 
 			$f_labels[ $opt_key ] = $opt['label'] ?? reset( $opt );
 			$f_values[ $opt_key ] = $opt['value'] ?? $f_labels[ $opt_key ];
-			$f_images[ $opt_key ] = $opt['image'] ?? 0;
+			$f_images[ $opt_key ] = 'id' === trim( $atts['show'] ?? '' ) ? ( $opt['file'] ?? $opt['image'] ?? 0 ) : ( $opt['image'] ?? 0 );
 			unset( $opt_key, $opt );
 		}
 

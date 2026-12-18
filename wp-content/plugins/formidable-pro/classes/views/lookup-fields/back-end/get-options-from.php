@@ -10,6 +10,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</label>
 	<?php } ?>
 
+	<?php
+	if ( class_exists( 'FrmBuilderSelectHelper' ) ) {
+		$form_options = array( '' => __( 'Select Form', 'formidable' ) );
+
+		foreach ( $lookup_args['form_list'] as $form_opts ) {
+			$form_options[ $form_opts->id ] = FrmProFormsHelper::get_form_name( $form_opts, 30 );
+		}
+		FrmBuilderSelectHelper::render(
+			array(
+				'class'          => 'frm_get_values_form',
+				'id'             => 'get_values_form_' . $field['id'],
+				'name'           => 'field_options[get_values_form_' . $field['id'] . ']',
+				'data-fieldtype' => $field['type'],
+			),
+			$form_options,
+			$field['get_values_form'] ?? ''
+		);
+	} else {
+		?>
 	<select class="frm_get_values_form" id="get_values_form_<?php echo absint( $field['id'] ); ?>" name="field_options[get_values_form_<?php echo esc_attr( $field['id'] ); ?>]" data-fieldtype="<?php echo esc_attr( $field['type'] ); ?>">
 		<option value=""><?php esc_html_e( 'Select Form', 'formidable' ); ?></option>
 		<?php
@@ -24,6 +43,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 		}
 		?>
 	</select>
+		<?php
+	}
+	?>
 </p>
 
 <p class="frm6 frm_form_field">

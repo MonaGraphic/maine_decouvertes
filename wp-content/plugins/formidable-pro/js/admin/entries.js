@@ -11,6 +11,162 @@
 
 	const __ = wp.i18n.__;
 
+	const selectAll = createSelectAll();
+
+	/**
+	 * Offers to select every entry the list matches, not only the rows on this page.
+	 *
+	 * Selecting all sends a select_all flag and a nonce with the bulk action instead of entry
+	 * ids. The server works out which entries the search matches, so the request stays the same
+	 * size however many entries there are.
+	 *
+	 * @since 7.1
+	 *
+	 * @return {Object} The selection, which reads as nothing selected when the list has no table.
+	 */
+	function createSelectAll() {
+		const data = 'undefined' === typeof frmEntriesData ? null : frmEntriesData.selectAll;
+		const form = document.getElementById( 'posts-filter' );
+		const table = form?.querySelector( '.wp-list-table' );
+		const totalElement = document.getElementById( 'frm-entries-total' );
+		const total = totalElement ? parseInt( totalElement.dataset.totalEntries, 10 ) || 0 : 0;
+		const state = { on: false };
+		const selection = {
+			isOn: () => state.on,
+			getTotal: () => total,
+			isFilteredList: () => Boolean( data?.isFilteredList ),
+			setTriggerActions: () => {},
+		};
+
+		if ( ! data || ! table ) {
+			return selection;
+		}
+
+		const rowCheckboxSelector = 'input[name="item-action[]"]';
+		const searchFieldNames = [ 's', 'fid' ];
+		const searchAtLoad = searchFieldNames.map( ( name ) => form.elements[ name ]?.value );
+		const bar = frmDom.div( { className: 'frm-select-all-entries' } );
+		const selectAllField = createHiddenInput( 'select_all', '1' );
+		const triggerActionsField = createHiddenInput( 'trigger_on_delete_entry_actions', 'delete' );
+
+		bar.setAttribute( 'role', 'status' );
+		bar.hidden = true;
+		table.before( bar );
+
+		function createHiddenInput( name, value ) {
+			const input = frmDom.tag( 'input' );
+			input.type = 'hidden';
+			input.name = name;
+			input.value = value;
+			return input;
+		}
+
+		function getRowCheckboxes() {
+			return Array.from( document.querySelectorAll( rowCheckboxSelector ) );
+		}
+
+		function setOn( on ) {
+			state.on = on;
+
+			if ( on ) {
+				form.append( selectAllField );
+				return;
+			}
+
+			selectAllField.remove();
+			triggerActionsField.remove();
+		}
+
+		function clear() {
+			table.querySelectorAll( 'input[type="checkbox"]' ).forEach( ( checkbox ) => {
+				checkbox.checked = false;
+			} );
+			sync();
+		}
+
+		function renderBar( pageCount ) {
+			const { i18n } = data;
+			const link = frmDom.tag( 'button', { className: 'frm-select-all-link' } );
+			link.type = 'button';
+
+			if ( state.on ) {
+				link.textContent = i18n.clearSelection;
+				link.addEventListener( 'click', clear );
+				bar.replaceChildren(
+					( selection.isFilteredList() ? i18n.allMatchingSelected : i18n.allSelected ).replace( '%d', total ),
+					' ',
+					link
+				);
+				return;
+			}
+
+			link.textContent = ( selection.isFilteredList() ? i18n.selectAllMatching : i18n.selectAllEntries ).replace( '%d', total );
+			link.addEventListener( 'click', () => {
+				setOn( true );
+				sync();
+			} );
+			bar.replaceChildren( i18n.allOnPage.replace( '%d', pageCount ), ' ', link );
+		}
+
+		function sync() {
+			const checkboxes = getRowCheckboxes();
+			const allOnPage = checkboxes.length > 0 && checkboxes.every( ( checkbox ) => checkbox.checked );
+
+			if ( ! allOnPage ) {
+				setOn( false );
+			}
+
+			bar.hidden = ! allOnPage || total <= checkboxes.length;
+
+			if ( ! bar.hidden ) {
+				renderBar( checkboxes.length );
+			}
+		}
+
+		// WordPress ticks the rows from the header checkbox without firing change events, so check after each click.
+		table.addEventListener( 'click', ( event ) => {
+			if ( event.target.matches( 'input[type="checkbox"]' ) ) {
+				setTimeout( sync, 0 );
+			}
+		} );
+
+		form.addEventListener( 'submit', ( event ) => {
+			if ( ! state.on ) {
+				return;
+			}
+
+			// Only Apply applies a bulk action. Searching or paging with every entry selected must not delete them.
+			if ( ! [ 'doaction', 'doaction2' ].includes( event.submitter?.id ) ) {
+				setOn( false );
+				return;
+			}
+
+			form.append( createHiddenInput( 'select_all_nonce', data.nonce ) );
+
+			// The search is what selects the entries, so send the one the list is showing, not text typed since.
+			searchFieldNames.forEach( ( name, index ) => {
+				if ( form.elements[ name ] ) {
+					form.elements[ name ].value = searchAtLoad[ index ];
+				}
+			} );
+
+			// The rows on this page are only part of the selection, so leave their ids out of the request.
+			getRowCheckboxes().forEach( ( checkbox ) => {
+				checkbox.disabled = true;
+			} );
+		} );
+
+		selection.setTriggerActions = ( trigger ) => {
+			if ( trigger ) {
+				form.append( triggerActionsField );
+				return;
+			}
+			triggerActionsField.remove();
+		};
+
+		return selection;
+	}
+
 	function confirmDeleteAllEntriesModal( args ) {
 		const self = this;
 		const { link, initModal } = args;
@@ -32,12 +188,9 @@
 			entriesCount: 0,
 		};
 
-		this.deleteAllFormEntries = false;
-
 		this.countEntries = function () {
-			if ( null !== link.getAttribute( 'data-total-entries' ) ) {
-				self.modalOptions.entriesCount = parseInt( link.getAttribute( 'data-total-entries' ), 10 );
-				self.deleteAllFormEntries = true;
+			if ( selectAll.isOn() ) {
+				self.modalOptions.entriesCount = selectAll.getTotal();
 				return self.modalOptions.entriesCount;
 			}
 
@@ -64,18 +217,6 @@
 
 			const copy = window.frmDom.tag( 'span' );
 			copy.innerHTML = link.getAttribute( 'data-frmverify' );
-
-			if ( false === self.deleteAllFormEntries ) {
-				if ( 1 === self.modalOptions.entriesCount ) {
-					copy.innerHTML = link
-						.getAttribute( 'data-frmverify' )
-						.replace( 'ALL entries', 'The selected entry' );
-				} else {
-					copy.innerHTML = link
-						.getAttribute( 'data-frmverify' )
-						.replace( 'ALL entries', 'The selected entries' );
-				}
-			}
 
 			return ( self.modalOptions.copy = copy );
 		};
@@ -110,6 +251,14 @@
 		};
 
 		this.updateOnDeleteURL = function ( triggerOnDeleteActions = true ) {
+			if ( selectAll.isOn() ) {
+				// Bulk delete submits the list's form, so the choice goes in a field. The button still needs the
+				// link's href, because that is what tells the bulk delete handler to submit the form.
+				selectAll.setTriggerActions( true === triggerOnDeleteActions );
+				self.confirmButton.setAttribute( 'href', link.getAttribute( 'href' ) );
+				return;
+			}
+
 			let redirectURL = link.getAttribute( 'href' );
 			if ( triggerOnDeleteActions ) {
 				redirectURL += '&trigger_on_delete_entry_actions=delete';
@@ -123,11 +272,7 @@
 				self.confirmButton.classList.remove( 'frm-btn-inactive' );
 				self.confirmButton.classList.add( 'dismiss' );
 				const triggerActionsOnDeleteEl = document.getElementById( 'frm_trigger_on_delete_entry_actions' );
-				if ( triggerActionsOnDeleteEl ) {
-					self.updateOnDeleteURL( triggerActionsOnDeleteEl.checked );
-				} else {
-					self.updateOnDeleteURL( link.getAttribute( 'data-total-entries' ) );
-				}
+				self.updateOnDeleteURL( triggerActionsOnDeleteEl ? triggerActionsOnDeleteEl.checked : false );
 				return;
 			}
 			self.confirmButton.setAttribute( 'href', '#' );
@@ -164,10 +309,9 @@
 			copyWrapper.append( window.frmDom.tag( 'h2', self.getHeading() ) );
 			copyWrapper.append( self.getCopy() );
 			copyWrapper.append( self.getConfirmationInput() );
-			if (
-				link.getAttribute( 'data-total-entries' ) &&
-				( 'undefined' === typeof frmEntriesData || frmEntriesData.hasPostAction === '0' )
-			) {
+			const deletesWholeForm = selectAll.isOn() && ! selectAll.isFilteredList();
+
+			if ( deletesWholeForm && ( 'undefined' === typeof frmEntriesData || frmEntriesData.hasPostAction === '0' ) ) {
 				copyWrapper.append( self.getOnDeleteActionsTriggerCheckbox() );
 			}
 

@@ -149,13 +149,17 @@ class FrmProAddonsController extends FrmAddonsController {
 	/**
 	 * @since 4.06
 	 * @since 5.0.03 added $force_type parameter.
+	 * @since 7.0 added $license parameter.
 	 *
-	 * @param bool $force_type return type instead of checking expiration or code so "expired" or "grandfathered" are never returned.
+	 * @param bool   $force_type return type instead of checking expiration or code so "expired" or "grandfathered" are never returned.
+	 * @param string $license    The license to look up. Required while a license is being activated,
+	 *                           because Pro is not authorized yet at that point, so FrmFormApi would
+	 *                           fall back to the unlicensed request and always report a free license.
 	 *
 	 * @return string
 	 */
-	public static function license_type( $force_type = false ) {
-		$api    = new FrmFormApi();
+	public static function license_type( $force_type = false, $license = '' ) {
+		$api    = new FrmFormApi( $license ? $license : null );
 		$addons = $api->get_api_info();
 		$type   = 'free';
 
@@ -192,11 +196,14 @@ class FrmProAddonsController extends FrmAddonsController {
 
 	/**
 	 * @since 5.0.03
+	 * @since 7.0 added $license parameter.
+	 *
+	 * @param string $license The license to look up. See FrmProAddonsController::license_type.
 	 *
 	 * @return string "Basic", "Plus", "Starter", "Business" or "Elite" depending on license type. "Premium" by default if type can not be determined.
 	 */
-	public static function get_readable_license_type() {
-		$license_type = self::license_type( true );
+	public static function get_readable_license_type( $license = '' ) {
+		$license_type = self::license_type( true, $license );
 
 		if ( str_starts_with( $license_type, 'views-' ) ) {
 			// Remove "views-" from license type if it exists.

@@ -321,42 +321,30 @@ class FrmProEntryMetaHelper {
 		$join_fields = FrmField::get_all_types_in_form( $form_id, 'data' );
 
 		if ( ! $join_fields ) {
+			// No join field to filter $selected_field's entries by the observed value.
+			self::meta_without_join( $selected_field, $this_field, $metas );
 			return;
 		}
 
-		foreach ( $join_fields as $jf ) {
-			if ( isset( $jf->field_options['form_select'] ) && isset( $observed_info->field_options['form_select'] ) && $jf->field_options['form_select'] == $observed_info->field_options['form_select'] ) {
-				$join_field = $jf->id;
-			}
-		}
+		$join_field = self::get_join_field_id( $join_fields, $observed_info, $form_id );
 
-		if ( ! isset( $join_field ) ) {
+		if ( ! $join_field ) {
+			// The form has Dynamic fields, but none of them link to the observed field's form.
+			self::meta_without_join( $selected_field, $this_field, $metas );
 			return;
 		}
 
-		$observed_field_val = array_filter( (array) $observed_field_val );
-		$query              = array( 'field_id' => (int) $join_field );
-		$sub_query          = array( 'it.meta_value' => $observed_field_val );
-
-		foreach ( $observed_field_val as $obs_val ) {
-			$sub_query['or']                 = 1;
-			$sub_query['it.meta_value LIKE'] = ':"' . $obs_val . '"';
+		if ( absint( $join_field ) === absint( $observed_info->field_options['form_select'] ) ) {
+			$entry_ids = self::get_observed_entry_ids( $this_field, $join_field, $observed_field_val );
+		} else {
+			$entry_ids = self::get_entry_ids_for_join( $this_field, $join_field, $observed_field_val );
 		}
-
-		$query[] = $sub_query;
-
-		if ( $this_field && ! empty( $this_field->field_options['restrict'] ) ) {
-			$query['e.user_id'] = self::get_entry_id_for_dynamic_opts( array( 'field' => $this_field ) );
-		}
-
-		// The ids of all the entries that have been selected in the linked form
-		$entry_ids = FrmEntryMeta::getEntryIds( $query );
 
 		if ( ! $entry_ids ) {
 			return;
 		}
 
-		if ( $form_id != $selected_field->form_id ) {
+		if ( absint( $form_id ) !== absint( $selected_field->form_id ) ) {
 			// This is a child field so we need to get the child entries
 			$entry_ids = FrmDb::get_col( 'frm_items', array( 'parent_item_id' => $entry_ids ) );
 		}
@@ -370,6 +358,143 @@ class FrmProEntryMetaHelper {
 				' ORDER BY meta_value'
 			);
 		}
+	}
+
+	/**
+	 * Find the Dynamic field that links a form to the entries the observed Dynamic field selects from.
+	 * A field showing the same source field wins. Otherwise any field reading from the same source form
+	 * still links the same entries, it just displays a different field from them.
+	 * When no Dynamic field links them but the observed field reads from the form being filtered,
+	 * its values are already entry ids from that form, so its source field is used to filter by them.
+	 *
+	 * @param array      $join_fields   The Dynamic fields in the form being filtered.
+	 * @param stdClass   $observed_info The observed Dynamic field.
+	 * @param int|string $form_id       The id of the form being filtered.
+	 *
+	 * @return int|string The join field id, or 0 when nothing links the two forms.
+	 */
+	private static function get_join_field_id( $join_fields, $observed_info, $form_id ) {
+		$observed_source = $observed_info->field_options['form_select'] ?? '';
+
+		if ( '' === $observed_source ) {
+			return 0;
+		}
+
+		$observed_form = is_numeric( $observed_source ) ? FrmField::get_type( $observed_source, 'form_id' ) : 0;
+		$join_field    = 0;
+
+		foreach ( $join_fields as $jf ) {
+			$source = $jf->field_options['form_select'] ?? '';
+
+			if ( $source == $observed_source ) {
+				return $jf->id;
+			}
+
+			if ( ! $join_field && $observed_form && is_numeric( $source ) && FrmField::get_type( $source, 'form_id' ) == $observed_form ) {
+				$join_field = $jf->id;
+			}
+		}
+
+		if ( ! $join_field && $observed_form && absint( $observed_form ) === absint( $form_id ) ) {
+			return $observed_source;
+		}
+
+		return $join_field;
+	}
+
+	/**
+	 * Fall back to a Dynamic field's own entries when nothing links its source form to the observed field.
+	 * Still honors $this_field's "restrict to current user" setting like the joined query does.
+	 *
+	 * @param stdClass      $selected_field The field the Dynamic field pulls its options from.
+	 * @param stdClass|null $this_field     The dependent Dynamic field.
+	 * @param array         $metas          The meta rows to populate.
+	 *
+	 * @return void
+	 */
+	private static function meta_without_join( $selected_field, $this_field, &$metas ) {
+		if ( ! $this_field || ! FrmField::is_field_type( $this_field, 'data' ) ) {
+			return;
+		}
+
+		$query = array( 'field_id' => (int) $selected_field->id );
+
+		if ( ! empty( $this_field->field_options['restrict'] ) ) {
+			$query['e.user_id'] = self::get_entry_id_for_dynamic_opts( array( 'field' => $this_field ) );
+		}
+
+		$entry_ids = FrmEntryMeta::getEntryIds( $query );
+
+		if ( $entry_ids ) {
+			$metas = FrmEntryMeta::getAll(
+				array(
+					'item_id'  => $entry_ids,
+					'field_id' => $selected_field->id,
+				),
+				' ORDER BY meta_value'
+			);
+		}
+	}
+
+	/**
+	 * @since 7.2
+	 *
+	 * @param stdClass|null $field
+	 * @param string        $join_field
+	 * @param array|string  $observed_field_val
+	 *
+	 * @return array
+	 */
+	private static function get_entry_ids_for_join( $field, $join_field, $observed_field_val ) {
+		$observed_field_val = array_filter( (array) $observed_field_val );
+		$query              = array( 'field_id' => (int) $join_field );
+		$sub_query          = array( 'it.meta_value' => $observed_field_val );
+
+		foreach ( $observed_field_val as $obs_val ) {
+			$sub_query['or']                 = 1;
+			$sub_query['it.meta_value LIKE'] = ':"' . $obs_val . '"';
+		}
+
+		$query[] = $sub_query;
+
+		if ( $field && ! empty( $field->field_options['restrict'] ) ) {
+			$query['e.user_id'] = self::get_entry_id_for_dynamic_opts( array( 'field' => $field ) );
+		}
+
+		// The ids of all the entries that have been selected in the linked form
+		return FrmEntryMeta::getEntryIds( $query );
+	}
+
+	/**
+	 * When the observed value is already a list of entry ids from the linked form, only keep
+	 * the ids that have a value for the observed field's linked field. This prevents
+	 * reading another form's entries by passing an arbitrary entry id.
+	 *
+	 * @since 7.2
+	 *
+	 * @param stdClass|null $field              The dependent field, used for the restrict to current user setting.
+	 * @param string        $join_field         The id of the field the observed field pulls its options from.
+	 * @param array|string  $observed_field_val The observed entry id or ids.
+	 *
+	 * @return array
+	 */
+	private static function get_observed_entry_ids( $field, $join_field, $observed_field_val ) {
+		$observed_entry_ids = array_filter( array_map( 'absint', (array) $observed_field_val ) );
+
+		if ( ! $observed_entry_ids ) {
+			return array();
+		}
+
+		$query = array(
+			'field_id'   => (int) $join_field,
+			'it.item_id' => $observed_entry_ids,
+		);
+
+		if ( $field && ! empty( $field->field_options['restrict'] ) ) {
+			$query['e.user_id'] = self::get_entry_id_for_dynamic_opts( array( 'field' => $field ) );
+		}
+
+		return FrmEntryMeta::getEntryIds( $query );
 	}
 
 	/**

@@ -118,6 +118,22 @@ class FrmProFieldRange extends FrmFieldType {
 		return $value_position;
 	}
 
+	/**
+	 * Renders slider settings after the standard field options.
+	 *
+	 * @since 7.2
+	 *
+	 * @param array $field   Field settings.
+	 * @param array $display Display settings.
+	 * @param array $values  Form values.
+	 *
+	 * @return void
+	 */
+	public function show_options( $field, $display, $values ) {
+		parent::show_options( $field, $display, $values );
+		FrmProSliderFieldOptionsController::render_field_options( $field );
+	}
+
 	protected function builder_text_field( $name = '' ) {
 		if ( is_object( $this->field ) ) {
 			$min = FrmField::get_option( $this->field, 'minnum' );
@@ -137,7 +153,7 @@ class FrmProFieldRange extends FrmFieldType {
 		}
 
 		$type  = $is_range_slider ? 'hidden' : 'range';
-		$input = '<div class="frm_range_container">';
+		$input = '<div class="' . esc_attr( $this->get_range_container_class() ) . '">';
 
 		if ( ! $show_value_at_bottom ) {
 			$input .= $output;
@@ -166,14 +182,26 @@ class FrmProFieldRange extends FrmFieldType {
 	}
 
 	/**
+	 * Get the Min Gap setting. A saved 0 is a valid setting that lets the handles meet,
+	 * so only a blank or non-numeric setting falls back to the default.
+	 *
+	 * @since 7.0
+	 *
+	 * @return float
+	 */
+	private function get_min_gap() {
+		$min_gap = FrmField::get_option( $this->field, 'mingap' );
+		return is_numeric( $min_gap ) ? max( 0, floatval( $min_gap ) ) : self::DEFAULT_MIN_GAP;
+	}
+
+	/**
 	 * @since 6.23
 	 *
 	 * @return array
 	 */
 	private function get_gap_data_atts() {
-		$min_gap = FrmField::get_option( $this->field, 'mingap' );
+		$min_gap = $this->get_min_gap();
 		$max_gap = FrmField::get_option( $this->field, 'maxgap' );
-		$min_gap = $min_gap ? $min_gap : self::DEFAULT_MIN_GAP;
 
 		$min  = FrmField::get_option( $this->field, 'minnum' );
 		$max  = FrmField::get_option( $this->field, 'maxnum' );
@@ -403,14 +431,16 @@ class FrmProFieldRange extends FrmFieldType {
 	}
 
 	protected function extra_field_opts() {
-		return array(
-			'minnum'            => self::DEFAULT_MIN,
-			'maxnum'            => self::DEFAULT_MAX,
-			'step'              => self::DEFAULT_STEP,
-			'show_slider_range' => '',
-			'value_position'    => '',
-			'mingap'            => self::DEFAULT_MIN_GAP,
-			'maxgap'            => self::DEFAULT_MAX,
+		return FrmProSliderFieldOptions::add_default_field_opts(
+			array(
+				'minnum'            => self::DEFAULT_MIN,
+				'maxnum'            => self::DEFAULT_MAX,
+				'step'              => self::DEFAULT_STEP,
+				'show_slider_range' => '',
+				'value_position'    => '',
+				'mingap'            => self::DEFAULT_MIN_GAP,
+				'maxgap'            => self::DEFAULT_MAX,
+			)
 		);
 	}
 
@@ -434,7 +464,7 @@ class FrmProFieldRange extends FrmFieldType {
 
 		$output = $this->output_selected_value( $default );
 		$output = apply_filters( 'frm_range_output', $output, array( 'field' => $this->field ) );
-		$input  = '<div class="frm_range_container">';
+		$input  = '<div class="' . esc_attr( $this->get_range_container_class() ) . '">';
 
 		$show_value_at_bottom = str_contains( $this->get_value_position(), 'bottom' );
 		$output               = '<div>' . $output . '</div>';
@@ -535,6 +565,34 @@ class FrmProFieldRange extends FrmFieldType {
 	}
 
 	/**
+	 * Classes for the slider container.
+	 *
+	 * The number boxes of a slider with Precise Input stand in for the value label,
+	 * and used to sit to the right of the bar whatever Value Position was chosen. When
+	 * a position has been chosen explicitly, these classes let slider.css honor it. A
+	 * field that never had one keeps the boxes beside the bar.
+	 *
+	 * @since 7.2
+	 *
+	 * @return string
+	 */
+	private function get_range_container_class() {
+		$class = 'frm_range_container';
+
+		if ( FrmField::get_option( $this->field, 'is_range_slider' ) ) {
+			return $class;
+		}
+
+		$position = FrmField::get_option( $this->field, 'value_position' );
+
+		if ( ! FrmProSliderFieldOptions::get( $this->field, FrmProSliderFieldOptions::PRECISE_INPUT ) || ! preg_match( '/^(top|bottom)-(left|center|right)$/', (string) $position, $parts ) ) {
+			return $class;
+		}
+
+		return $class . ' frmpro-numbers-' . $parts[1] . ' frmpro-numbers-' . $parts[2];
+	}
+
+	/**
 	 * @since 6.20
 	 *
 	 * @param string $output
@@ -589,11 +647,12 @@ class FrmProFieldRange extends FrmFieldType {
 	/**
 	 * @since 6.23
 	 *
-	 * @param string $default The default value, used when the field has no value of its own.
+	 * @param string $default    The default value, used when the field has no value of its own.
+	 * @param bool   $is_builder Whether the slider is on the builder canvas.
 	 *
 	 * @return string
 	 */
-	private function get_range_slider_html( $default = '' ) {
+	private function get_range_slider_html( $default = '', $is_builder = false ) {
 		$min_value = FrmField::get_option( $this->field, 'minnum' );
 		$min_value = floatval( $min_value ? $min_value : self::DEFAULT_MIN );
 		$max_value = FrmField::get_option( $this->field, 'maxnum' );
@@ -602,6 +661,7 @@ class FrmProFieldRange extends FrmFieldType {
 		$max_gap   = floatval( $max_gap ? $max_gap : $max_value - $min_value );
 		// A saved gap wider than the min/max span would render the handle past the track.
 		$max_gap = min( $max_gap, $max_value - $min_value );
+		$min_gap = min( $this->get_min_gap(), $max_value - $min_value );
 
 		// Position the handles from the current value (e.g. when editing an
 		// entry) so the slider is correct on load, before the JS syncs it.
@@ -621,27 +681,74 @@ class FrmProFieldRange extends FrmFieldType {
 		$values = is_array( $value ) ? array_values( $value ) : explode( ',', (string) $value );
 		$low    = isset( $values[0] ) && is_numeric( $values[0] ) ? floatval( $values[0] ) : $min_value;
 		$high   = isset( $values[1] ) && is_numeric( $values[1] ) ? floatval( $values[1] ) : $max_value;
-		$low    = max( $low, $min_value );
-		$high   = min( $high, $low + $max_gap, $max_value );
+
+		// A stored entry value can fall outside the slider's current range after the Min/Max Value
+		// settings are narrowed post submission. $low was only ever floored at the min, never
+		// capped at the max, so a start value above a narrowed max positioned the handle past the
+		// end of the track (min_pos over 100%) instead of visibly collapsed at the end.
+		$low  = max( $low, $min_value );
+		$low  = min( $low, $max_value );
+		$high = min( $high, $low + $max_gap, $max_value );
 
 		// An end value below the start value is not a supported range. Collapse the handles rather
 		// than swapping them, so the preview reads as no range at all instead of a valid looking
 		// one, and the filled section is never given a negative width.
 		$high = max( $high, $low );
 
-		$span    = $max_value - $min_value;
-		$min_pos = ( $low - $min_value ) / $span * 100;
-		$max_pos = ( $high - $min_value ) / $span * 100;
+		$span = $max_value - $min_value;
 
-		$value_html = $this->get_range_slider_value_html( $this->format_min_max_value( $low ), $this->format_min_max_value( $high ) );
+		// With no span (Min Value equal to or above Max Value) there is no track to position on,
+		// so both handles stay at the end of it.
+		$min_pos = 100;
+		$max_pos = 100;
+
+		if ( $span > 0 ) {
+			$min_pos = ( $low - $min_value ) / $span * 100;
+			$max_pos = ( $high - $min_value ) / $span * 100;
+		}
+
+		$value_html = $this->get_range_slider_value_html( $low, $high, $is_builder );
 
 		$value_html  = $this->add_classes_to_displayed_value( $value_html );
-		$slider_html = '
+		$shared_atts = array(
+			'tabindex'      => 0,
+			'role'          => 'slider',
+			'aria-valuemin' => $min_value,
+			'aria-valuemax' => $max_value,
+		);
+		// A handle's own travel never crosses the other handle's min-gap boundary -- the JS
+		// pushes the other handle along instead of stopping at it, so this handle's real
+		// reachable extent is min_gap away from the field's own min/max, not a live value
+		// tied to the other handle's current position. Widened against the actual rendered
+		// value too -- a Start/End Value setting isn't validated against the gap, so the
+		// initial $low/$high can otherwise render outside this bound (aria-valuenow outside
+		// aria-valuemin/valuemax) until the first drag/keypress snaps it back in bounds.
+		$min_handle_atts = FrmAppHelper::array_to_html_params(
+			array_merge(
+				$shared_atts,
+				array(
+					'aria-valuenow' => $low,
+					'aria-valuemax' => max( $max_value - $min_gap, $low ),
+					'aria-label'    => __( 'Minimum value', 'formidable-pro' ),
+				)
+			)
+		);
+		$max_handle_atts = FrmAppHelper::array_to_html_params(
+			array_merge(
+				$shared_atts,
+				array(
+					'aria-valuenow' => $high,
+					'aria-valuemin' => min( $min_value + $min_gap, $high ),
+					'aria-label'    => __( 'Maximum value', 'formidable-pro' ),
+				)
+			)
+		);
+		$slider_html     = '
 		<div class="frm-slider-wrapper">
 			<div class="frm-slider-track"></div>
 			<div class="frm-slider-range" style="left: ' . esc_attr( $min_pos ) . '%; width: ' . esc_attr( $max_pos - $min_pos ) . '%;"></div>
-			<div class="frm-slider-handle min-handle" style="left: ' . esc_attr( $min_pos ) . '%;"></div>
-			<div class="frm-slider-handle max-handle" style="right:' . esc_attr( 100 - $max_pos ) . '%;"></div>
+			<div class="frm-slider-handle min-handle" style="left: ' . esc_attr( $min_pos ) . '%;"' . $min_handle_atts . '></div>
+			<div class="frm-slider-handle max-handle" style="right:' . esc_attr( 100 - $max_pos ) . '%;"' . $max_handle_atts . '></div>
 		</div>
 		';
 
@@ -660,24 +767,34 @@ class FrmProFieldRange extends FrmFieldType {
 	 *
 	 * @param float $min_value
 	 * @param float $max_value
+	 * @param bool  $is_builder Whether the values are on the builder canvas.
 	 *
 	 * @return string
 	 */
-	private function get_range_slider_value_html( $min_value, $max_value ) {
+	private function get_range_slider_value_html( $min_value, $max_value, $is_builder = false ) {
 		$pre  = $this->format_unit( 'prepend', false );
 		$unit = $this->format_unit( 'append', false );
 
-		$html  = '<div>';
-		$html .= wp_kses_post( $pre );
-		$html .= '<span class="min-value">' . esc_html( $min_value ) . '</span>';
-		$html .= ' ';
-		$html .= '<span>-</span>';
-		$html .= ' ';
-		$html .= wp_kses_post( $pre );
-		$html .= '<span class="max-value">' . esc_html( $max_value ) . '</span>';
-		$html .= wp_kses_post( $unit );
+		if ( ! $is_builder && FrmProSliderFieldOptions::get( $this->field, FrmProSliderFieldOptions::PRECISE_INPUT ) ) {
+			return '<div><span hidden class="min-value">' . esc_html( $min_value ) . '</span><span hidden class="max-value">' . esc_html( $max_value ) . '</span>' . $pre . FrmProSliderFieldHelper::precise_input_html( $this->field, array( $min_value, $max_value ) ) . $unit . '</div>';
+		}
 
-		return $html . '</div>';
+		$values    = array( $min_value, $max_value );
+		$min_value = $this->format_min_max_value( $min_value );
+		$max_value = $this->format_min_max_value( $max_value );
+		$html      = '<div>';
+		$html     .= wp_kses_post( $pre );
+		$html     .= '<span class="min-value">' . esc_html( $min_value ) . '</span>';
+		$html     .= ' ';
+		$html     .= '<span>-</span>';
+		$html     .= ' ';
+		$html     .= wp_kses_post( $pre );
+		$html     .= '<span class="max-value">' . esc_html( $max_value ) . '</span>';
+		$html     .= wp_kses_post( $unit );
+
+		$html .= '</div>';
+
+		return $is_builder ? FrmProSliderFieldHelper::builder_value_html( $this->field, $html, $values ) : $html;
 	}
 
 	/**
@@ -690,7 +807,7 @@ class FrmProFieldRange extends FrmFieldType {
 	 */
 	private function output_selected_value( $default, $is_builder = false ) {
 		if ( FrmField::get_option( $this->field, 'is_range_slider' ) ) {
-			return $this->get_range_slider_html( $default );
+			return $this->get_range_slider_html( $default, $is_builder );
 		}
 
 		$value = FrmField::get_option( $this->field, 'value' );
@@ -705,7 +822,16 @@ class FrmProFieldRange extends FrmFieldType {
 			$starting_value = FrmProCurrencyHelper::maybe_format_currency( $starting_value, $this->field, array() );
 		}
 
-		$num  = '<span class="frm_range_value">' . esc_html( $starting_value ) . '</span>';
+		$num = '<span class="frm_range_value">' . esc_html( $starting_value ) . '</span>';
+
+		if ( ! $is_builder && FrmProSliderFieldOptions::get( $this->field, FrmProSliderFieldOptions::PRECISE_INPUT ) ) {
+			$num = '<span hidden class="frm_range_value">' . esc_html( $starting_value ) . '</span>' . FrmProSliderFieldHelper::precise_input_html( $this->field, array( $this->get_mid_value( $value === '' || $value === false ? $default : $value ) ), $is_builder );
+		}
+
+		if ( $is_builder ) {
+			$num = FrmProSliderFieldHelper::builder_value_html( $this->field, $num, array( $this->get_mid_value( $value === '' || $value === false ? $default : $value ) ) );
+		}
+
 		$pre  = $this->format_unit( 'prepend', $is_builder );
 		$unit = $this->format_unit( 'append', $is_builder );
 

@@ -85,7 +85,7 @@ class FrmProFormState {
 	private static function get_state_from_request() {
 		$encrypted_state = FrmAppHelper::get_post_param( 'frm_state', '', 'sanitize_text_field' );
 
-		if ( ! $encrypted_state ) {
+		if ( ! $encrypted_state || is_array( $encrypted_state ) ) {
 			return false;
 		}
 

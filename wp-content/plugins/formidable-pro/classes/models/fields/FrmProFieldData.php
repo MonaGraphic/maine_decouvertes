@@ -50,10 +50,13 @@ class FrmProFieldData extends FrmFieldType {
 
 	protected function extra_field_opts() {
 		return array(
-			'data_type'       => 'select',
-			'restrict'        => 0,
-			'option_order'    => 'ascending',
-			'get_values_form' => '',
+			'data_type'         => 'select',
+			'restrict'          => 0,
+			'option_order'      => 'ascending',
+			'get_values_form'   => '',
+			'hide_image_text'   => 0,
+			'image_size'        => '',
+			'image_label_field' => 0,
 		);
 	}
 
@@ -120,6 +123,8 @@ class FrmProFieldData extends FrmFieldType {
 
 		include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/options-form-before.php';
 
+		FrmProChoiceImagesHelper::show_settings( $field );
+
 		if ( $data_type !== 'select' ) {
 			return;
 		}
@@ -167,6 +172,10 @@ class FrmProFieldData extends FrmFieldType {
 	 * @return array|string
 	 */
 	protected function prepare_display_value( $value, $atts ) {
+		if ( empty( $atts['saved_value'] ) && in_array( $atts['show'] ?? '', array( '', false, 'label' ), true ) && FrmProChoiceImagesHelper::has_images( $this->field ) ) {
+			return FrmProChoiceImagesHelper::display( $this->field, $value, $atts );
+		}
+
 		if ( ! isset( $this->field->field_options['form_select'] ) || $this->field->field_options['form_select'] === 'taxonomy' ) {
 			return $value;
 		}

@@ -183,7 +183,26 @@ class FrmEntriesListHelper extends FrmListHelper {
 			$s_query = FrmProEntriesHelper::get_search_str( $s_query, $s, $form_id, $fid );
 		}
 
+		$this->add_status_to_query( $s_query );
+
 		return apply_filters( 'frm_entries_list_query', $s_query, compact( 'form_id' ) );
+	}
+
+	/**
+	 * Spam entries are only listed in the Spam tab.
+	 *
+	 * @since 7.0
+	 *
+	 * @param array $s_query
+	 *
+	 * @return void
+	 */
+	protected function add_status_to_query( &$s_query ) {
+		if ( FrmSpamEntriesController::is_spam_tab() ) {
+			$s_query['it.is_draft'] = FrmSpamEntriesHelper::SPAM_ENTRY_STATUS;
+		} else {
+			$s_query[] = FrmSpamEntriesHelper::get_exclude_spam_where();
+		}
 	}
 
 	/**
@@ -201,6 +220,11 @@ class FrmEntriesListHelper extends FrmListHelper {
 	 * @return void
 	 */
 	public function no_items() {
+		if ( FrmSpamEntriesController::is_spam_tab() ) {
+			echo '<p>' . esc_html__( 'No spam entries found.', 'formidable' ) . '</p>';
+			return;
+		}
+
 		$s = self::get_param(
 			array(
 				'param'    => 's',
@@ -238,8 +262,6 @@ class FrmEntriesListHelper extends FrmListHelper {
 			$has_form = FrmForm::getAll( array(), '', 1 );
 			$has_form = ! empty( $has_form );
 		}
-
-		$colspan = $this->get_column_count();
 
 		include FrmAppHelper::plugin_path() . '/classes/views/frm-entries/no_entries.php';
 	}
@@ -367,6 +389,7 @@ class FrmEntriesListHelper extends FrmListHelper {
 		list( $columns, $hidden, , $primary ) = $this->get_column_info();
 		$action_col                           = false;
 		$action_columns                       = $this->get_action_columns();
+		$form_id                              = $this->params['form'] ? $this->params['form'] : 0;
 
 		foreach ( $columns as $column_name => $column_display_name ) {
 			$class = $column_name . ' column-' . $column_name;
@@ -377,14 +400,13 @@ class FrmEntriesListHelper extends FrmListHelper {
 
 			if ( in_array( $column_name, $hidden, true ) ) {
 				$class .= ' hidden';
-			} elseif ( ! $action_col && ! in_array( $column_name, $action_columns, true ) ) {
+			} elseif ( ! $action_col && ! in_array( preg_replace( '/^(' . $form_id . '_)/', '', $column_name ), $action_columns, true ) ) {
 				$action_col = $column_name;
 			}
 
 			$attributes = 'class="' . esc_attr( $class ) . '"';
 			unset( $class );
 			$attributes       .= ' data-colname="' . $column_display_name . '"';
-			$form_id           = $this->params['form'] ? $this->params['form'] : 0;
 			$this->column_name = preg_replace( '/^(' . $form_id . '_)/', '', $column_name );
 
 			if ( $this->column_name === 'cb' ) {
@@ -410,12 +432,15 @@ class FrmEntriesListHelper extends FrmListHelper {
 	}
 
 	/**
-	 * Get the column names that the logged in user can action on
+	 * Get the columns that can't hold the entry link and row actions. The form and post columns print
+	 * their own link, and a link inside a link leaves the outer one empty.
+	 *
+	 * Column names carry a form ID prefix, so compare them without it.
 	 *
 	 * @return string[]
 	 */
 	private function get_action_columns() {
-		return array( 'cb', 'form_id', 'id', 'post_id' );
+		return array( 'cb', 'form_id', 'post_id' );
 	}
 
 	/**
@@ -434,11 +459,19 @@ class FrmEntriesListHelper extends FrmListHelper {
 				break;
 			case 'name':
 				$val = FrmAppHelper::truncate( strip_tags( $item->{$col_name} ), 100 );
+
+				if ( FrmSpamEntriesHelper::is_spam( $item ) ) {
+					$val = esc_html( $val );
+				}
 				break;
 			case 'created_at':
 			case 'updated_at':
 				$date = FrmAppHelper::get_formatted_time( $item->{$col_name} );
 				$val  = '<abbr title="' . esc_attr( FrmAppHelper::get_formatted_time( $item->{$col_name}, '', 'g:i:s A' ) ) . '">' . $date . '</abbr>';
+				break;
+			case 'spam_reason':
+				$source_label = FrmSpamEntriesHelper::get_source_label( $item );
+				$val          = esc_html( '' !== $source_label ? $source_label : __( 'Not recorded', 'formidable' ) );
 				break;
 			case 'is_draft':
 				$entry_status = FrmEntriesHelper::get_entry_status_label( $item->is_draft );
@@ -566,7 +599,7 @@ class FrmEntriesListHelper extends FrmListHelper {
 			unset( $embedded_field_id );
 		}
 
-		$val = FrmEntriesHelper::prepare_display_value( $item, $field, $atts );
+		$val = FrmEntriesHelper::prepare_display_value( FrmSpamEntriesHelper::get_escaped_entry( $item ), $field, $atts );
 	}
 
 	/**

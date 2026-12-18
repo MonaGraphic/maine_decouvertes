@@ -212,7 +212,7 @@ class FrmProApplication {
 		return array(
 			'termId'    => $this->term->term_id,
 			'slug'      => $this->term->slug,
-			'name'      => $this->term->name,
+			'name'      => wp_specialchars_decode( $this->term->name, ENT_QUOTES ),
 			'editUrl'   => FrmProApplicationsHelper::get_edit_url( $this->term->term_id ),
 			'createdAt' => $this->get_created_at(),
 			'updatedAt' => $this->updated_at,

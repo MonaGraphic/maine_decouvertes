@@ -201,7 +201,19 @@ class FrmProFieldFile extends FrmFieldType {
 	}
 
 	public function validate( $args ) {
-		return FrmProFileField::no_js_validate( array(), $this->field, $args['value'], $args );
+		$errors = FrmProFileField::no_js_validate( array(), $this->field, $args['value'], $args );
+
+		if ( $errors ) {
+			return $errors;
+		}
+
+		foreach ( (array) $args['value'] as $file_id ) {
+			if ( is_numeric( $file_id ) && (int) $file_id > 0 && 'attachment' !== get_post_type( (int) $file_id ) ) {
+				return array( 'field' . $args['id'] => __( 'This file is no longer available. Please upload it again.', 'formidable-pro' ) );
+			}
+		}
+
+		return $errors;
 	}
 
 	/**
@@ -736,7 +748,7 @@ class FrmProFieldFile extends FrmFieldType {
 			$this->field,
 			array(
 				'entry_ids' => $item_ids,
-				'is_draft'  => 'both',
+				'is_draft'  => 'all',
 			)
 		);
 

@@ -109,7 +109,7 @@ class FrmProFileField {
 			'fallbackMessage'  => __( 'Your browser does not support drag and drop file uploads.', 'formidable-pro' ),
 			'fallbackText'     => __( 'Please use the fallback form below to upload your files like in the olden days.', 'formidable-pro' ),
 			/* translators: %s: File size limit (Megabytes). */
-			'fileTooBig'       => sprintf( __( 'That file is too big. It must be less than %sMB.', 'formidable-pro' ), '{{maxFilesize}}' ),
+			'fileTooBig'       => sprintf( __( 'That file is too big. It must be less than %sMB.', 'formidable-pro' ), $file_size ),
 			/* translators: %s: File minimum size limit (Megabytes). */
 			'fileTooSmall'     => sprintf( __( 'That file is too small. It must be greater than %sMB.', 'formidable-pro' ), '{{minFilesize}}' ),
 			'invalidFileType'  => self::get_invalid_file_type_message( $field['name'], $field['invalid'] ),
@@ -123,6 +123,10 @@ class FrmProFileField {
 			'resizeWidth'      => null,
 			'timeout'          => self::get_timeout(),
 		);
+
+		if ( FrmProUploadCaptcha::is_enabled_for_field_form( $field['form_id'] ) ) {
+			$frm_vars['dropzone_loaded'][ $the_id ]['captcha'] = FrmProUploadCaptcha::get_client_options( $field );
+		}
 
 		if ( array_key_exists( 'honeypot', $frm_vars ) && array_key_exists( $form_id, $frm_vars['honeypot'] ) ) {
 			if ( class_exists( 'FrmAntiSpamController' ) ) {
@@ -224,6 +228,10 @@ class FrmProFileField {
 		}
 
 		foreach ( (array) $media_ids as $media_id ) {
+			if ( ! is_numeric( $media_id ) || 'attachment' !== get_post_type( (int) $media_id ) ) {
+				continue;
+			}
+
 			$file = self::get_mock_file( $media_id );
 
 			if ( $file ) {
@@ -922,6 +930,11 @@ class FrmProFileField {
 			return;
 		}
 
+		if ( ! FrmProUploadCaptcha::validate_upload( $field, $errors ) ) {
+			$errors[ 'field' . $field->temp_id ] = __( 'File uploads on this form require JavaScript. Please enable JavaScript and try again.', 'formidable-pro' );
+			return;
+		}
+
 		$response = array(
 			'errors'    => array(),
 			'media_ids' => array(),
@@ -958,6 +971,19 @@ class FrmProFileField {
 
 		$field->temp_id = $field->id;
 		$is_spam        = ! self::ajax_upload_includes_valid_antispam_token( $field, $response['errors'] );
+
+		if ( ! $is_spam ) {
+			$is_spam = ! FrmProUploadCaptcha::validate_upload( $field, $response['errors'] );
+			$grant   = FrmProUploadCaptcha::get_issued_grant();
+
+			if ( $grant ) {
+				// The browser sends it with the next file instead of asking for another CAPTCHA.
+				$response['upload_captcha'] = $grant;
+			} elseif ( FrmProUploadCaptcha::grant_was_rejected() ) {
+				// The browser verifies the file with a new CAPTCHA instead.
+				$response['upload_captcha_retry'] = true;
+			}
+		}
 
 		if ( ! $is_spam ) {
 			foreach ( $_FILES as $file_name => $file ) {
@@ -1045,6 +1071,8 @@ class FrmProFileField {
 				self::add_meta_to_media( $missing_file_ids, 'temporary', $field->id );
 			}
 
+			FrmProUploadSession::record_upload( $new_media_ids );
+
 			$response['media_ids'] = $response['media_ids'] + $new_media_ids;
 			self::sort_errors_from_ids( $response );
 		} elseif ( $errors ) {
@@ -1094,6 +1122,7 @@ class FrmProFileField {
 	 */
 	public static function remove_frm_temporary_meta( $attachment_id, $duplicated_attachment_id ) {
 		delete_post_meta( $duplicated_attachment_id, '_frm_temporary' );
+		delete_post_meta( $duplicated_attachment_id, '_frm_temporary_session' );
 	}
 
 	/**
@@ -2004,6 +2033,7 @@ class FrmProFileField {
 			}
 
 			delete_post_meta( $media_id, '_frm_temporary' );
+			delete_post_meta( $media_id, '_frm_temporary_session' );
 		}
 
 		if ( $unprotected_file_ids ) {
@@ -2599,9 +2629,7 @@ class FrmProFileField {
 			$files_to_update[] = basename( get_attached_file( $file_id ) );
 			$metadata          = wp_get_attachment_metadata( $file_id );
 
-			if ( is_array( $metadata ) && isset( $metadata['sizes'] ) ) {
-				$files_to_update = array_merge( $files_to_update, array_column( $metadata['sizes'], 'file' ) );
-			}
+			$files_to_update = array_merge( $files_to_update, self::get_generated_file_names( $metadata ) );
 		}
 
 		foreach ( $files_to_update as $file ) {
@@ -2627,17 +2655,37 @@ class FrmProFileField {
 	private static function set_size_file_protection( $file_id, $dir, $protected ) {
 		$metadata = wp_get_attachment_metadata( $file_id );
 
-		if ( ! is_array( $metadata ) || empty( $metadata['sizes'] ) ) {
-			return;
-		}
-
-		foreach ( array_column( $metadata['sizes'], 'file' ) as $file ) {
+		foreach ( self::get_generated_file_names( $metadata ) as $file ) {
 			$path = $dir . '/' . $file;
 
 			if ( is_file( $path ) ) {
 				self::set_file_protection( $path, $protected );
 			}
 		}
+	}
+
+	/**
+	 * Get the file names WordPress generated next to an attachment's main file.
+	 * That is every size, plus the unscaled original that WordPress keeps when it scales a large image.
+	 *
+	 * @since 7.1
+	 *
+	 * @param mixed $metadata Attachment metadata.
+	 *
+	 * @return string[]
+	 */
+	private static function get_generated_file_names( $metadata ) {
+		if ( ! is_array( $metadata ) ) {
+			return array();
+		}
+
+		$files = isset( $metadata['sizes'] ) && is_array( $metadata['sizes'] ) ? array_column( $metadata['sizes'], 'file' ) : array();
+
+		if ( ! empty( $metadata['original_image'] ) ) {
+			$files[] = $metadata['original_image'];
+		}
+
+		return $files;
 	}
 
 	/**
@@ -3497,7 +3545,49 @@ class FrmProFileField {
 	 * @return bool
 	 */
 	private static function url_is_already_protected( $url ) {
-		return str_contains( $url, self::file_protocol() );
+		$protocol = self::file_protocol();
+		$position = strpos( $url, $protocol );
+
+		if ( false === $position ) {
+			return false;
+		}
+
+		return false !== self::get_protected_payload_from_url( $url, $protocol, $position );
+	}
+
+	/**
+	 * Pull the base64 payload out of a url that contains the protected file protocol marker, and
+	 * confirm it decodes to a genuine Formidable payload (id:<id>|filename:<filename>).
+	 *
+	 * WordPress core's image_downsize() replaces a non-image attachment's url basename with its
+	 * generated preview filename (e.g. a PDF preview). For a protected file, that basename is our
+	 * base64 token, so core corrupts the url into "/frm_file/<real-filename>". The "/frm_file/"
+	 * marker survives, but the payload after it is no longer valid base64, so a url like that must
+	 * not be treated as already protected, or the corrupted url is passed straight through.
+	 *
+	 * @since 7.0
+	 * @link https://github.com/Strategy11/formidable-pro/issues/2870
+	 *
+	 * @param string $url
+	 * @param string $protocol
+	 * @param int    $position
+	 *
+	 * @return false|string the decoded payload, or false if it isn't a valid protected payload.
+	 */
+	private static function get_protected_payload_from_url( $url, $protocol, $position ) {
+		$payload = substr( $url, $position + strlen( $protocol ) );
+
+		foreach ( array( '?', '&', '#' ) as $terminator ) {
+			$terminator_position = strpos( $payload, $terminator );
+
+			if ( false !== $terminator_position ) {
+				$payload = substr( $payload, 0, $terminator_position );
+			}
+		}
+
+		$decoded = base64_decode( $payload, true );
+
+		return false !== $decoded && str_starts_with( $decoded, 'id:' ) ? $decoded : false;
 	}
 
 	/**
@@ -3682,7 +3772,9 @@ class FrmProFileField {
 	 * @return void
 	 */
 	private static function maybe_protect_metadata_file( $metadata, $attachment_id ) {
-		if ( ! is_array( $metadata ) || empty( $metadata['sizes'] ) ) {
+		$generated_files = self::get_generated_file_names( $metadata );
+
+		if ( ! $generated_files ) {
 			return;
 		}
 
@@ -3709,9 +3801,8 @@ class FrmProFileField {
 
 		$upload_directory = trailingslashit( self::upload_dir_path( $form_id ) );
 
-		foreach ( $metadata['sizes'] as $size_meta ) {
-			$path = $upload_directory . $size_meta['file'];
-			self::set_file_protection( $path, true );
+		foreach ( $generated_files as $file ) {
+			self::set_file_protection( $upload_directory . $file, true );
 		}
 	}
 

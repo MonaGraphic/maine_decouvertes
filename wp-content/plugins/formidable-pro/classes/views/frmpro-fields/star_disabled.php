@@ -17,8 +17,6 @@ for ( $i = 1; $i <= $max; $i++ ) {
 	}
 
 	FrmProAppHelper::get_svg_icon( $star_icon_svg_slug, 'frmsvg', array( 'echo' => true ) );
-
-	?><?php
 }
 ?>
 </div>

@@ -27,9 +27,11 @@ class FrmProFieldRte extends FrmFieldType {
 
 	protected function field_settings_for_type() {
 		$settings = array(
-			'size'      => true,
-			'unique'    => true,
-			'read_only' => true,
+			'size'           => true,
+			'unique'         => true,
+			'read_only'      => true,
+			'clear_on_focus' => true,
+			'invalid'        => true,
 		);
 
 		FrmProFieldsHelper::fill_default_field_display( $settings );
@@ -38,8 +40,396 @@ class FrmProFieldRte extends FrmFieldType {
 
 	protected function extra_field_opts() {
 		return array(
-			'max' => 7,
+			'max'              => 7,
+			'rich_text_editor' => '',
+			'rte_hide_links'   => 0,
+			'rte_hide_source'  => 0,
+			'rte_media'        => 0,
 		);
+	}
+
+	/**
+	 * Describes the HTML that survives the current submitter's sanitizer.
+	 *
+	 * @since 7.2
+	 *
+	 * @param bool $allow_media Whether WordPress media selection is enabled.
+	 *
+	 * @return array
+	 */
+	public static function get_tiptap_policy( $allow_media = false ) {
+		$tags = array(
+			'p',
+			'br',
+			'strong',
+			'b',
+			'em',
+			'i',
+			'u',
+			's',
+			'del',
+			'ins',
+			'ul',
+			'ol',
+			'li',
+			'blockquote',
+			'pre',
+			'code',
+			'hr',
+			'h1',
+			'h2',
+			'h3',
+			'h4',
+			'h5',
+			'h6',
+			'span',
+			'mark',
+			'a',
+			'div',
+		);
+
+		if ( $allow_media ) {
+			$tags[] = 'img';
+		}
+
+		$policy  = array();
+		$samples = array();
+
+		foreach ( $tags as $tag ) {
+			$attributes = array(
+				'class' => 'frm-editor',
+				'id'    => 'frm-editor',
+				'title' => 'Editor',
+				'style' => 'color: #ff0000; background-color: #ffff00; text-align: center; margin-left: 30px;'
+					. ' font-family: Arial; font-size: 18px; line-height: 1.5; font-weight: bold; font-style: italic; text-decoration: underline;',
+			);
+
+			if ( 'a' === $tag ) {
+				$attributes += array(
+					'href'   => 'https://example.com/',
+					'target' => '_blank',
+					'rel'    => 'noopener noreferrer',
+				);
+			} elseif ( 'img' === $tag ) {
+				$attributes += array(
+					'src'    => 'https://example.com/image.jpg',
+					'alt'    => 'Image',
+					'width'  => '100',
+					'height' => '100',
+				);
+			} elseif ( 'ol' === $tag ) {
+				$attributes['start'] = '2';
+			} elseif ( 'mark' === $tag ) {
+				$attributes['data-color'] = '#ffff00';
+			} elseif ( in_array( $tag, array( 'del', 'ins' ), true ) ) {
+				$attributes['datetime'] = '2026-01-01';
+			}
+
+			$end       = in_array( $tag, array( 'br', 'hr', 'img' ), true ) ? '' : 'text</' . $tag . '>';
+			$samples[] = '<' . $tag . FrmAppHelper::array_to_html_params( $attributes ) . '>' . $end;
+		}
+
+		$html  = implode( '', $samples );
+		$added = self::allow_rich_text_tags();
+		FrmAppHelper::sanitize_with_html( $html );
+		self::remove_rich_text_tags( $added );
+		preg_match_all( '/<([a-z][a-z0-9]*)\b([^>]*)>/', $html, $matches, PREG_SET_ORDER );
+
+		$protocols = wp_allowed_protocols();
+
+		foreach ( $matches as $match ) {
+			$kept   = wp_kses_hair( $match[2], $protocols );
+			$styles = array();
+
+			if ( isset( $kept['style']['value'] ) ) {
+				foreach ( explode( ';', $kept['style']['value'] ) as $declaration ) {
+					$parts = explode( ':', $declaration, 2 );
+
+					if ( count( $parts ) > 1 ) {
+						$styles[] = trim( $parts[0] );
+					}
+				}
+			}
+
+			$policy[ $match[1] ] = array(
+				'attributes' => array_keys( $kept ),
+				'styles'     => $styles,
+			);
+		}
+
+		return $policy;
+	}
+
+	/**
+	 * Adds the formatting tags offered by the modern toolbar to the submission sanitizer.
+	 * Pro also adds them when a form is displayed, but a submission without AJAX is
+	 * sanitized before that.
+	 *
+	 * @since 7.2
+	 *
+	 * @return bool True if the tags were added by this call.
+	 */
+	private static function allow_rich_text_tags() {
+		$callback = 'FrmProEntriesController::allow_rich_text_field_tags';
+
+		if ( false !== has_filter( 'frm_allowed_form_input_html', $callback ) ) {
+			return false;
+		}
+
+		add_filter( 'frm_allowed_form_input_html', $callback, 9 );
+		return true;
+	}
+
+	/**
+	 * Removes the formatting tags added by allow_rich_text_tags().
+	 *
+	 * @since 7.2
+	 *
+	 * @param bool $added Whether allow_rich_text_tags() added the tags.
+	 *
+	 * @return void
+	 */
+	private static function remove_rich_text_tags( $added ) {
+		if ( $added ) {
+			remove_filter( 'frm_allowed_form_input_html', 'FrmProEntriesController::allow_rich_text_field_tags', 9 );
+		}
+	}
+
+	/**
+	 * Keeps the formatting the modern toolbar offers when the value is saved.
+	 *
+	 * @since 7.2
+	 *
+	 * @param array|string $value Submitted value.
+	 *
+	 * @return void
+	 */
+	public function sanitize_value( &$value ) {
+		$added = $this->field && self::use_tiptap( (array) $this->field ) && self::allow_rich_text_tags();
+		parent::sanitize_value( $value );
+		self::remove_rich_text_tags( $added );
+	}
+
+	/**
+	 * Gets readable text for rich text word and character limits.
+	 *
+	 * @since 7.2
+	 *
+	 * @param string $html Submitted HTML.
+	 *
+	 * @return string
+	 */
+	public static function get_plain_text( $html ) {
+		// Browsers submit textarea line breaks as \r\n, but count them as one character.
+		$text = str_replace( array( "\r\n", "\r" ), "\n", $html );
+		$text = preg_replace( '/<br\b[^>]*>|<\/(?:p|div|li|h[1-6]|blockquote|pre)>/i', "\n", $text );
+		// Preserve user-entered spaces while WordPress removes the HTML tags.
+		$text = substr( wp_strip_all_tags( 'x' . $text . 'x' ), 1, -1 );
+		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$text = str_replace( "\xc2\xa0", ' ', $text );
+		return rtrim( preg_replace( '/\n+/', "\n", $text ), "\n" );
+	}
+
+	/**
+	 * Applies existing content limit settings to readable text, including API submissions.
+	 *
+	 * @since 7.2
+	 *
+	 * @param array $args Field validation arguments.
+	 *
+	 * @return array
+	 */
+	public function validate( $args ) {
+		// The WordPress editor has no counter, so it keeps accepting any length as before.
+		$limit    = $this->field && self::use_tiptap( (array) $this->field ) ? (int) FrmField::get_option( $this->field, 'max_limit' ) : 0;
+		$required = ! empty( $this->field->required ) && ! FrmField::is_read_only( $this->field );
+
+		if ( ! is_string( $args['value'] ) || ( ! $required && $limit <= 0 ) ) {
+			return array();
+		}
+
+		$text = self::get_plain_text( $args['value'] );
+
+		if ( $required && '' === trim( $text ) && ! self::has_visible_element( $args['value'] ) ) {
+			return array( 'field' . $args['id'] => FrmFieldsHelper::get_error_msg( $this->field, 'blank' ) );
+		}
+
+		if ( $limit <= 0 ) {
+			return array();
+		}
+
+		if ( 'word' === FrmField::get_option( $this->field, 'max_limit_type' ) ) {
+			$words  = preg_split( '/\s+/u', trim( $text ), -1, PREG_SPLIT_NO_EMPTY );
+			$length = is_array( $words ) ? count( $words ) : 0;
+		} else {
+			$length = FrmAppHelper::mb_function( array( 'mb_strlen', 'strlen' ), array( $text ) );
+		}
+
+		if ( $length <= $limit ) {
+			return array();
+		}
+
+		return array( 'field' . $args['id'] => self::get_limit_message( $this->field ) );
+	}
+
+	/**
+	 * Checks whether HTML without text still contains visible content after sanitization.
+	 *
+	 * @since 7.2
+	 *
+	 * @param string $html Submitted HTML.
+	 *
+	 * @return bool
+	 */
+	private static function has_visible_element( $html ) {
+		FrmAppHelper::sanitize_with_html( $html );
+		$markup = new WP_HTML_Tag_Processor( $html );
+
+		while ( $markup->next_tag() ) {
+			if ( 'HR' === $markup->get_tag() ) {
+				return true;
+			}
+
+			if ( ! in_array( $markup->get_tag(), array( 'IMG', 'VIDEO', 'AUDIO', 'IFRAME', 'SOURCE' ), true ) ) {
+				continue;
+			}
+
+			$source = $markup->get_attribute( 'src' );
+
+			if ( is_string( $source ) && '' !== trim( $source ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Gets the validation message shared by the browser and server.
+	 *
+	 * @since 7.2
+	 *
+	 * @param array|object $field Rich text field settings.
+	 *
+	 * @return string
+	 */
+	public static function get_limit_message( $field ) {
+		$invalid = FrmField::get_option( $field, 'invalid' );
+
+		// Front-end field arrays carry the default invalid message, so only a customized one replaces the limit message.
+		if ( is_string( $invalid ) && '' !== $invalid && FrmFieldsHelper::default_invalid_msg( $field ) !== $invalid ) {
+			return FrmFieldsHelper::get_error_msg( $field, 'invalid' );
+		}
+
+		$unit = 'word' === FrmField::get_option( $field, 'max_limit_type' ) ? __( 'words', 'formidable-pro' ) : __( 'characters', 'formidable-pro' );
+		/* translators: %1$d: Maximum length, %2$s: Words or characters. */
+		return sprintf( __( 'Please enter no more than %1$d %2$s.', 'formidable-pro' ), (int) FrmField::get_option( $field, 'max_limit' ), $unit );
+	}
+
+	/**
+	 * Displays the front-end editor selection.
+	 *
+	 * @since 7.2
+	 *
+	 * @param array $args Includes 'field', 'display', and 'values'.
+	 *
+	 * @return void
+	 */
+	public function show_primary_options( $args ) {
+		$field = $args['field'];
+		include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/back-end/rte-editor.php';
+
+		parent::show_primary_options( $args );
+	}
+
+	/**
+	 * Gets the editor used by fields that follow the global setting.
+	 * Existing TinyMCE customizations keep the WordPress editor.
+	 *
+	 * @since 7.2
+	 *
+	 * @return string Either tiptap or wordpress.
+	 */
+	public static function get_default_editor() {
+		if ( 'wordpress' === FrmProAppHelper::get_settings()->rich_text_editor || self::is_classic_editor_forced() ) {
+			return 'wordpress';
+		}
+
+		return 'tiptap';
+	}
+
+	/**
+	 * Checks whether a TinyMCE customization keeps the WordPress editor regardless of the global setting.
+	 *
+	 * @since 7.2
+	 *
+	 * @return bool
+	 */
+	public static function is_classic_editor_forced() {
+		global $wp_filter;
+
+		if ( empty( $wp_filter['frm_rte_options'] ) ) {
+			return false;
+		}
+
+		// The visual styler adds its own callback, which must not change the editor it previews.
+		$own_callback = array( 'FrmProStylesPreviewHelper', 'clear_tinymce_init_callback' );
+
+		foreach ( $wp_filter['frm_rte_options']->callbacks as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				if ( $own_callback !== $callback['function'] ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Keeps existing TinyMCE customizations on the WordPress editor by default.
+	 *
+	 * @since 7.2
+	 *
+	 * @param array $field Rich text field settings.
+	 *
+	 * @return bool
+	 */
+	public static function use_tiptap( $field ) {
+		$editor = $field['rich_text_editor'] ?? $field['field_options']['rich_text_editor'] ?? '';
+
+		if ( '' === $editor ) {
+			$editor = self::get_default_editor();
+		}
+
+		/**
+		 * Selects the front-end rich text editor.
+		 *
+		 * @since 7.2
+		 *
+		 * @param string $editor Editor name, either tiptap or wordpress.
+		 * @param array  $field  Rich text field settings.
+		 */
+		return 'tiptap' === apply_filters( 'frm_rte_editor', $editor, $field );
+	}
+
+	/**
+	 * Loads the locally bundled editor only for forms using it.
+	 *
+	 * @since 7.2
+	 *
+	 * @return void
+	 */
+	public static function enqueue_tiptap() {
+		$url = FrmProAppHelper::plugin_url();
+
+		if ( ! wp_script_is( 'formidable_dom', 'registered' ) ) {
+			wp_register_script( 'formidable_dom', FrmAppHelper::plugin_url() . '/js/admin/dom.js', array( 'jquery', 'wp-i18n' ), FrmAppHelper::plugin_version(), true );
+		}
+
+		wp_enqueue_script( 'frm-tiptap', $url . '/js/frm-tiptap.js', array( 'wp-i18n', 'formidable_dom', 'quicktags', 'wp-autop' ), FrmProDb::$plug_version, true );
+		wp_set_script_translations( 'frm-tiptap', 'formidable-pro', FrmProAppHelper::plugin_path() . '/languages' );
+		wp_enqueue_style( 'frm-tiptap', $url . '/css/frm-tiptap.css', array(), FrmProDb::$plug_version );
 	}
 
 	/**
@@ -197,6 +587,11 @@ class FrmProFieldRte extends FrmFieldType {
 			return;
 		}
 
+		if ( self::use_tiptap( (array) $this->field ) ) {
+			self::enqueue_tiptap();
+			return;
+		}
+
 		global $frm_vars;
 		$load_scripts = ( FrmAppHelper::doing_ajax() || FrmAppHelper::is_preview_page() ) && empty( $frm_vars['tinymce_loaded'] );
 
@@ -215,6 +610,16 @@ class FrmProFieldRte extends FrmFieldType {
 	 * @since 4.06.02
 	 */
 	public function load_default_rte_script() {
+		if ( ! FrmAppHelper::is_admin() && $this->field && self::use_tiptap( (array) $this->field ) ) {
+			self::enqueue_tiptap();
+
+			if ( current_user_can( 'upload_files' ) && FrmField::get_option( $this->field, 'rte_media' ) ) {
+				wp_enqueue_media();
+			}
+
+			return;
+		}
+
 		global $frm_vars;
 
 		if ( ! empty( $frm_vars['tinymce_loaded'] ) ) {
@@ -324,23 +729,9 @@ class FrmProFieldRte extends FrmFieldType {
 	 * @return bool
 	 */
 	public static function should_hide_link_button() {
-		if ( current_user_can( 'frm_edit_entries' ) ) {
-			return false;
-		}
+		$html = '<a href="https://example.com/">link</a>';
+		FrmAppHelper::sanitize_with_html( $html );
 
-		// Check if anchor tags are allowed using the frm_allowed_form_input_html filter.
-		$allowed_html = array(
-			'b'      => array(),
-			'br'     => array(),
-			'strong' => array(),
-			'p'      => array(),
-			'i'      => array(),
-			'ul'     => array(),
-			'ol'     => array(),
-			'li'     => array(),
-		);
-		$allowed_html = apply_filters( 'frm_allowed_form_input_html', $allowed_html );
-
-		return ! array_key_exists( 'a', $allowed_html );
+		return ! str_contains( $html, 'href="https://example.com/"' );
 	}
 }

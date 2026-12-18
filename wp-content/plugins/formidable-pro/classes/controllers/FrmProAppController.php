@@ -38,6 +38,7 @@ class FrmProAppController {
 	public static function admin_js_strings( $strings ) {
 		$strings['image_placeholder_icon'] = FrmProImages::get_image_icon_markup();
 		$strings['jquery_ui_url']          = FrmProAppHelper::jquery_ui_base_url();
+		$strings['logic_no_label']         = __( '(no label)', 'formidable' );
 		return $strings;
 	}
 
@@ -560,6 +561,12 @@ class FrmProAppController {
 	public static function drop_tables( $tables ) {
 		global $wpdb;
 		$tables[] = $wpdb->prefix . 'frm_display';
+		$tables[] = FrmProMetaIndex::table_name();
+		$tables[] = $wpdb->prefix . 'frm_object_meta';
+		$tables[] = $wpdb->prefix . 'frm_object_relations';
+		$tables[] = $wpdb->prefix . 'frm_object_stats';
+		$tables[] = FrmProFormRelation::table_name();
+		$tables[] = FrmProUploadSession::table_name();
 		return $tables;
 	}
 
@@ -675,6 +682,10 @@ class FrmProAppController {
 			die();
 		}
 
+		if ( FrmAppHelper::is_admin_page( 'formidable-entries' ) ) {
+			FrmProEntriesController::maybe_bulk_action_for_all_entries();
+		}
+
 		FrmProDashboardController::init();
 
 		if ( FrmAppHelper::is_admin_page( 'formidable-entries' ) && 'duplicate' === FrmAppHelper::get_param( 'frm_action' ) ) {
@@ -750,6 +761,52 @@ class FrmProAppController {
 	}
 
 	/**
+	 * Keep preview formatting and range relationships available before settings are inserted.
+	 *
+	 * @since 7.0.1
+	 *
+	 * @param int $form_id The form being edited.
+	 *
+	 * @return array
+	 */
+	private static function get_builder_field_data( $form_id ) {
+		$data = array(
+			'previewFormats'   => array(),
+			'rangeStartFields' => array(),
+		);
+
+		foreach ( FrmField::get_all_for_form( $form_id ) as $field ) {
+			if ( in_array( $field->type, array( 'date', 'time' ), true ) && FrmField::get_option( $field, 'is_range_end_field' ) ) {
+				$data['rangeStartFields'][ $field->id ] = (string) FrmField::get_option( $field, 'range_start_field' );
+			}
+
+			$format = FrmField::get_option( $field, 'format' );
+
+			if ( ! FrmProCurrencyHelper::is_currency_format( $format ) && FrmField::get_option( $field, 'is_currency' ) ) {
+				$format = 'currency';
+			}
+
+			if ( ! FrmProCurrencyHelper::is_currency_format( $format ) || is_array( $field->default_value ) ) {
+				continue;
+			}
+
+			$options = array_merge( $field->field_options, array( 'form_id' => $field->form_id ) );
+			$config  = FrmProCurrencyHelper::get_custom_currency( $options );
+
+			if ( ! FrmField::get_option( $field, 'format' ) && ! FrmField::get_option( $field, 'custom_currency' ) ) {
+				$config = FrmProCurrencyHelper::get_global_currency( $options );
+			}
+			$data['previewFormats'][ $field->id ] = array(
+				'format' => $format,
+				'value'  => (string) $field->default_value,
+				'config' => $config,
+			);
+		}
+
+		return $data;
+	}
+
+	/**
 	 * @since 5.0.17
 	 *
 	 * @return void
@@ -775,6 +832,7 @@ class FrmProAppController {
 				'frmEntriesData',
 				array(
 					'hasPostAction' => FrmFormAction::form_has_action_type( $form_id, 'wppost' ) ? 1 : 0,
+					'selectAll'     => FrmProEntriesController::get_select_all_script_data(),
 				)
 			);
 
@@ -800,7 +858,10 @@ class FrmProAppController {
 		self::load_common_admin_js( $action );
 
 		if ( in_array( $action, array( 'edit', 'duplicate' ), true ) ) {
-			self::register_admin_script( 'builder', array( 'formidable_admin' ) );
+			FrmProDatepickerAssetsHelper::init_admin_js_and_css();
+			$datepicker_library = FrmProAppHelper::use_jquery_datepicker() ? 'jquery' : 'flatpickr';
+			$datepicker_script  = 'jquery' === $datepicker_library ? 'jquery-ui-datepicker' : 'flatpickr';
+			self::register_admin_script( 'builder', array( 'formidable_admin', $datepicker_script ) );
 			wp_set_script_translations( 'formidable_pro_builder', 'formidable-pro', FrmProAppHelper::plugin_path() . '/languages' );
 
 			$form_id = FrmAppHelper::simple_get( 'id', 'absint' );
@@ -811,16 +872,25 @@ class FrmProAppController {
 			$currency['symbol_right'] = html_entity_decode( $currency['symbol_right'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 			$vars = array(
-				'currency' => $currency,
-				'i18n'     => array_merge(
+				'datepickerLibrary'             => $datepicker_library,
+				'currency'                      => $currency,
+				'i18n'                          => array_merge(
 					FrmProFieldProduct::get_product_label_strings()
 				),
+				'liteSupportsAddLogicRowFilter' => FrmProConditionalLogicController::lite_supports_add_logic_row_filter(),
+				'rangeSyncedSettings'           => array(
+					'date' => FrmProRangeFieldsController::get_builder_synced_settings( 'date' ),
+					'time' => FrmProRangeFieldsController::get_builder_synced_settings( 'time' ),
+				),
 			);
+			$vars = array_merge( $vars, self::get_builder_field_data( $form_id ) );
 			wp_localize_script( 'formidable_pro_builder', 'frmProBuilderVars', $vars );
 
 			self::enqueue_script( 'builder' );
 
 			self::register_and_enqueue_style( 'builder' );
+			FrmProSliderFieldOptionsController::enqueue_builder_assets();
+			FrmProSliderFrontendController::maybe_enqueue_admin();
 			self::maybe_register_and_enqueue_expired_script();
 		} elseif ( in_array( $action, array( 'settings', 'update_settings', 'reports' ), true ) ) {
 			$script = 'update_settings' === $action ? 'settings' : $action;
@@ -833,6 +903,43 @@ class FrmProAppController {
 		} elseif ( self::on_form_listing_page() ) {
 			self::enqueue_list_script();
 		}
+	}
+
+	/**
+	 * @since 7.0
+	 *
+	 * @return void
+	 */
+	public static function admin_footer() {
+		self::print_applications_modal();
+	}
+
+	/**
+	 * Print the hidden content for the modal that adds a form to applications from the forms list.
+	 *
+	 * @since 7.0
+	 *
+	 * @return void
+	 */
+	private static function print_applications_modal() {
+		if ( ! self::should_print_applications_modal() ) {
+			return;
+		}
+
+		$applications = FrmProApplicationTaxonomyController::get_custom_applications();
+		include FrmProAppHelper::plugin_path() . '/classes/views/applications/applications-modal.php';
+	}
+
+	/**
+	 * @since 7.0
+	 *
+	 * @return bool
+	 */
+	private static function should_print_applications_modal() {
+		if ( ! self::on_form_listing_page() || ! FrmProApplicationsHelper::current_user_can_edit_applications() ) {
+			return false;
+		}
+		return 'trash' !== FrmAppHelper::get_param( 'form_type', '', 'get', 'sanitize_text_field' );
 	}
 
 	/**
@@ -1045,7 +1152,7 @@ class FrmProAppController {
 			'key'     => 'try-flatpickr-date-ranges',
 			'subject' => 'New! - Date Ranges!',
 			'message' => __( 'New! Date fields now support a new Date Range option. This requires that Flatpickr is selected as the active Date Picker Library in Global Settings.', 'formidable-pro' ),
-			'cta'     => '<a href="' . esc_url( admin_url( 'admin.php?page=formidable-settings' ) ) . '">' . esc_html__( 'Update Now', 'formidable' ) . '</a>',
+			'cta'     => '<a href="' . esc_url( admin_url( 'admin.php?page=formidable-settings' ) ) . '">' . esc_html__( 'Update Now', 'formidable-pro' ) . '</a>',
 			'type'    => 'news',
 		);
 
@@ -1088,15 +1195,19 @@ class FrmProAppController {
 	 * @since 4.06.02
 	 */
 	public static function load_admin_js_assets() {
+		FrmProChoiceButtonsController::enqueue_builder_css();
+
 		/**
 		 * We want these assets to load only on the `settings` page
 		 * under form settings.
 		 */
-		if ( 'settings' === FrmAppHelper::simple_get( 'frm_action', 'sanitize_title' ) ) {
-			wp_enqueue_media();
-			wp_register_script( 'email-attachment', self::get_settings_js_url() . 'email-attachment.js', array( 'jquery' ), FrmProDb::$plug_version, true );
-			wp_enqueue_script( 'email-attachment' );
+		if ( 'settings' !== FrmAppHelper::simple_get( 'frm_action', 'sanitize_title' ) ) {
+			return;
 		}
+
+		wp_enqueue_media();
+		wp_register_script( 'email-attachment', self::get_settings_js_url() . 'email-attachment.js', array( 'jquery' ), FrmProDb::$plug_version, true );
+		wp_enqueue_script( 'email-attachment' );
 	}
 
 	/**
@@ -1113,7 +1224,7 @@ class FrmProAppController {
 		$version = FrmProDb::$plug_version;
 		wp_enqueue_media(); // Required for the bg image file upload.
 
-		if ( FrmAppHelper::is_style_editor_page( 'edit' ) ) {
+		if ( FrmAppHelper::is_style_editor_page( 'edit' ) && ! FrmProAppHelper::use_lite_color_picker() ) {
 			wp_enqueue_script( 'wp-color-picker-alpha', self::get_settings_js_url() . 'wp-color-picker-alpha.js', array( 'wp-color-picker' ), '3.0.2', true );
 		}
 

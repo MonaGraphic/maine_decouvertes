@@ -3,80 +3,80 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "X-Generator: babel-plugin-makepot\n"
 
-#: js/src/builder/builder.js:1009
+#: js/src/builder/builder.js:1106
 msgid ""
 "The gap between the start and end values cannot be less than the minimum "
 "gap."
 msgstr ""
 
-#: js/src/builder/builder.js:1012
+#: js/src/builder/builder.js:1109
 msgid ""
 "The gap between the start and end values cannot be greater than the maximum "
 "gap."
 msgstr ""
 
-#: js/src/builder/builder.js:1072
+#: js/src/builder/builder.js:1169
 msgid ""
 "The default values were adjusted to fit between the minimum and maximum "
 "values."
 msgstr ""
 
-#: js/src/builder/builder.js:1225
+#: js/src/builder/builder.js:1337
 msgid "Please enter a valid number."
 msgstr ""
 
-#: js/src/builder/builder.js:1231
+#: js/src/builder/builder.js:1343
 msgid "Minimum size cannot be greater than maximum size."
 msgstr ""
 
-#: js/src/builder/builder.js:1316
+#: js/src/builder/builder.js:1428
 msgid "Default value cannot be less than minimum value."
 msgstr ""
 
-#: js/src/builder/builder.js:1318
+#: js/src/builder/builder.js:1430
 msgid "Default value cannot be greater than maximum value."
 msgstr ""
 
-#: js/src/builder/builder.js:1324
+#: js/src/builder/builder.js:1436
 msgid "End value cannot be less than start value."
 msgstr ""
 
-#: js/src/builder/builder.js:1326
+#: js/src/builder/builder.js:1438
 msgid "Start value cannot be greater than end value."
 msgstr ""
 
-#: js/src/builder/builder.js:1701
+#: js/src/builder/builder.js:1849
 #. %s: type of the field (date or time)
 msgid ""
 "Disabling the %s range will delete the end %s field. Are you sure you want "
 "to continue?"
 msgstr ""
 
-#: js/src/builder/builder.js:1726
+#: js/src/builder/builder.js:1874
 msgid "%s"
 msgstr ""
 
-#: js/src/builder/builder.js:1839
+#: js/src/builder/builder.js:1987
 msgid "Start %s"
 msgstr ""
 
-#: js/src/builder/builder.js:1840
+#: js/src/builder/builder.js:1988
 msgid "End %s"
 msgstr ""
 
-#: js/src/builder/builder.js:2925
+#: js/src/builder/builder.js:3132
 msgid "Page %d"
 msgstr ""
 
-#: js/src/builder/builder.js:472
+#: js/src/builder/builder.js:497
 msgid "Choose type of slider"
 msgstr ""
 
-#: js/src/builder/builder.js:557
+#: js/src/builder/builder.js:571
 msgid "Single"
 msgstr ""
 
-#: js/src/builder/builder.js:558
+#: js/src/builder/builder.js:572
 msgid "Range"
 msgstr ""
 
@@ -120,8 +120,22 @@ msgstr ""
 msgid "Label"
 msgstr ""
 
-#: js/src/builder/fieldFormula.js:232
+#: js/src/builder/customToggleGroupBehaviors.js:167
+msgid "Max Characters Removed"
+msgstr ""
+
+#: js/src/builder/customToggleGroupBehaviors.js:170
+msgid ""
+"The Max Characters setting has been removed and disabled because it isn't "
+"compatible with calculations."
+msgstr ""
+
+#: js/src/builder/fieldFormula.js:233
 msgid "Insert Field"
+msgstr ""
+
+#: js/src/builder/rangeFieldDeletion.js:35
+msgid "Deleting a start date or time field will also delete its linked end field."
 msgstr ""
 
 #: js/src/builder/settings/validateProRangeSettings.js:159
@@ -160,42 +174,301 @@ msgstr ""
 msgid "Calculator Form"
 msgstr ""
 
-#: js/src/components/license-modal.js:104
+#: js/src/components/license-modal.js:105
 msgid "Get started with Formidable Pro and create advanced custom forms."
 msgstr ""
 
-#: js/src/components/license-modal.js:112
+#: js/src/components/license-modal.js:114
 #. %1$s: HTML start of a tag, %2$s: HTML close of a tag
 msgid ""
 "To activate Formidable Pro, paste your license below. %1$sFind your "
 "license%2$s."
 msgstr ""
 
-#: js/src/components/license-modal.js:69
+#: js/src/components/license-modal.js:70
+#: js/src/rich-text/toolbar.js:172
 msgid "Cancel"
 msgstr ""
 
-#: js/src/components/license-modal.js:93
+#: js/src/components/license-modal.js:94
 msgid "Enter License"
 msgstr ""
 
-#: js/src/components/license-modal.js:95
+#: js/src/components/license-modal.js:96
 msgid "License Activated"
 msgstr ""
 
-#: js/src/components/logicRule.js:22
+#: js/src/components/logicRule.js:26
 msgid "And"
 msgstr ""
 
-#: js/src/components/logicRule.js:22
+#: js/src/components/logicRule.js:26
 msgid "Or"
 msgstr ""
 
-#: js/src/settings/index.js:274
+#: js/src/csv-export/index.js:221
+msgid "Press Alt and the up or down arrow to move this column."
+msgstr ""
+
+#: js/src/csv-export/index.js:246
+msgid "Loading columns…"
+msgstr ""
+
+#: js/src/csv-export/index.js:252
+msgid "Unable to load the columns. Close this window and try again."
+msgstr ""
+
+#: js/src/csv-export/index.js:327
+#. %1$s: Export column label, %2$d: New position, %3$d: Number of columns.
+msgid "%1$s moved to position %2$d of %3$d."
+msgstr ""
+
+#: js/src/csv-export/index.js:347
+msgid "Columns reset to the form order."
+msgstr ""
+
+#: js/src/csv-export/index.js:62
+#. %1$d: Number of selected columns, %2$d: Number of columns.
+msgid "%1$d of %2$d selected"
+msgstr ""
+
+#: js/src/rich-text/content-limit.js:36
+#. %1$s: Current length, %2$s: Limit, %3$s: Words or characters.
+msgid "%1$s of %2$s max %3$s"
+msgstr ""
+
+#: js/src/rich-text/content-limit.js:37
+msgid "words"
+msgstr ""
+
+#: js/src/rich-text/content-limit.js:37
+msgid "characters"
+msgstr ""
+
+#: js/src/rich-text/content-limit.js:40
+#. %s: Number of words.
+msgid "Words: %s"
+msgstr ""
+
+#: js/src/rich-text/fullscreen.js:45
+msgid "Fullscreen rich text editor"
+msgstr ""
+
+#: js/src/rich-text/index.js:201
+msgid "Text mode preserves the HTML already in this field."
+msgstr ""
+
+#: js/src/rich-text/index.js:261
+msgid "Editing this field may remove some of its existing HTML formatting."
+msgstr ""
+
+#: js/src/rich-text/index.js:276
+msgid ""
+"This HTML needs Text mode to preserve its formatting. Select the WordPress "
+"editor for visual editing of custom HTML."
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:107
+msgid "Insert link"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:117
+msgid "URL"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:128
+msgid "Text to display"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:134
+msgid "Open in a new tab"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:146
+msgid "Insert"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:149
+msgid "Enter a valid URL."
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:260
+msgid "Text formatting"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:280
+msgid "Block format"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:282
+msgid "Paragraph"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:283
+msgid "Heading 1"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:283
+msgid "Heading 2"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:284
+msgid "Heading 3"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:284
+msgid "Heading 4"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:285
+msgid "Heading 5"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:285
+msgid "Heading 6"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:286
+msgid "Preformatted"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:308
+msgid "Bold"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:309
+msgid "Italic"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:310
+msgid "Underline"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:311
+msgid "Strikethrough"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:312
+msgid "Bulleted list"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:313
+msgid "Numbered list"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:314
+msgid "Blockquote"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:315
+msgid "Align left"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:316
+msgid "Align center"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:317
+msgid "Align right"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:318
+msgid "Justify"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:329
+msgid "Insert/edit link"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:329
+msgid "Link"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:335
+msgid "Remove link"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:335
+msgid "Unlink"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:340
+msgid "Add Media"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:345
+msgid "Horizontal line"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:346
+msgid "Undo"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:347
+msgid "Redo"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:349
+msgid "More"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:350
+msgid "More formatting"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:357
+msgid "Highlight"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:358
+msgid "Clear formatting"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:358
+msgid "Clear"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:360
+msgid "Increase indent"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:361
+msgid "Decrease indent"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:381
+msgid "Paste as text"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:390
+msgid "Special character"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:430
+msgid "Text color"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:455
+msgid "Toggle HTML source"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:466
+msgid "Toggle fullscreen"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:507
+msgid "Text"
+msgstr ""
+
+#: js/src/rich-text/toolbar.js:507
+msgid "Visual"
+msgstr ""
+
+#: js/src/settings/index.js:364
 msgid "Select Image"
 msgstr ""
 
-#: js/src/settings/index.js:276
+#: js/src/settings/index.js:366
 msgid "Use this image"
 msgstr ""
 

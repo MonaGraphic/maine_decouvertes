@@ -10,9 +10,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 trait FrmProFieldAutocompleteField {
 
 	/**
+	 * @since 7.0 This uses the Lite implementation when Lite is up to date.
+	 *
 	 * @return array<string,string>
 	 */
 	public function autocomplete_options() {
+		if ( is_callable( 'FrmFieldsHelper::get_autocomplete_options' ) ) {
+			return FrmFieldsHelper::get_autocomplete_options( $this->get_filter_keys() );
+		}
+
 		$options     = FrmProFieldsHelper::get_autocomplete_options();
 		$filter_keys = $this->get_filter_keys();
 

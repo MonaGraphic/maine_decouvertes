@@ -46,11 +46,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 	</div>
 
 	<div class="frm5 frm_form_field">
-		<label 
-			for="frm_toggle_font_size"
-			class="frm-style-item-heading">
-			<?php esc_html_e( 'Font Size', 'formidable' ); ?>
-		</label>
+		<?php FrmProStylesController::style_item_heading( $style->post_content['toggle_font_size'], 'frm_toggle_font_size', __( 'Font Size', 'formidable' ) ); ?>
 	</div>
 	<div class="frm7 frm_form_field">
 		<?php

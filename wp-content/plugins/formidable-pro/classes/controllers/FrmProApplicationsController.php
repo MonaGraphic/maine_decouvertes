@@ -146,6 +146,57 @@ class FrmProApplicationsController {
 	}
 
 	/**
+	 * Add a form to one or more applications from the forms list.
+	 * Responds with the updated Applications column HTML for the form.
+	 *
+	 * @since 7.0
+	 *
+	 * @return void
+	 */
+	public static function add_form_to_applications() {
+		FrmProApplicationsHelper::custom_application_permission_check();
+		check_ajax_referer( 'frm_ajax', 'nonce' );
+
+		$form_id = FrmAppHelper::get_post_param( 'form_id', 0, 'absint' );
+		$form    = $form_id ? FrmForm::getOne( $form_id ) : false;
+
+		if ( ! $form || $form->parent_form_id || 'trash' === $form->status ) {
+			wp_send_json_error( __( 'This form could not be found.', 'formidable-pro' ) );
+		}
+
+		$requested_ids = array_unique( array_filter( array_map( 'absint', explode( ',', FrmAppHelper::get_post_param( 'application_ids', '', 'sanitize_text_field' ) ) ) ) );
+
+		if ( ! $requested_ids ) {
+			wp_send_json_error( __( 'Please select at least one application.', 'formidable-pro' ) );
+		}
+
+		$application_ids = array_filter(
+			$requested_ids,
+			function ( $application_id ) {
+				return get_term( $application_id, 'frm_application' ) instanceof WP_Term;
+			}
+		);
+
+		if ( ! $application_ids ) {
+			// The applications were likely deleted after the forms list loaded.
+			wp_send_json_error( __( 'The selected applications could not be found. They may have been deleted. Reload the page and try again.', 'formidable-pro' ) );
+		}
+
+		// Applications the form is already in are skipped, so a repeated request still succeeds.
+		$application_ids = array_diff( $application_ids, FrmProApplicationsHelper::get_application_ids_for_form( $form_id ) );
+
+		foreach ( $application_ids as $application_id ) {
+			FrmProApplication::add_form_to_application( $application_id, $form_id );
+		}
+
+		wp_send_json_success(
+			array(
+				'html' => FrmProApplicationsHelper::get_form_applications_column_html( $form_id, FrmProApplicationsHelper::get_application_ids_for_form( $form_id ) ),
+			)
+		);
+	}
+
+	/**
 	 * @return void
 	 */
 	public static function register_common_js() {

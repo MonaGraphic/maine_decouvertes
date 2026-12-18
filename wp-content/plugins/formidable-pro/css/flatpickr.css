@@ -1,3 +1,15 @@
+.flatpickr-calendar {
+	background: white;
+	position: absolute;
+	display: none;
+	z-index: 999999 !important;
+}
+.frm-datepicker .flatpickr-months .flatpickr-prev-month svg,
+.frm-datepicker .flatpickr-months .flatpickr-next-month svg {
+	width: 14px;
+	height: 14px;
+	margin: 10px;
+}
 .frm-datepicker.open,
 .frm-datepicker.inline {
 	opacity: 1;
@@ -326,7 +338,7 @@
 	appearance: textfield;
 	min-height: unset;
 }
-.frm-datepicker .frm-date-no-year-select .flatpickr-current-month .numInputWrapper {
+.frm-datepicker.frm-date-no-year-select .flatpickr-current-month .numInputWrapper {
 	display: none;
 }
 .frm-datepicker .flatpickr-current-month input.cur-year:focus {
@@ -376,8 +388,21 @@
 	-ms-flex: 1;
 	flex: 1;
 	font-weight: 400;
-	font-size: var(--field-font-size);
+	/*
+	 * The day grid is a fixed 260px, so each column is about 37px wide. Past 16px
+	 * the longer labels outgrow their column and the row drifts out of line with
+	 * the days, so a large field font size is capped here.
+	 */
+	font-size: min(var(--field-font-size), 16px);
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+/*
+ * The month dropdown would otherwise pick up the form's select rule and its field
+ * font size, which makes it taller than the header band and out of scale with
+ * the year beside it. Inheriting keeps both at the header size.
+ */
+.frm-datepicker .flatpickr-current-month .flatpickr-monthDropdown-months {
+	font-size: inherit;
 }
 .frm-datepicker:not(.frm-datepicker-custom-theme) .flatpickr-weekdays {
 	color: var(--description-color);

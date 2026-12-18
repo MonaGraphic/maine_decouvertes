@@ -3,6 +3,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( 'You are not allowed to call this page directly.' );
 }
 
+/**
+ * @var WP_Post  $style     The style post being edited, set by the styler that includes this view.
+ * @var FrmStyle $frm_style The style model, set by the styler that includes this view.
+ */
+
 // TODO: Remove the 'else' block when the majority of active LITE version installations are above 6.14.
 if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 
@@ -11,7 +16,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 			<span class="frm-tabs-active-underline"></span>
 		</div>
 		<div class="frm-tabs-navs">
-			<ul class="frm-flex-box">
+			<ul class="frm-flex-box" aria-label="<?php esc_attr_e( 'Section settings', 'formidable-pro' ); ?>">
 				<li class="frm-active"><?php esc_html_e( 'General', 'formidable' ); ?></li>
 				<li><?php esc_html_e( 'Collapse Options', 'formidable-pro' ); ?></li>
 			</ul>
@@ -40,11 +45,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 						</div>
 
 						<div class="frm5 frm_form_field">
-							<label
-								for="frm_success_font_size"
-								class="frm-style-item-heading">
-								<?php esc_html_e( 'Font Size', 'formidable' ); ?>
-							</label>
+							<?php FrmProStylesController::style_item_heading( $style->post_content['section_font_size'], 'frm_section_font_size', __( 'Font Size', 'formidable' ) ); ?>
 						</div>
 						<div class="frm7 frm_form_field">
 							<?php
@@ -52,7 +53,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 								$frm_style->get_field_name( 'section_font_size' ),
 								$style->post_content['section_font_size'],
 								array(
-									'id'        => 'frm_success_font_size',
+									'id'        => 'frm_section_font_size',
 									'max_value' => 100,
 								)
 							);
@@ -98,10 +99,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 						</div>
 
 						<div class="frm5 frm_form_field">
-							<label
-								for="frm_section_pad"
-								class="frm-style-item-heading"><?php esc_html_e( 'Padding', 'formidable' ); ?>
-							</label>
+							<?php FrmProStylesController::style_item_heading( $style->post_content['section_pad'], 'frm_section_pad', __( 'Padding', 'formidable' ) ); ?>
 						</div>
 						<div class="frm7 frm_form_field">
 							<?php
@@ -118,11 +116,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 						</div>
 
 						<div class="frm5 frm_form_field">
-							<label
-								for="frm_section_margins"
-								class="frm-style-item-heading">
-								<?php esc_html_e( 'Margin', 'formidable' ); ?>
-							</label>
+							<?php FrmProStylesController::style_item_heading( $style->post_content['section_mar_top'], 'frm_section_margins', __( 'Margin', 'formidable' ) ); ?>
 						</div>
 						<div class="frm7 frm_form_field">
 							<?php
@@ -173,11 +167,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 						</div>
 
 						<div class="frm5 frm_form_field">
-							<label
-								for="frm_section_border_width"
-								class="frm-style-item-heading">
-								<?php esc_html_e( 'Border Width', 'formidable' ); ?>
-							</label>
+							<?php FrmProStylesController::style_item_heading( $style->post_content['section_border_width'], 'frm_section_border_width', __( 'Border Width', 'formidable' ) ); ?>
 						</div>
 						<div class="frm7 frm_form_field">
 							<?php
@@ -249,7 +239,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 				<div class="frm-active">
 					<div class="frm_grid_container">
 						<div class="frm5 frm_form_field">
-							<label class="frm-style-item-heading">
+							<label for="frm_collapse_icon_button" class="frm-style-item-heading">
 								<?php esc_html_e( 'Icons', 'formidable-pro' ); ?>
 							</label>
 						</div>
@@ -259,7 +249,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 
 						<div class="frm5 frm_form_field">
 							<label
-								for="frm_submit_weight"
+								for="frm_collapse_pos"
 								class="frm-style-item-heading">
 								<?php esc_html_e( 'Icons Position', 'formidable-pro' ); ?>
 							</label>

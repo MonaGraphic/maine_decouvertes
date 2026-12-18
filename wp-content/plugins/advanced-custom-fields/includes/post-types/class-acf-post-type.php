@@ -187,7 +187,7 @@ if ( ! class_exists( 'ACF_Post_Type' ) ) {
 				'advanced_configuration'   => false,
 				'import_source'            => '',
 				'import_date'              => '',
-				'allow_ai_access'          => false,
+				'enable_acf_abilities'     => true,
 				'ai_description'           => '',
 				// Settings passed to register_post_type().
 				'labels'                   => array(
@@ -729,7 +729,8 @@ if ( ! class_exists( 'ACF_Post_Type' ) ) {
 
 			$code = $this->format_code_for_export( $code );
 
-			$return .= "register_post_type( '{$post_type_key}', {$code} );\r\n";
+			$post_type_key = var_export( (string) $post_type_key, true ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions -- Used for PHP export.
+			$return       .= "register_post_type( {$post_type_key}, {$code} );\r\n";
 
 			return esc_textarea( $return );
 		}

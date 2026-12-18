@@ -28,6 +28,7 @@ if ( is_array( $field['options'] ) ) {
 					do_action( 'frm_field_input_html', $field );
 					?> />
 					<?php
+					/** @var FrmProFieldScale $field_obj */
 					$field_obj = FrmFieldFactory::get_field_object( $field['id'] );
 					$field_obj->echo_option_label( $opt );
 					?></label></div>

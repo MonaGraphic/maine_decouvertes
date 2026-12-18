@@ -464,6 +464,56 @@ class FrmProApplicationsHelper {
 	}
 
 	/**
+	 * Get the Applications column HTML for a form in the forms list.
+	 * Users who can edit applications also get a button that opens the modal to add the form to more applications.
+	 *
+	 * @since 7.0
+	 *
+	 * @param int        $form_id
+	 * @param array<int> $application_ids
+	 * @param bool       $include_add_button False to only show the application tags, like on the Trash page.
+	 *
+	 * @return string
+	 */
+	public static function get_form_applications_column_html( $form_id, $application_ids, $include_add_button = true ) {
+		$html = self::get_application_tags_html( $application_ids );
+
+		if ( ! $include_add_button || ! self::current_user_can_edit_applications() ) {
+			return $html;
+		}
+
+		return $html . self::get_add_form_to_applications_button( $form_id, $application_ids );
+	}
+
+	/**
+	 * @since 7.0
+	 *
+	 * @param int        $form_id
+	 * @param array<int> $application_ids
+	 *
+	 * @return string
+	 */
+	private static function get_add_form_to_applications_button( $form_id, $application_ids ) {
+		$attrs = array(
+			'type'                 => 'button',
+			'class'                => 'frm-add-applications',
+			'data-form-id'         => $form_id,
+			'data-application-ids' => implode( ',', $application_ids ),
+			'aria-label'           => __( 'Add to applications', 'formidable-pro' ),
+		);
+
+		$icon = FrmAppHelper::icon_by_class(
+			'frmfont frm_plus_icon frm_svg13',
+			array(
+				'echo'        => false,
+				'aria-hidden' => 'true',
+			)
+		);
+
+		return '<button' . FrmAppHelper::array_to_html_params( $attrs ) . '>' . $icon . esc_html__( 'Add', 'formidable' ) . '</button>';
+	}
+
+	/**
 	 * Check Applications Templates permission and maybe die.
 	 *
 	 * @since 5.3.1

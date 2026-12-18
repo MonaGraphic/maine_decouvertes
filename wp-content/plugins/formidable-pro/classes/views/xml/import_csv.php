@@ -35,7 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         </div>
 
                         <div class="frm_admin_progress">
-                            <div class="frm_admin_progress_bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="<?php echo esc_attr( $left ); ?>" style="width:0%;">
+                            <div class="frm_admin_progress_bar" role="progressbar" aria-label="<?php esc_attr_e( 'Import progress', 'formidable-pro' ); ?>" aria-valuenow="0" aria-valuemin="0" aria-valuemax="<?php echo esc_attr( $left ); ?>" style="width:0%;">
                             </div>
                         </div>
 

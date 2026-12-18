@@ -18,6 +18,8 @@ class FrmProNestedFormsController {
 	 * @return void
 	 */
 	public static function display_front_end_embedded_form( $field, $field_name, $errors ) {
+		self::maybe_add_legacy_preview_nonce( $field );
+
 		$args = array(
 			'errors' => $errors,
 			'repeat' => 0,
@@ -66,7 +68,7 @@ class FrmProNestedFormsController {
 		$args    = wp_parse_args( $args, $defaults );
 		$subform = FrmForm::getOne( $field['form_select'] );
 
-		if ( ! $subform ) {
+		if ( ! $subform || ( ! $args['repeat'] && self::is_hidden_embedded_draft( $subform, $field ) ) ) {
 			return;
 		}
 
@@ -173,6 +175,74 @@ class FrmProNestedFormsController {
 		}
 
 		unset( $subform, $subfields );
+	}
+
+	/**
+	 * Hide an embedded draft unless the visitor can edit forms or is using a shared preview.
+	 *
+	 * @since 7.1
+	 *
+	 * @param object $form  The embedded form.
+	 * @param array  $field The Embed Form field, including its parent form ID.
+	 *
+	 * @return bool
+	 */
+	public static function is_hidden_embedded_draft( $form, $field ) {
+		if ( 'draft' !== $form->status || FrmAppHelper::current_user_can( 'frm_edit_forms' ) || FrmAppHelper::is_preview_page() ) {
+			return false;
+		}
+
+		// Older Lite versions need Pro to verify the nonce from the embedded preview.
+		if ( ! is_callable( 'FrmFormsController::is_ajax_submit_from_preview_page' ) ) {
+			return ! self::is_legacy_preview_submit( $field );
+		}
+
+		$parent = (object) array( 'id' => $field['parent_form_id'] ?? $field['form_id'] );
+		return ! FrmFormsController::is_ajax_submit_from_preview_page( $parent );
+	}
+
+	/**
+	 * Keep embedded previews usable with Lite versions without the shared preview helper.
+	 *
+	 * @since 7.1
+	 *
+	 * @param array $field The Embed Form field, including its parent form ID.
+	 *
+	 * @return void
+	 */
+	private static function maybe_add_legacy_preview_nonce( $field ) {
+		if ( is_callable( 'FrmFormsController::is_ajax_submit_from_preview_page' ) || ( ! FrmAppHelper::is_preview_page() && ! self::is_legacy_preview_submit( $field ) ) ) {
+			return;
+		}
+
+		$name = 'frm_preview_draft_' . ( $field['parent_form_id'] ?? $field['form_id'] );
+		$atts = array(
+			'type'  => 'hidden',
+			'name'  => $name,
+			'value' => wp_create_nonce( $name ),
+		);
+		echo '<input';
+		FrmAppHelper::array_to_html_params( $atts, true );
+		echo ' />';
+	}
+
+	/**
+	 * Verify an embedded preview submission when Lite does not expose its preview helper.
+	 *
+	 * @since 7.1
+	 *
+	 * @param array $field The Embed Form field, including its parent form ID.
+	 *
+	 * @return bool
+	 */
+	private static function is_legacy_preview_submit( $field ) {
+		if ( ! wp_doing_ajax() || 'frm_entries_create' !== FrmAppHelper::get_post_param( 'action', '', 'sanitize_title' ) ) {
+			return false;
+		}
+
+		$name  = 'frm_preview_draft_' . ( $field['parent_form_id'] ?? $field['form_id'] );
+		$nonce = FrmAppHelper::get_post_param( $name, '', 'sanitize_text_field' );
+		return is_string( $nonce ) && '' !== $nonce && (bool) wp_verify_nonce( $nonce, $name );
 	}
 
 	/**
@@ -1090,6 +1160,25 @@ class FrmProNestedFormsController {
 	}
 
 	/**
+	 * Get the decorative icon shown inside a repeat button.
+	 *
+	 * The icon's <title> is removed because browsers and accessibility checkers count it as part of the
+	 * button's visible text, so the button's aria-label would no longer contain that text.
+	 *
+	 * @since 7.0
+	 *
+	 * @param int|string $repeat_icon Icon style setting.
+	 * @param string     $symbol      Either '+' or '-'.
+	 * @param array      $svg_args    Arguments for FrmProAppHelper::get_svg_icon().
+	 *
+	 * @return string
+	 */
+	private static function get_repeat_icon_html( $repeat_icon, $symbol, $svg_args ) {
+		$icon = FrmProAppHelper::get_svg_icon( FrmStylesHelper::icon_key_to_class( $repeat_icon, $symbol, '' ), 'frmsvg frm-svg-icon', $svg_args );
+		return preg_replace( '/<title>.*?<\/title>/s', '', $icon ) . ' ';
+	}
+
+	/**
 	 * Get the HTML for the repeat buttons
 	 *
 	 * @param array $args
@@ -1121,13 +1210,14 @@ class FrmProNestedFormsController {
 			$style_settings = FrmStylesHelper::get_settings_for_output( $form_style );
 			$repeat_icon    = $style_settings['repeat_icon'] ?? 1;
 			$svg_args       = array(
-				'echo'   => false,
-				'width'  => '1em',
-				'height' => '1em',
+				'echo'        => false,
+				'width'       => '1em',
+				'height'      => '1em',
+				'aria-hidden' => 'true',
 			);
 
-			$args['remove_icon'] = FrmProAppHelper::get_svg_icon( FrmStylesHelper::icon_key_to_class( $repeat_icon, '-', '' ), 'frmsvg frm-svg-icon', $svg_args ) . ' ';
-			$args['add_icon']    = FrmProAppHelper::get_svg_icon( FrmStylesHelper::icon_key_to_class( $repeat_icon, '+', '' ), 'frmsvg frm-svg-icon', $svg_args ) . ' ';
+			$args['remove_icon'] = self::get_repeat_icon_html( $repeat_icon, '-', $svg_args );
+			$args['add_icon']    = self::get_repeat_icon_html( $repeat_icon, '+', $svg_args );
 		}
 
 		if ( 'icon' === $args['end_format'] ) {
@@ -1137,6 +1227,10 @@ class FrmProNestedFormsController {
 			$args['add_classes']    = ' frm_button';
 			$args['remove_classes'] = ' frm_button';
 		}
+
+		// The accessible name has to contain the visible text. Icon-only buttons have none, so use the defaults.
+		$add_aria_label    = '' !== $args['add_label'] ? wp_strip_all_tags( $args['add_label'] ) : $defaults['add_label'];
+		$remove_aria_label = '' !== $args['remove_label'] ? wp_strip_all_tags( $args['remove_label'] ) : $defaults['remove_label'];
 
 		if ( ! $args['passes_repeat_min_check'] ) {
 			$args['remove_classes'] .= ' frm_hide_remove_button';
@@ -1165,8 +1259,8 @@ class FrmProNestedFormsController {
 			$triggers .= '<label class="frm_primary_label">&nbsp;</label>';
 		}
 
-		$triggers .= '<a href="#" class="frm_add_form_row' . esc_attr( $args['add_classes'] ) . '" data-parent="' . esc_attr( $args['parent_field']['id'] ) . '" aria-label="' . esc_attr( $defaults['add_label'] ) . '">' . $args['add_icon'] . $args['add_label'] . '</a>' . "\n";
-		$triggers .= '<a href="#" class="frm_remove_form_row' . esc_attr( $args['remove_classes'] ) . '" data-key="' . esc_attr( $args['i'] ) . '" data-parent="' . esc_attr( $args['parent_field']['id'] ) . '" aria-label="' . esc_attr( $defaults['remove_label'] ) . '">' . $args['remove_icon'] . $args['remove_label'] . '</a> ';
+		$triggers .= '<a href="#" class="frm_add_form_row' . esc_attr( $args['add_classes'] ) . '" data-parent="' . esc_attr( $args['parent_field']['id'] ) . '" aria-label="' . esc_attr( $add_aria_label ) . '">' . $args['add_icon'] . $args['add_label'] . '</a>' . "\n";
+		$triggers .= '<a href="#" class="frm_remove_form_row' . esc_attr( $args['remove_classes'] ) . '" data-key="' . esc_attr( $args['i'] ) . '" data-parent="' . esc_attr( $args['parent_field']['id'] ) . '" aria-label="' . esc_attr( $remove_aria_label ) . '">' . $args['remove_icon'] . $args['remove_label'] . '</a> ';
 
 		return $triggers . '</div>';
 	}
@@ -1187,6 +1281,12 @@ class FrmProNestedFormsController {
 	public static function get_forms_embedded_in_forms( $form_ids ) {
 		if ( ! $form_ids ) {
 			return array();
+		}
+
+		$indexed_ids = FrmProFormRelation::get_child_form_ids( $form_ids, 'form' );
+
+		if ( false !== $indexed_ids ) {
+			return $indexed_ids;
 		}
 
 		$all_options = FrmDb::get_col(
@@ -1242,6 +1342,12 @@ class FrmProNestedFormsController {
 	 * @return array
 	 */
 	public static function get_forms_contain_embedded_form( $embedded_form_id ) {
+		$indexed_ids = FrmProFormRelation::get_parent_form_ids( $embedded_form_id, 'form' );
+
+		if ( false !== $indexed_ids ) {
+			return array_map( 'strval', $indexed_ids );
+		}
+
 		$like_value = sprintf(
 			's:11:"form_select";s:%1$d:"%2$d";',
 			strlen( (string) $embedded_form_id ),

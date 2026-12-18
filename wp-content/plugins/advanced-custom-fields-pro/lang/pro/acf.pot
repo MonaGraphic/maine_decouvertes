@@ -7,7 +7,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Language-Team: WP Engine <support@advancedcustomfields.com>\n"
-"POT-Creation-Date: 2026-09-10 15:48+0000\n"
+"POT-Creation-Date: 2026-12-09 18:41+0000\n"
 "Report-Msgid-Bugs-To: https://support.advancedcustomfields.com\n"
 "X-Poedit-Basepath: ..\n"
 "X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
@@ -16,129 +16,161 @@ msgstr ""
 "X-Poedit-SourceCharset: UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: pro/acf-pro.php:78
+#: pro/acf-pro.php:83
 msgid "Advanced Custom Fields PRO"
 msgstr ""
 
-#: pro/acf-pro.php:217
+#: pro/acf-pro.php:227
 msgid "Your ACF PRO license is no longer active. Please renew to continue to have access to updates, support, & PRO features."
 msgstr ""
 
-#: pro/acf-pro.php:214
+#: pro/acf-pro.php:224
 msgid "Your license has expired. Please renew to continue to have access to updates, support &amp; PRO features."
 msgstr ""
 
-#: pro/acf-pro.php:211
+#: pro/acf-pro.php:221
 msgid "Activate your license to enable access to updates, support &amp; PRO features."
 msgstr ""
 
-#: pro/acf-pro.php:232, pro/admin/views/html-settings-updates.php:110
+#: pro/acf-pro.php:242, src/Pro/License_Tab/License_Tab.php:46
 msgid "Manage License"
 msgstr ""
 
-#: pro/acf-pro.php:300
+#: pro/acf-pro.php:310
 msgid "A valid license is required to edit options pages."
 msgstr ""
 
-#: pro/acf-pro.php:298
+#: pro/acf-pro.php:308
 msgid "A valid license is required to edit field groups assigned to a block."
 msgstr ""
 
-#: pro/blocks-auto-inline-editing.php:229, pro/blocks.php:2420
+#: pro/acf-pro.php:391
+msgid "Options Pages UI"
+msgstr ""
+
+#: pro/acf-pro.php:392
+msgid "Create and manage options pages in ACF."
+msgstr ""
+
+#: pro/acf-pro.php:412
+msgid "Preload Blocks"
+msgstr ""
+
+#: pro/acf-pro.php:413
+msgid "Preload ACF Blocks so they show faster in the editor."
+msgstr ""
+
+#: pro/acf-pro.php:418
+msgid "Save fields through the block editor's REST API."
+msgstr ""
+
+#: pro/acf-pro.php:422
+msgid "Requires WordPress 6.7 or later."
+msgstr ""
+
+#: pro/acf-pro.php:428
+msgid "Datastore"
+msgstr ""
+
+#: pro/blocks-auto-inline-editing.php:277, pro/blocks.php:3078
 msgid "Type to edit..."
 msgstr ""
 
 #. translators: %s - The block name.
-#: pro/blocks.php:232
+#: pro/blocks.php:242
 msgid "A field defined in block \"%s\" is missing a \"name\" and will be skipped."
 msgstr ""
 
 #. translators: %s - The block title.
-#: pro/blocks.php:290
+#: pro/blocks.php:300
 msgid "Block: %s"
 msgstr ""
 
-#: pro/blocks.php:347
+#: pro/blocks.php:357
 msgid "Block type name is required."
 msgstr ""
 
 #. translators: The name of the block type
-#: pro/blocks.php:355
+#: pro/blocks.php:365
 msgid "Block type \"%s\" is already registered."
 msgstr ""
 
-#: pro/blocks.php:604
+#: pro/blocks.php:642
 msgid "Learn more"
 msgstr ""
 
 #. translators: %1$s - Plugin name, %2$s - Link to documentation.
-#: pro/blocks.php:616
+#: pro/blocks.php:654
 msgid "%1$s When you update to WordPress 7.1, ACF Blocks that show fields inside the block while editing will be affected. Migrate the following blocks to ACF Blocks V3 before updating, or install the compatibility plugin if you need more time. %2$s"
 msgstr ""
 
-#: pro/blocks.php:609
+#: pro/blocks.php:647
 msgid "%1$s WordPress 7.1 has changed how the block editor works. ACF Blocks that showed fields inside the block while editing will now only show them in the sidebar. Migrate the following blocks to ACF Blocks V3, or install the compatibility plugin for a temporary fix. %2$s"
 msgstr ""
 
-#: pro/blocks.php:636
+#: pro/blocks.php:674
 msgid "Dismiss permanently"
 msgstr ""
 
-#: pro/blocks.php:1356
+#: pro/blocks.php:1582
+msgid "This block is not available here."
+msgstr ""
+
+#: pro/blocks.php:1675
 msgid "The render template for this ACF Block was not found"
 msgstr ""
 
-#: pro/blocks.php:1408
+#: pro/blocks.php:1727
 msgid "Switch to Edit"
 msgstr ""
 
-#: pro/blocks.php:1409
+#: pro/blocks.php:1728
 msgid "Switch to Preview"
 msgstr ""
 
-#: pro/blocks.php:1410
+#: pro/blocks.php:1729
 msgid "Change content alignment"
 msgstr ""
 
-#: pro/blocks.php:1411
+#: pro/blocks.php:1730
 msgid "An error occurred when loading the preview for this block."
 msgstr ""
 
-#: pro/blocks.php:1412
+#: pro/blocks.php:1731
 msgid "An error occurred when loading the block in edit mode."
 msgstr ""
 
-#: pro/blocks.php:1413
+#: pro/blocks.php:1732
 msgid "Edit Block"
 msgstr ""
 
-#: pro/blocks.php:1414
+#: pro/blocks.php:1733
 msgid "Open Expanded Editor"
 msgstr ""
 
-#: pro/blocks.php:1415
+#: pro/blocks.php:1734
 msgid "The preview for this block couldn’t be loaded. Review its content or settings for issues."
 msgstr ""
 
-#: pro/blocks.php:1416
+#: pro/blocks.php:1735
 msgid "ACF Block"
 msgstr ""
 
-#: pro/blocks.php:1417, pro/admin/views/acf-ui-options-page/create-options-page-modal.php:63
+#: pro/blocks.php:1736, pro/admin/views/acf-ui-options-page/create-options-page-modal.php:63
 msgid "Done"
 msgstr ""
 
 #. translators: %s: Block type title
-#: pro/blocks.php:1420
+#: pro/blocks.php:1739
 msgid "%s settings"
 msgstr ""
 
-#: pro/blocks.php:1713
+#: pro/blocks.php:2066
 msgid "This block contains no editable fields."
 msgstr ""
 
 #. translators: %s: an admin URL to the field group edit screen
-#: pro/blocks.php:1719
+#: pro/blocks.php:2072
 msgid "Assign a <a href=\"%s\" target=\"_blank\">field group</a> to add fields to this block."
 msgstr ""
 
@@ -146,21 +178,21 @@ msgstr ""
 msgid "Options"
 msgstr ""
 
-#: pro/options-page.php:73, pro/fields/class-acf-field-gallery.php:486, pro/post-types/acf-ui-options-page.php:173, pro/admin/views/acf-ui-options-page/advanced-settings.php:165
+#: pro/options-page.php:73, pro/fields/class-acf-field-gallery.php:574, pro/post-types/acf-ui-options-page.php:273, pro/admin/views/acf-ui-options-page/advanced-settings.php:165
 msgid "Update"
 msgstr ""
 
-#: pro/options-page.php:74, pro/post-types/acf-ui-options-page.php:174
+#: pro/options-page.php:74, pro/post-types/acf-ui-options-page.php:274
 msgid "Options Updated"
 msgstr ""
 
-#. translators: %1 A link to the updates page. %2 link to the pricing page
+#. translators: %1 A link to the license page. %2 link to the pricing page
 #: pro/updates.php:75
-msgid "To enable updates, please enter your license key on the <a href=\"%1$s\">Updates</a> page. If you don't have a license key, please see <a href=\"%2$s\" target=\"_blank\">details & pricing</a>."
+msgid "To enable updates, please enter your license key on the <a href=\"%1$s\">License</a> page. If you don't have a license key, please see <a href=\"%2$s\" target=\"_blank\">details & pricing</a>."
 msgstr ""
 
 #: pro/updates.php:71
-msgid "To enable updates, please enter your license key on the <a href=\"%1$s\">Updates</a> page of the main site. If you don't have a license key, please see <a href=\"%2$s\" target=\"_blank\">details & pricing</a>."
+msgid "To enable updates, please enter your license key on the <a href=\"%1$s\">License</a> page of the main site. If you don't have a license key, please see <a href=\"%2$s\" target=\"_blank\">details & pricing</a>."
 msgstr ""
 
 #: pro/updates.php:136
@@ -175,11 +207,11 @@ msgstr ""
 msgid "<strong>ACF PRO &mdash;</strong> Your license key has been activated successfully. Access to updates, support &amp; PRO features is now enabled."
 msgstr ""
 
-#: pro/updates.php:159
+#: pro/updates.php:159, src/Pro/License_Tab/License_Tab.php:210
 msgid "There was an issue activating your license key."
 msgstr ""
 
-#: pro/updates.php:155
+#: pro/updates.php:155, src/Pro/License_Tab/License_Tab.php:202
 msgid "An error occurred when connecting to activation server"
 msgstr ""
 
@@ -224,7 +256,7 @@ msgid "View your subscriptions"
 msgstr ""
 
 #: pro/updates.php:196
-msgid "License key not found. Make sure you have copied your license key exactly as it appears in your receipt or your account."
+msgid "License key not found. Make sure you have copied your license key exactly."
 msgstr ""
 
 #: pro/updates.php:194
@@ -240,7 +272,7 @@ msgstr ""
 msgid "An unknown error occurred while trying to communicate with the ACF activation service: %s."
 msgstr ""
 
-#: pro/updates.php:335, pro/updates.php:951
+#: pro/updates.php:335, pro/updates.php:952
 msgid "<strong>ACF PRO &mdash;</strong>"
 msgstr ""
 
@@ -248,54 +280,42 @@ msgstr ""
 msgid "Check again"
 msgstr ""
 
-#: pro/updates.php:659
+#: pro/updates.php:659, src/Pro/License_Tab/License_Tab.php:163
 msgid "Could not connect to the activation server"
 msgstr ""
 
-#. translators: %s - URL to ACF updates page
-#: pro/updates.php:729
+#. translators: %s - URL to ACF license page
+#: pro/updates.php:730
 msgid "Your license key is valid but not activated on this site. Please <a href=\"%s\">deactivate</a> and then reactivate the license."
 msgstr ""
 
-#: pro/updates.php:951
+#: pro/updates.php:952
 msgid "Your site URL has changed since last activating your license. We've automatically activated it for this site URL."
 msgstr ""
 
-#: pro/updates.php:943
+#: pro/updates.php:944
 msgid "Your site URL has changed since last activating your license, but we weren't able to automatically reactivate it: %s"
 msgstr ""
 
-#: pro/admin/admin-options-page.php:169
+#: pro/admin/admin-options-page.php:174
 msgid "Publish"
 msgstr ""
 
-#: pro/admin/admin-options-page.php:172
+#: pro/admin/admin-options-page.php:177
 msgid "No Custom Field Groups found for this options page. <a href=\"%s\">Create a Custom Field Group</a>"
 msgstr ""
 
-#: pro/admin/admin-options-page.php:273
+#: pro/admin/admin-options-page.php:278
 msgid "Edit field group"
 msgstr ""
 
-#: pro/admin/admin-updates.php:52
-msgid "<strong>Error</strong>. Could not connect to the update server"
-msgstr ""
-
-#: pro/admin/admin-updates.php:117, pro/admin/admin-updates.php:117, pro/admin/views/html-settings-updates.php:128
+#: pro/admin/admin-updates.php:167, pro/admin/admin-updates.php:168, src/Pro/Updates_Tab/Updates_Tab.php:31
 msgid "Updates"
 msgstr ""
 
-#. translators: %s the version of WordPress required for this ACF update
-#: pro/admin/admin-updates.php:203
-msgid "An update to ACF is available, but it is not compatible with your version of WordPress. Please upgrade to WordPress %s or newer to update ACF."
-msgstr ""
-
-#: pro/admin/admin-updates.php:224
-msgid "<strong>Error</strong>. Could not authenticate update package. Please check again or deactivate and reactivate your ACF PRO license."
-msgstr ""
-
-#: pro/admin/admin-updates.php:214
-msgid "<strong>Error</strong>. Your license for this site has expired or been deactivated. Please reactivate your ACF PRO license."
+#. translators: 1: URL of the License tab, 2: URL of the Updates tab
+#: pro/admin/admin-updates.php:233
+msgid "ACF PRO's license and update details are now on the Settings page, under the <a href=\"%1$s\">License</a> and <a href=\"%2$s\">Updates</a> tabs. This page remains for other plugins that add their own license settings here."
 msgstr ""
 
 #: pro/fields/class-acf-field-clone.php:27
@@ -307,7 +327,7 @@ msgstr ""
 msgid "Allows you to select and display existing fields. It does not duplicate any fields in the database, but loads and displays the selected fields at run-time. The Clone field can either replace itself with the selected fields or display the selected fields as a group of subfields."
 msgstr ""
 
-#: pro/fields/class-acf-field-clone.php:728, pro/fields/class-acf-field-flexible-content.php:84
+#: pro/fields/class-acf-field-clone.php:728, pro/fields/class-acf-field-flexible-content.php:85
 msgid "Fields"
 msgstr ""
 
@@ -331,7 +351,7 @@ msgstr ""
 msgid "Seamless (replaces this field with selected fields)"
 msgstr ""
 
-#: pro/fields/class-acf-field-clone.php:765, pro/fields/class-acf-field-flexible-content.php:345, pro/fields/class-acf-field-flexible-content.php:408, pro/fields/class-acf-field-repeater.php:180
+#: pro/fields/class-acf-field-clone.php:765, pro/fields/class-acf-field-flexible-content.php:346, pro/fields/class-acf-field-flexible-content.php:409, pro/fields/class-acf-field-repeater.php:180
 msgid "Layout"
 msgstr ""
 
@@ -339,15 +359,15 @@ msgstr ""
 msgid "Specify the style used to render the selected fields"
 msgstr ""
 
-#: pro/fields/class-acf-field-clone.php:771, pro/fields/class-acf-field-flexible-content.php:421, pro/fields/class-acf-field-repeater.php:188, pro/locations/class-acf-location-block.php:22
+#: pro/fields/class-acf-field-clone.php:771, pro/fields/class-acf-field-flexible-content.php:422, pro/fields/class-acf-field-repeater.php:188, pro/locations/class-acf-location-block.php:22
 msgid "Block"
 msgstr ""
 
-#: pro/fields/class-acf-field-clone.php:772, pro/fields/class-acf-field-flexible-content.php:420, pro/fields/class-acf-field-repeater.php:187
+#: pro/fields/class-acf-field-clone.php:772, pro/fields/class-acf-field-flexible-content.php:421, pro/fields/class-acf-field-repeater.php:187
 msgid "Table"
 msgstr ""
 
-#: pro/fields/class-acf-field-clone.php:773, pro/fields/class-acf-field-flexible-content.php:422, pro/fields/class-acf-field-repeater.php:189
+#: pro/fields/class-acf-field-clone.php:773, pro/fields/class-acf-field-flexible-content.php:423, pro/fields/class-acf-field-repeater.php:189
 msgid "Row"
 msgstr ""
 
@@ -399,137 +419,137 @@ msgstr ""
 msgid "Add Row"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:82, pro/fields/class-acf-field-flexible-content.php:769, pro/fields/class-acf-field-flexible-content.php:855
+#: pro/fields/class-acf-field-flexible-content.php:83, pro/fields/class-acf-field-flexible-content.php:776, pro/fields/class-acf-field-flexible-content.php:862
 msgid "layout"
 msgid_plural "layouts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: pro/fields/class-acf-field-flexible-content.php:83
+#: pro/fields/class-acf-field-flexible-content.php:84
 msgid "layouts"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:87, src/pro/Fields/FlexibleContent/Layout.php:242
+#: pro/fields/class-acf-field-flexible-content.php:88, src/Pro/Fields/FlexibleContent/Layout.php:242
 msgid "Duplicate"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:88, src/pro/Fields/FlexibleContent/Layout.php:243
+#: pro/fields/class-acf-field-flexible-content.php:89, src/Pro/Fields/FlexibleContent/Layout.php:243
 msgid "Delete"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:89, pro/fields/class-acf-field-flexible-content.php:353
+#: pro/fields/class-acf-field-flexible-content.php:90, pro/fields/class-acf-field-flexible-content.php:354
 msgid "Delete Layout"
 msgstr ""
 
 #. translators: %s - Name of the Flexible content layout
-#: pro/fields/class-acf-field-flexible-content.php:91
+#: pro/fields/class-acf-field-flexible-content.php:92
 msgid "Delete %s"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:92
+#: pro/fields/class-acf-field-flexible-content.php:93
 msgid "Are you sure you want to delete the layout?"
 msgstr ""
 
 #. translators: %s - Name of the Flexible content layout
-#: pro/fields/class-acf-field-flexible-content.php:94
+#: pro/fields/class-acf-field-flexible-content.php:95
 msgid "Are you sure you want to delete %s?"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:97
+#: pro/fields/class-acf-field-flexible-content.php:98
 msgid "Rename Layout"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:98, src/pro/Fields/FlexibleContent/Render.php:248
+#: pro/fields/class-acf-field-flexible-content.php:99, src/Pro/Fields/FlexibleContent/Render.php:248
 msgid "Rename"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:99
+#: pro/fields/class-acf-field-flexible-content.php:100
 msgid "New Label"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:100
+#: pro/fields/class-acf-field-flexible-content.php:101
 msgid "Remove Custom Label"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:103, pro/fields/class-acf-field-flexible-content.php:768, pro/fields/class-acf-field-flexible-content.php:854
+#: pro/fields/class-acf-field-flexible-content.php:104, pro/fields/class-acf-field-flexible-content.php:775, pro/fields/class-acf-field-flexible-content.php:861
 msgid "This field requires at least {min} {label} {identifier}"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:104
+#: pro/fields/class-acf-field-flexible-content.php:105
 msgid "This field has a limit of {max} {label} {identifier}"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:105
+#: pro/fields/class-acf-field-flexible-content.php:106
 msgid "Maximum rows reached ({max})"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:106
+#: pro/fields/class-acf-field-flexible-content.php:107
 msgid "Maximum {label} {identifier} reached ({max})"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:109
+#: pro/fields/class-acf-field-flexible-content.php:110
 msgid "{available} {label} {identifier} available (max {max})"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:110
+#: pro/fields/class-acf-field-flexible-content.php:111
 msgid "{required} {label} {identifier} required (min {min})"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:113
+#: pro/fields/class-acf-field-flexible-content.php:114
 msgid "Flexible Content requires at least 1 layout"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:354
+#: pro/fields/class-acf-field-flexible-content.php:355
 msgid "Duplicate Layout"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:355
+#: pro/fields/class-acf-field-flexible-content.php:356
 msgid "Add New Layout"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:355
+#: pro/fields/class-acf-field-flexible-content.php:356
 msgid "Add Layout"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:384
+#: pro/fields/class-acf-field-flexible-content.php:385
 msgid "Label"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:401
+#: pro/fields/class-acf-field-flexible-content.php:402
 msgid "Name"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:439
+#: pro/fields/class-acf-field-flexible-content.php:440
 msgid "Min"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:454
+#: pro/fields/class-acf-field-flexible-content.php:455
 msgid "Max"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:495
+#: pro/fields/class-acf-field-flexible-content.php:496
 msgid "Minimum Layouts"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:506
+#: pro/fields/class-acf-field-flexible-content.php:507
 msgid "Maximum Layouts"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:517, pro/fields/class-acf-field-repeater.php:296
+#: pro/fields/class-acf-field-flexible-content.php:518, pro/fields/class-acf-field-repeater.php:296
 msgid "Button Label"
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:1540, pro/fields/class-acf-field-repeater.php:915
+#: pro/fields/class-acf-field-flexible-content.php:1577, pro/fields/class-acf-field-repeater.php:918
 msgid "%s must be of type array or null."
 msgstr ""
 
-#: pro/fields/class-acf-field-flexible-content.php:1551
+#: pro/fields/class-acf-field-flexible-content.php:1588
 msgid "%1$s must contain at least %2$s %3$s layout."
 msgid_plural "%1$s must contain at least %2$s %3$s layouts."
 msgstr[0] ""
 msgstr[1] ""
 
-#: pro/fields/class-acf-field-flexible-content.php:1567
+#: pro/fields/class-acf-field-flexible-content.php:1604
 msgid "%1$s must contain at most %2$s %3$s layout."
 msgid_plural "%1$s must contain at most %2$s %3$s layouts."
 msgstr[0] ""
@@ -543,167 +563,180 @@ msgstr ""
 msgid "An interactive interface for managing a collection of attachments, such as images."
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:74
+#: pro/fields/class-acf-field-gallery.php:69
 msgid "Add Image to Gallery"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:75
+#: pro/fields/class-acf-field-gallery.php:70
 msgid "Maximum selection reached"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:285
+#: pro/fields/class-acf-field-gallery.php:71
+msgid "Unable to load this attachment."
+msgstr ""
+
+#: pro/fields/class-acf-field-gallery.php:72
+msgid "Unable to sort the gallery."
+msgstr ""
+
+#: pro/fields/class-acf-field-gallery.php:373
 msgid "Length"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:300
+#: pro/fields/class-acf-field-gallery.php:388
 msgid "Edit"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:301, pro/fields/class-acf-field-gallery.php:454
+#: pro/fields/class-acf-field-gallery.php:389, pro/fields/class-acf-field-gallery.php:542
 msgid "Remove"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:317
+#: pro/fields/class-acf-field-gallery.php:405
 msgid "Title"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:329
+#: pro/fields/class-acf-field-gallery.php:417
 msgid "Caption"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:341
+#: pro/fields/class-acf-field-gallery.php:429
 msgid "Alt Text"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:353, pro/admin/post-types/admin-ui-options-pages.php:113, pro/admin/views/acf-ui-options-page/advanced-settings.php:153
+#: pro/fields/class-acf-field-gallery.php:441, pro/admin/post-types/admin-ui-options-pages.php:113, pro/admin/views/acf-ui-options-page/advanced-settings.php:153
 msgid "Description"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:463
+#: pro/fields/class-acf-field-gallery.php:551
 msgid "Add to gallery"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:467
+#: pro/fields/class-acf-field-gallery.php:555
 msgid "Bulk actions"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:468
+#: pro/fields/class-acf-field-gallery.php:556
 msgid "Sort by date uploaded"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:469
+#: pro/fields/class-acf-field-gallery.php:557
 msgid "Sort by date modified"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:470
+#: pro/fields/class-acf-field-gallery.php:558
 msgid "Sort by title"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:471
+#: pro/fields/class-acf-field-gallery.php:559
 msgid "Reverse current order"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:483
+#: pro/fields/class-acf-field-gallery.php:571
 msgid "Close"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:511
+#: pro/fields/class-acf-field-gallery.php:599
 msgid "Return Format"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:517
+#: pro/fields/class-acf-field-gallery.php:605
 msgid "Image Array"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:518
+#: pro/fields/class-acf-field-gallery.php:606
 msgid "Image URL"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:519
+#: pro/fields/class-acf-field-gallery.php:607
 msgid "Image ID"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:527
+#: pro/fields/class-acf-field-gallery.php:615
 msgid "Library"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:528
+#: pro/fields/class-acf-field-gallery.php:616
 msgid "Limit the media library choice"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:533, pro/locations/class-acf-location-block.php:68
+#: pro/fields/class-acf-field-gallery.php:621, pro/locations/class-acf-location-block.php:68
 msgid "All"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:534
+#: pro/fields/class-acf-field-gallery.php:622
 msgid "Uploaded to post"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:570
+#: pro/fields/class-acf-field-gallery.php:658
 msgid "Minimum Selection"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:580
+#: pro/fields/class-acf-field-gallery.php:668
 msgid "Maximum Selection"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:590
+#: pro/fields/class-acf-field-gallery.php:678
 msgid "Minimum"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:591, pro/fields/class-acf-field-gallery.php:627
+#: pro/fields/class-acf-field-gallery.php:679, pro/fields/class-acf-field-gallery.php:715
 msgid "Restrict which images can be uploaded"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:594, pro/fields/class-acf-field-gallery.php:630
+#: pro/fields/class-acf-field-gallery.php:682, pro/fields/class-acf-field-gallery.php:718
 msgid "Width"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:605, pro/fields/class-acf-field-gallery.php:641
+#: pro/fields/class-acf-field-gallery.php:693, pro/fields/class-acf-field-gallery.php:729
 msgid "Height"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:617, pro/fields/class-acf-field-gallery.php:653
+#: pro/fields/class-acf-field-gallery.php:705, pro/fields/class-acf-field-gallery.php:741
 msgid "File size"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:626
+#: pro/fields/class-acf-field-gallery.php:714
 msgid "Maximum"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:662
+#: pro/fields/class-acf-field-gallery.php:750
 msgid "Allowed File Types"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:663
+#: pro/fields/class-acf-field-gallery.php:751
 msgid "Comma separated list. Leave blank for all types"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:682
+#: pro/fields/class-acf-field-gallery.php:770
 msgid "Insert"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:683
+#: pro/fields/class-acf-field-gallery.php:771
 msgid "Specify where new attachments are added"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:687
+#: pro/fields/class-acf-field-gallery.php:775
 msgid "Append to the end"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:688
+#: pro/fields/class-acf-field-gallery.php:776
 msgid "Prepend to the beginning"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:696
+#: pro/fields/class-acf-field-gallery.php:784
 msgid "Preview Size"
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:795
+#. translators: %s: field label
+#: pro/fields/class-acf-field-gallery.php:894
+msgid "%s requires a valid attachment ID."
+msgstr ""
+
+#: pro/fields/class-acf-field-gallery.php:890
 msgid "File must be a valid image."
 msgstr ""
 
-#: pro/fields/class-acf-field-gallery.php:800
+#: pro/fields/class-acf-field-gallery.php:899
 msgid "%1$s requires at least %2$s selection"
 msgid_plural "%1$s requires at least %2$s selections"
 msgstr[0] ""
@@ -717,7 +750,7 @@ msgstr ""
 msgid "Provides a solution for repeating content such as slides, team members, and call-to-action tiles, by acting as a parent to a set of subfields which can be repeated again and again."
 msgstr ""
 
-#: pro/fields/class-acf-field-repeater.php:67, pro/fields/class-acf-field-repeater.php:464
+#: pro/fields/class-acf-field-repeater.php:67, pro/fields/class-acf-field-repeater.php:467
 msgid "Minimum rows not reached ({min} rows)"
 msgstr ""
 
@@ -769,73 +802,73 @@ msgstr ""
 msgid "Select a sub field to show when row is collapsed"
 msgstr ""
 
-#: pro/fields/class-acf-field-repeater.php:1085
+#: pro/fields/class-acf-field-repeater.php:1095, src/Pro/License_Tab/License_Tab.php:79, src/Pro/License_Tab/License_Tab.php:103, src/Pro/License_Tab/License_Tab.php:131, src/Pro/Updates_Tab/Updates_Tab.php:382
 msgid "Invalid nonce."
 msgstr ""
 
-#: pro/fields/class-acf-field-repeater.php:1091
+#: pro/fields/class-acf-field-repeater.php:1101, src/Pro/Updates_Tab/Updates_Tab.php:386
 msgid "Sorry, you do not have permission to do that."
 msgstr ""
 
-#: pro/fields/class-acf-field-repeater.php:1096
+#: pro/fields/class-acf-field-repeater.php:1106
 msgid "Invalid field key or name."
 msgstr ""
 
-#: pro/fields/class-acf-field-repeater.php:1105
+#: pro/fields/class-acf-field-repeater.php:1114
 msgid "There was an error retrieving the field."
 msgstr ""
 
-#: pro/fields/class-acf-field-repeater.php:1113
+#: pro/fields/class-acf-field-repeater.php:1122
 msgid "Pagination is not enabled for this field."
 msgstr ""
 
-#: pro/fields/class-acf-repeater-table.php:366, src/pro/Fields/FlexibleContent/Layout.php:229
+#: pro/fields/class-acf-repeater-table.php:410, src/Pro/Fields/FlexibleContent/Layout.php:229
 msgid "Drag to reorder"
 msgstr ""
 
-#: pro/fields/class-acf-repeater-table.php:369
+#: pro/fields/class-acf-repeater-table.php:413
 msgid "Click to reorder"
 msgstr ""
 
-#: pro/fields/class-acf-repeater-table.php:382
+#: pro/fields/class-acf-repeater-table.php:426
 msgid "Click to toggle"
 msgstr ""
 
-#: pro/fields/class-acf-repeater-table.php:402
+#: pro/fields/class-acf-repeater-table.php:446
 msgid "Add row"
 msgstr ""
 
-#: pro/fields/class-acf-repeater-table.php:403
+#: pro/fields/class-acf-repeater-table.php:447
 msgid "Duplicate row"
 msgstr ""
 
-#: pro/fields/class-acf-repeater-table.php:404
+#: pro/fields/class-acf-repeater-table.php:448
 msgid "Remove row"
 msgstr ""
 
-#: pro/fields/class-acf-repeater-table.php:448, pro/fields/class-acf-repeater-table.php:465, pro/fields/class-acf-repeater-table.php:466
+#: pro/fields/class-acf-repeater-table.php:492, pro/fields/class-acf-repeater-table.php:509, pro/fields/class-acf-repeater-table.php:510
 msgid "Current Page"
 msgstr ""
 
-#: pro/fields/class-acf-repeater-table.php:456, pro/fields/class-acf-repeater-table.php:457
+#: pro/fields/class-acf-repeater-table.php:500, pro/fields/class-acf-repeater-table.php:501
 msgid "First Page"
 msgstr ""
 
-#: pro/fields/class-acf-repeater-table.php:460, pro/fields/class-acf-repeater-table.php:461
+#: pro/fields/class-acf-repeater-table.php:504, pro/fields/class-acf-repeater-table.php:505
 msgid "Previous Page"
 msgstr ""
 
 #. translators: 1: Current page, 2: Total pages.
-#: pro/fields/class-acf-repeater-table.php:470
+#: pro/fields/class-acf-repeater-table.php:514
 msgctxt "paging"
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: pro/fields/class-acf-repeater-table.php:477, pro/fields/class-acf-repeater-table.php:478
+#: pro/fields/class-acf-repeater-table.php:521, pro/fields/class-acf-repeater-table.php:522
 msgid "Next Page"
 msgstr ""
 
-#: pro/fields/class-acf-repeater-table.php:481, pro/fields/class-acf-repeater-table.php:482
+#: pro/fields/class-acf-repeater-table.php:525, pro/fields/class-acf-repeater-table.php:526
 msgid "Last Page"
 msgstr ""
 
@@ -851,47 +884,47 @@ msgstr ""
 msgid "Select options page..."
 msgstr ""
 
-#: pro/locations/class-acf-location-options-page.php:74, pro/post-types/acf-ui-options-page.php:95, pro/admin/post-types/admin-ui-options-page.php:476
+#: pro/locations/class-acf-location-options-page.php:74, pro/post-types/acf-ui-options-page.php:110, pro/admin/post-types/admin-ui-options-page.php:476
 msgid "Add New Options Page"
 msgstr ""
 
-#: pro/post-types/acf-ui-options-page.php:92, pro/post-types/acf-ui-options-page.php:93, pro/admin/post-types/admin-ui-options-pages.php:91, pro/admin/post-types/admin-ui-options-pages.php:91
+#: pro/post-types/acf-ui-options-page.php:107, pro/post-types/acf-ui-options-page.php:108, pro/admin/post-types/admin-ui-options-pages.php:91, pro/admin/post-types/admin-ui-options-pages.php:91
 msgid "Options Pages"
 msgstr ""
 
-#: pro/post-types/acf-ui-options-page.php:94
+#: pro/post-types/acf-ui-options-page.php:109
 msgid "Add New"
 msgstr ""
 
-#: pro/post-types/acf-ui-options-page.php:96
+#: pro/post-types/acf-ui-options-page.php:111
 msgid "Edit Options Page"
 msgstr ""
 
-#: pro/post-types/acf-ui-options-page.php:97
+#: pro/post-types/acf-ui-options-page.php:112
 msgid "New Options Page"
 msgstr ""
 
-#: pro/post-types/acf-ui-options-page.php:98
+#: pro/post-types/acf-ui-options-page.php:113
 msgid "View Options Page"
 msgstr ""
 
-#: pro/post-types/acf-ui-options-page.php:99
+#: pro/post-types/acf-ui-options-page.php:114
 msgid "Search Options Pages"
 msgstr ""
 
-#: pro/post-types/acf-ui-options-page.php:100
+#: pro/post-types/acf-ui-options-page.php:115
 msgid "No Options Pages found"
 msgstr ""
 
-#: pro/post-types/acf-ui-options-page.php:101
+#: pro/post-types/acf-ui-options-page.php:116
 msgid "No Options Pages found in Trash"
 msgstr ""
 
-#: pro/post-types/acf-ui-options-page.php:203
+#: pro/post-types/acf-ui-options-page.php:303
 msgid "The menu slug must only contain lower case alphanumeric characters, underscores or dashes."
 msgstr ""
 
-#: pro/post-types/acf-ui-options-page.php:235
+#: pro/post-types/acf-ui-options-page.php:335
 msgid "This Menu Slug is already in use by another ACF Options Page."
 msgstr ""
 
@@ -1024,145 +1057,219 @@ msgid_plural "%s options pages synchronized."
 msgstr[0] ""
 msgstr[1] ""
 
-#: pro/admin/views/html-settings-updates.php:4
-msgid "Deactivate License"
+#: src/Pro/License_Tab/License_Tab.php:32
+msgid "License"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:4
+#: src/Pro/License_Tab/License_Tab.php:36
+msgid "License Key"
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:37
+msgid "Enter your license key"
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:38
 msgid "Activate License"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:21
-msgctxt "license status"
-msgid "Inactive"
+#: src/Pro/License_Tab/License_Tab.php:39
+msgid "Deactivate License"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:30
-msgctxt "license status"
-msgid "Cancelled"
+#: src/Pro/License_Tab/License_Tab.php:40
+msgid "Your license key is defined in wp-config.php."
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:28
-msgctxt "license status"
-msgid "Expired"
+#: src/Pro/License_Tab/License_Tab.php:41
+msgid "License Status"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:26
+#: src/Pro/License_Tab/License_Tab.php:42
+msgid "Subscription Type"
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:43
+msgid "License Type"
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:44
+msgid "Subscription Expires"
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:45
+msgid "Subscription Expired"
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:47
+msgid "Renew Subscription"
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:48
+msgid "Recheck License"
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:49
+msgid "An error occurred while rechecking your license. Please try again."
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:50
+msgid "View pricing & purchase"
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:51
+msgid "Don't have an ACF license?"
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:52
+msgid "Lifetime"
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:53
+msgid "An error occurred while activating your license. Please try again."
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:54
+msgid "An error occurred while deactivating your license. Please try again."
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:85
+msgid "Please enter a license key."
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:119
+msgid "No license key to deactivate."
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:148
+msgid "Invalid license action."
+msgstr ""
+
+#. translators: %s - the license status, e.g. "Active" or "Expired"
+#: src/Pro/License_Tab/License_Tab.php:184
+msgid "License checked. Status: %s."
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:196
+msgid "Automatic license activation is disabled."
+msgstr ""
+
+#: src/Pro/License_Tab/License_Tab.php:290
 msgctxt "license status"
 msgid "Active"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:43
-msgid "Subscription Status"
+#: src/Pro/License_Tab/License_Tab.php:292
+msgctxt "license status"
+msgid "Expired"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:41
-msgid "License Status"
+#: src/Pro/License_Tab/License_Tab.php:294
+msgctxt "license status"
+msgid "Cancelled"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:56
-msgid "Subscription Type"
+#: src/Pro/License_Tab/License_Tab.php:296
+msgctxt "license status"
+msgid "Inactive"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:54
-msgid "License Type"
+#: src/Pro/Updates_Tab/Updates_Tab.php:35
+msgid "Installed Version"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:63
-msgid "Lifetime - "
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:77
-msgid "Subscription Expires"
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:75
-msgid "Subscription Expired"
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:114
-msgid "Renew Subscription"
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:132
-msgid "License Information"
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:167
-msgid "License Key"
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:189, pro/admin/views/html-settings-updates.php:153
-msgid "Recheck License"
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:138
-msgid "Your license key is defined in wp-config.php."
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:210
-msgid "View pricing & purchase"
-msgstr ""
-
-#. translators: %s - link to ACF website
-#: pro/admin/views/html-settings-updates.php:219
-msgid "Don't have an ACF PRO license? %s"
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:234
-msgid "Update Information"
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:241
-msgid "Current Version"
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:249
+#: src/Pro/Updates_Tab/Updates_Tab.php:36
 msgid "Latest Version"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:257
-msgid "Update Available"
+#: src/Pro/Updates_Tab/Updates_Tab.php:37
+msgid "Update Status"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:264
-msgid "No"
+#: src/Pro/Updates_Tab/Updates_Tab.php:38
+msgid "No update available"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:262
-msgid "Yes"
+#: src/Pro/Updates_Tab/Updates_Tab.php:39
+msgid "A new version of ACF is available"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:271
-msgid "Upgrade Notice"
+#. translators: %s: the latest ACF version number
+#: src/Pro/Updates_Tab/Updates_Tab.php:41
+msgid "View version %s details"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:302
+#: src/Pro/Updates_Tab/Updates_Tab.php:42
 msgid "Check For Updates"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:299
-msgid "Enter your license key to unlock updates"
+#: src/Pro/Updates_Tab/Updates_Tab.php:43
+msgid "Update Now"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:297
-msgid "Update Plugin"
+#: src/Pro/Updates_Tab/Updates_Tab.php:44
+msgid "See All Updates"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:295
+#: src/Pro/Updates_Tab/Updates_Tab.php:45
+msgid "Checking for updates"
+msgstr ""
+
+#: src/Pro/Updates_Tab/Updates_Tab.php:46
+msgid "Current Version"
+msgstr ""
+
+#: src/Pro/Updates_Tab/Updates_Tab.php:47
+msgid "No changelog available."
+msgstr ""
+
+#: src/Pro/Updates_Tab/Updates_Tab.php:48
+msgid "N/A"
+msgstr ""
+
+#: src/Pro/Updates_Tab/Updates_Tab.php:49
+msgid "Your ACF PRO license is no longer active."
+msgstr ""
+
+#: src/Pro/Updates_Tab/Updates_Tab.php:50
+msgid "Please renew to continue to have access to updates, support & PRO features"
+msgstr ""
+
+#: src/Pro/Updates_Tab/Updates_Tab.php:51
+msgid "Error"
+msgstr ""
+
+#: src/Pro/Updates_Tab/Updates_Tab.php:52
+msgid "Could not connect to the update server"
+msgstr ""
+
+#: src/Pro/Updates_Tab/Updates_Tab.php:53
+msgid "Opens in new tab"
+msgstr ""
+
+#: src/Pro/Updates_Tab/Updates_Tab.php:54
+msgid "WordPress is not compatible with the latest version of ACF."
+msgstr ""
+
+#: src/Pro/Updates_Tab/Updates_Tab.php:55
+msgid "Something went wrong on our end. Please try again."
+msgstr ""
+
+#. translators: %s: Minimum required WordPress version number
+#: src/Pro/Updates_Tab/Updates_Tab.php:285
+msgid "An update to ACF is available, but it is not compatible with your version of WordPress. Please upgrade to WordPress %s or newer to update ACF."
+msgstr ""
+
+#: src/Pro/Updates_Tab/Updates_Tab.php:319
 msgid "Updates must be manually installed in this configuration"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:293
+#: src/Pro/Updates_Tab/Updates_Tab.php:317
 msgid "Update ACF in Network Admin"
 msgstr ""
 
-#: pro/admin/views/html-settings-updates.php:291
-msgid "Please reactivate your license to unlock updates"
-msgstr ""
-
-#: pro/admin/views/html-settings-updates.php:289
-msgid "Please upgrade WordPress to update ACF"
+#: src/Pro/Updates_Tab/Updates_Tab.php:315
+msgid "Enter your license key to unlock updates"
 msgstr ""
 
 #: pro/admin/views/acf-ui-options-page/advanced-settings.php:20
@@ -1327,35 +1434,35 @@ msgstr ""
 msgid "Add Options Page"
 msgstr ""
 
-#: src/pro/Fields/FlexibleContent/Layout.php:238
+#: src/Pro/Fields/FlexibleContent/Layout.php:238
 msgid "Disabled"
 msgstr ""
 
-#: src/pro/Fields/FlexibleContent/Layout.php:244
+#: src/Pro/Fields/FlexibleContent/Layout.php:244
 msgid "More layout actions..."
 msgstr ""
 
-#: src/pro/Fields/FlexibleContent/Layout.php:246
+#: src/Pro/Fields/FlexibleContent/Layout.php:246
 msgid "Toggle layout"
 msgstr ""
 
 #. translators: %s the button label used for adding a new layout.
-#: src/pro/Fields/FlexibleContent/Render.php:109
+#: src/Pro/Fields/FlexibleContent/Render.php:109
 msgid "Click the \"%s\" button below to start creating your layout"
 msgstr ""
 
-#: src/pro/Fields/FlexibleContent/Render.php:188
+#: src/Pro/Fields/FlexibleContent/Render.php:188
 msgid "Expand All"
 msgstr ""
 
-#: src/pro/Fields/FlexibleContent/Render.php:191
+#: src/Pro/Fields/FlexibleContent/Render.php:191
 msgid "Collapse All"
 msgstr ""
 
-#: src/pro/Fields/FlexibleContent/Render.php:253
+#: src/Pro/Fields/FlexibleContent/Render.php:253
 msgid "Disable"
 msgstr ""
 
-#: src/pro/Fields/FlexibleContent/Render.php:256
+#: src/Pro/Fields/FlexibleContent/Render.php:256
 msgid "Enable"
 msgstr ""

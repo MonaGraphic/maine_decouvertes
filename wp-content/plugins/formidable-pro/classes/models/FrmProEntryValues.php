@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FrmProEntryValues extends FrmEntryValues {
 
 	/**
-	 * @var FrmProFieldValue[]
+	 * @var FrmFieldValue[]
 	 */
 	protected $field_values = array();
 

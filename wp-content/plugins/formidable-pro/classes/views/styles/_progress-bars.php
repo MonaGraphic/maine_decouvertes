@@ -86,11 +86,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 	</div>
 
 	<div class="frm5 frm_form_field">
-		<label
-			for="frm_progress_border_size"
-			class="frm-style-item-heading">
-			<?php esc_html_e( 'Border Width', 'formidable' ); ?>
-		</label>
+		<?php FrmProStylesController::style_item_heading( $style->post_content['progress_border_size'], 'frm_progress_border_size', __( 'Border Width', 'formidable' ) ); ?>
 	</div>
 	<div class="frm7 frm_form_field">
 		<?php
@@ -126,11 +122,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 	</div>
 
 	<div class="frm5 frm_form_field">
-		<label
-			for="frm_progress_size"
-			class="frm-style-item-heading">
-			<?php esc_html_e( 'Circle Size', 'formidable-pro' ); ?>
-		</label>
+		<?php FrmProStylesController::style_item_heading( $style->post_content['progress_size'], 'frm_progress_size', __( 'Circle Size', 'formidable-pro' ) ); ?>
 	</div>
 	<div class="frm7 frm_form_field">
 		<?php

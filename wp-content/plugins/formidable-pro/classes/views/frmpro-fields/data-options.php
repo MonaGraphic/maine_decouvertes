@@ -3,6 +3,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( 'You are not allowed to call this page directly.' );
 }
 
+if ( FrmProChoiceImagesHelper::has_images( $field ) || FrmProImages::has_image_options( $field ) ) {
+	$field = FrmProChoiceImagesHelper::prepare_field( $field );
+	require FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/front-end/image-options.php';
+	return;
+}
+
+$source_entries = array();
+
+if ( in_array( $field['data_type'], array( 'checkbox', 'radio' ), true ) && is_numeric( $field['form_select'] ) && ! empty( $field['options'] ) ) {
+	$html_option_ids = array();
+
+	foreach ( $field['options'] as $opt_key => $opt ) {
+		if ( is_string( $opt ) && str_contains( $opt, '<' ) ) {
+			$html_option_ids[] = $opt_key;
+		}
+	}
+
+	// Plain text labels do not need source author permissions.
+	if ( $html_option_ids ) {
+		$source_entries = FrmDb::get_results( 'frm_items', array( 'id' => $html_option_ids ), 'id, user_id, updated_by' );
+		$source_entries = array_column( $source_entries, null, 'id' );
+	}
+}
+
 // Check if field is read only
 $disabled = FrmField::is_read_only( $field ) && ! FrmAppHelper::is_admin() ? ' disabled="disabled"' : '';
 
@@ -42,7 +66,7 @@ if ( $field['data_type'] === 'select' ) {
     }
 } elseif ( $field['data_type'] === 'data' && is_numeric( $field['hide_opt'] ) && is_numeric( $field['form_select'] ) ) {
 	$value = FrmEntryMeta::get_entry_meta_by_field( $field['hide_opt'], $field['form_select'] );
-	echo wp_kses_post( $value );
+	FrmAppHelper::kses_echo( FrmProFieldsHelper::sanitize_entry_html( $value, array_filter( array( FrmEntry::getOne( $field['hide_opt'] ) ) ) ), 'all' );
 	?>
     <input type="hidden" value="<?php echo esc_attr( $value ); ?>" name="<?php echo esc_attr( $field_name ); ?>" id="<?php echo esc_attr( $html_id ); ?>" />
 <?php
@@ -62,10 +86,10 @@ if ( $field['data_type'] === 'select' ) {
         $value = '';
 	}
 ?>
-<p><?php echo wp_kses_post( $value ); ?></p>
+<p><?php FrmAppHelper::kses_echo( FrmProFieldsHelper::sanitize_entry_html( $value, array_filter( array( FrmEntry::getOne( $observed_field_val ?? 0 ) ) ) ), 'all' ); ?></p>
 <input type="hidden" value="<?php echo esc_attr( $value ); ?>" name="<?php echo esc_attr( $field_name ); ?>" id="<?php echo esc_attr( $html_id ); ?>" />
 <?php } elseif ( $field['data_type'] === 'data' && ! is_array( $field['value'] ) ) { ?>
-<p><?php echo wp_kses_post( $field['value'] ); ?></p>
+<p><?php FrmAppHelper::kses_echo( FrmProFieldsHelper::sanitize_entry_html( $field['value'] ), 'all' ); ?></p>
 <input type="hidden" value="<?php echo esc_attr( $field['value'] ); ?>" name="<?php echo esc_attr( $field_name ); ?>" id="<?php echo esc_attr( $html_id ); ?>" />
 <?php
 } elseif ( $field['data_type'] === 'text' && is_numeric( $field['form_select'] ) ) {
@@ -106,7 +130,7 @@ if ( $field['data_type'] === 'select' ) {
 	}
 
     do_action( 'frm_field_input_html', $field );
-?> /> <?php echo $opt; ?>
+?> /> <?php FrmAppHelper::kses_echo( FrmProFieldsHelper::sanitize_entry_html( $opt, isset( $source_entries[ $opt_key ] ) ? array( $source_entries[ $opt_key ] ) : array() ), 'all' ); ?>
 	</label>
 </div>
 <?php
@@ -123,7 +147,7 @@ if ( $field['data_type'] === 'select' ) {
 		<input type="radio" name="<?php echo esc_attr( $field_name ); ?>" id="<?php echo esc_attr( $html_id . '-' . $opt_key ); ?>" value="<?php echo esc_attr( $opt_key ); ?>" <?php
     echo $checked . $disabled . ' ';
     do_action( 'frm_field_input_html', $field );
-?> /> <?php echo $opt; ?>
+?> /> <?php FrmAppHelper::kses_echo( FrmProFieldsHelper::sanitize_entry_html( $opt, isset( $source_entries[ $opt_key ] ) ? array( $source_entries[ $opt_key ] ) : array() ), 'all' ); ?>
 	</label>
 </div>
 <?php

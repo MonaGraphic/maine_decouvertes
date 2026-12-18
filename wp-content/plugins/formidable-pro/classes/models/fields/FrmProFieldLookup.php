@@ -88,6 +88,8 @@ class FrmProFieldLookup extends FrmFieldType {
 			require FrmProAppHelper::plugin_path() . '/classes/views/lookup-fields/back-end/label-setting.php';
 		}
 
+		FrmProChoiceImagesHelper::show_settings( $field );
+
 		if ( $data_type !== 'select' ) {
 			return;
 		}
@@ -188,7 +190,7 @@ class FrmProFieldLookup extends FrmFieldType {
 	}
 
 	/**
-	 * Store the result of FrmForm::get_published_forms in memory and re-use it.
+	 * Store published form names in memory and re-use them.
 	 * This is an optimization that helps make the form builder load more quickly.
 	 *
 	 * @since 6.10.1
@@ -197,7 +199,7 @@ class FrmProFieldLookup extends FrmFieldType {
 	 */
 	private static function get_published_forms() {
 		if ( ! isset( self::$all_published_forms ) ) {
-			self::$all_published_forms = FrmForm::get_published_forms();
+			self::$all_published_forms = is_callable( 'FrmForm::get_published_form_names' ) ? FrmForm::get_published_form_names() : FrmForm::get_published_forms();
 		}
 		return self::$all_published_forms;
 	}
@@ -324,13 +326,16 @@ class FrmProFieldLookup extends FrmFieldType {
 
 		$watch = FrmField::get_option( $this->field, 'watch_lookup' );
 
-		// Remove 'parent_field_id' so that posted meta could be retrieved using FrmEntriesHelper::get_posted_meta.
-		unset( $args['parent_field_id'] );
+		// A watched field outside this field's (repeater or embedded) form is posted at the top level.
+		$top_level_args = $args;
+		unset( $top_level_args['parent_field_id'] );
 
 		foreach ( $watch as $parent ) {
 			$parent_args['parent_field_ids'][] = $parent;
 			$value                             = '';
-			FrmEntriesHelper::get_posted_value( $parent, $value, $args );
+			$parent_field                      = FrmField::getOne( $parent );
+			$in_same_form                      = $parent_field && (int) $parent_field->form_id === (int) $this->field->form_id;
+			FrmEntriesHelper::get_posted_value( $parent, $value, $in_same_form ? $args : $top_level_args );
 			$parent_args['parent_vals'][] = $value;
 		}
 
@@ -352,8 +357,11 @@ class FrmProFieldLookup extends FrmFieldType {
 			'get_values_field'           => '',
 			'lookup_filter_current_user' => false,
 			'lookup_option_order'        => 'ascending',
-			'lookup_displayed_value'     => 'value',
+			'lookup_displayed_value'     => $this->field && FrmProChoiceImagesHelper::has_images( $this->field ) ? 'label' : 'value',
 			'lookup_saved_value'         => 'value',
+			'hide_image_text'            => 0,
+			'image_size'                 => '',
+			'image_label_field'          => 0,
 		);
 	}
 
@@ -366,6 +374,10 @@ class FrmProFieldLookup extends FrmFieldType {
 	 * @return array|string
 	 */
 	protected function prepare_display_value( $value, $atts = array() ) {
+		if ( FrmProChoiceImagesHelper::has_images( $this->field ) && empty( $atts['saved_value'] ) && 'value' !== ( $atts['show'] ?? '' ) ) {
+			return FrmProChoiceImagesHelper::display( $this->field, $value, $atts );
+		}
+
 		if ( 'label' === $this->get_display_value_type( $atts ) && 'label' !== FrmField::get_option( $this->field, 'lookup_saved_value' ) ) {
 			return $this->display_option_label( $value );
 		}

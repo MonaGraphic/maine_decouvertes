@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<div class="frm_email_add_attachment_container frm_image_styling_frame frm-ml-0 frm-mb-sm">
 		<p class="frm-m-0 frm-mb-xs">
 			<a href="#" class="<?php echo esc_attr( $has_attachment ? 'frm_hidden' : '' ); ?> frm_email_add_attachment button frm-button-secondary frm-button-sm">
-				<?php esc_html_e( 'Add Attachment', 'formidable-pro' ); ?>
+				<?php esc_html_e( 'Add Attachment', 'formidable' ); ?>
 			</a>
 		</p>
 
@@ -67,7 +67,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			);
 			?>
 			<label id="frm_attach_csv_label" for="frm_attach_csv">
-				<?php esc_html_e( 'Attach CSV export of entry to email', 'formidable-pro' ); ?>
+				<?php esc_html_e( 'Attach CSV export of entry to email', 'formidable' ); ?>
 			</label>
 		</div>
 		<?php

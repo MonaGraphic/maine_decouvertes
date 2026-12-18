@@ -110,7 +110,7 @@ class FrmProSimpleBlocksController {
 		$calc_forms = FrmDb::get_col( 'frm_fields', $where, 'form_id' );
 		$calc_forms = array_unique( (array) $calc_forms );
 
-		return self::get_forms( $calc_forms );
+		return $calc_forms ? self::get_forms( $calc_forms ) : array();
 	}
 
 	/**

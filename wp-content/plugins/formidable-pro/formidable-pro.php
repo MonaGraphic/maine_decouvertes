@@ -2,7 +2,9 @@
 /*
 Plugin Name: Formidable Forms Pro
 Description: Add more power to your forms, and bring your reports and data management to the front-end.
-Version: 6.35
+Version: 7.2
+Requires PHP: 7.0
+Requires at least: 6.3
 Plugin URI: https://formidableforms.com/
 Author URI: https://formidableforms.com/
 Author: Strategy11
@@ -130,6 +132,8 @@ register_activation_hook(
 
 		// Updates the default stylesheet.
 		FrmProHooksController::load_pro();
+		FrmProMetaIndex::invalidate_all();
+		FrmProFormRelation::install();
 		FrmProAppController::update_stylesheet();
 
 		// Clear embed posts transient since Pro adds nested forms support.
@@ -169,6 +173,9 @@ register_deactivation_hook(
 
 		// Register autoloader for Formidable Pro classes.
 		spl_autoload_register( 'frm_pro_forms_autoloader' );
+		FrmProMetaIndex::invalidate_all();
+		// Forms can change while Pro is inactive, so the relations index is rebuilt on activation.
+		FrmProFormRelation::deactivate();
 
 		// Updates the default stylesheet.
 		remove_action( 'frm_include_front_css', 'FrmProStylesController::include_front_css' );

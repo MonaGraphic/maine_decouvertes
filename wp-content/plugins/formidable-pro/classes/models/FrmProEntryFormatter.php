@@ -125,13 +125,13 @@ class FrmProEntryFormatter extends FrmEntryFormatter {
 	 *
 	 * @since 2.04
 	 *
-	 * @param FrmProFieldValue $field_value
-	 * @param string $content
+	 * @param FrmFieldValue $field_value
+	 * @param string        $content
 	 */
 	protected function add_field_value_to_content( $field_value, &$content ) {
 		$field_type = $field_value->get_field_type();
 
-		if ( $field_value->has_child_entries() ) {
+		if ( $field_value instanceof FrmProFieldValue && $field_value->has_child_entries() ) {
 			$this->add_rows_for_field_with_child_entries( $field_value, $content );
 		} elseif ( $field_type === 'divider' ) {
 			$this->add_section_to_content( $field_value, $content );
@@ -190,10 +190,19 @@ class FrmProEntryFormatter extends FrmEntryFormatter {
 		// Clean up section substring
 		$section_substring = str_replace( $this->section_placeholder(), '', $section_substring );
 
-		if ( $this->section_heading_has_children( $section_substring ) ) {
-			// Add section substring to content
-			$content .= $section_substring;
+		if ( ! $this->section_heading_has_children( $section_substring ) ) {
+			if ( $this->format !== 'table' ) {
+				return;
+			}
+
+			// Don't drop the section from the page — its blank child rows (already marked
+			// frm-empty-row) are meant to stay toggleable via the Entry page's "Show empty
+			// fields" link. Mark the heading row the same way instead, so heading and
+			// children hide/show together rather than the heading vanishing outright.
+			$section_substring = $this->mark_section_heading_empty( $section_substring );
 		}
+
+		$content .= $section_substring;
 	}
 
 	/**
@@ -204,15 +213,53 @@ class FrmProEntryFormatter extends FrmEntryFormatter {
 	 * @return bool
 	 */
 	protected function section_heading_has_children( $section_substring ) {
-		$has_children = false;
-
 		if ( $this->format === 'plain_text_block' ) {
-			$has_children = substr_count( $section_substring, "\r\n" ) > 2;
-		} elseif ( $this->format === 'table' ) {
-			$has_children = substr_count( $section_substring, '<tr' ) > 1;
+			return substr_count( $section_substring, "\r\n" ) > 2;
 		}
 
-		return $has_children;
+		if ( $this->format === 'table' ) {
+			// A blank row (include_blank=1, e.g. the backend Entry page) still has its own <tr>,
+			// so counting every <tr> would keep an all-blank section. The lookahead stays inside
+			// the tag, so a submitted field value can't fake or hide the frm-empty-row marker by
+			// putting that text inside a <td>/<th> cell instead of the <tr> tag itself.
+			return preg_match_all( '/<tr(?![^>]*frm-empty-row)[^>]*>/', $section_substring ) > 1;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Add the frm-empty-row class to a section's own heading row (always the first <tr> in
+	 * the substring) so an all-blank section hides/shows with the same "Show empty fields"
+	 * toggle as any other blank row, instead of the heading being removed from the page.
+	 *
+	 * @since 6.35
+	 *
+	 * @param string $section_substring
+	 *
+	 * @return string
+	 */
+	protected function mark_section_heading_empty( $section_substring ) {
+		$marked = preg_replace_callback(
+			'/<tr([^>]*)>/',
+			function ( $matches ) {
+				$attributes = $matches[1];
+
+				if ( preg_match( '/class="([^"]*)"/', $attributes, $class_match ) ) {
+					$attributes = str_replace( $class_match[0], 'class="' . trim( $class_match[1] . ' frm-empty-row' ) . '"', $attributes );
+				} else {
+					$attributes .= ' class="frm-empty-row"';
+				}
+
+				return '<tr' . $attributes . '>';
+			},
+			$section_substring,
+			1
+		);
+
+		// preg_replace_callback() can return null on a PCRE engine error. Fall back to the
+		// unmarked substring rather than losing the section's content entirely.
+		return $marked ?? $section_substring;
 	}
 
 	/**
@@ -317,8 +364,8 @@ class FrmProEntryFormatter extends FrmEntryFormatter {
 	 *
 	 * @since 2.04
 	 *
-	 * @param FrmProFieldValue $field_value
-	 * @param string|null      $display_value
+	 * @param FrmFieldValue $field_value
+	 * @param mixed         $display_value
 	 */
 	protected function prepare_html_display_value_for_extra_fields( $field_value, &$display_value ) {
 		switch ( $field_value->get_field_type() ) {
@@ -366,8 +413,8 @@ class FrmProEntryFormatter extends FrmEntryFormatter {
 	 *
 	 * @since 2.04
 	 *
-	 * @param FrmProFieldValue $field_value
-	 * @param string|null      $display_value
+	 * @param FrmFieldValue $field_value
+	 * @param mixed         $display_value
 	 */
 	protected function prepare_plain_text_display_value_for_extra_fields( $field_value, &$display_value ) {
 		switch ( $field_value->get_field_type() ) {
@@ -386,13 +433,15 @@ class FrmProEntryFormatter extends FrmEntryFormatter {
 	 *
 	 * @since 2.04
 	 *
-	 * @param FrmProFieldValue $field_value
-	 * @param array $output
+	 * @param FrmFieldValue $field_value
+	 * @param array         $output
 	 */
 	protected function push_single_field_to_array( $field_value, &$output ) {
 		$field_key       = $this->get_key_or_id( $field_value );
 		$field_type      = $field_value->get_field_type();
-		$add_child_array = ( 'divider' === $field_type || ( 'form' === $field_type && $this->atts['child_array'] ) ) && $field_value->has_child_entries();
+		$add_child_array = ( 'divider' === $field_type || ( 'form' === $field_type && $this->atts['child_array'] ) )
+			&& $field_value instanceof FrmProFieldValue
+			&& $field_value->has_child_entries();
 
 		if ( $add_child_array ) {
 			$this->push_children_to_array( compact( 'field_value', 'field_key' ), $output );
@@ -493,8 +542,8 @@ class FrmProEntryFormatter extends FrmEntryFormatter {
 	 *
 	 * @since 2.04
 	 *
-	 * @param array|string $display_value
-	 * @param string       $type
+	 * @param mixed  $display_value
+	 * @param string $type
 	 *
 	 * @return mixed|string
 	 */
@@ -575,7 +624,7 @@ class FrmProEntryFormatter extends FrmEntryFormatter {
 	 *
 	 * @since 5.0.04
 	 *
-	 * @param FrmProFieldValue $field_value
+	 * @param FrmFieldValue $field_value
 	 *
 	 * @return bool
 	 */

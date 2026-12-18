@@ -7,6 +7,38 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FrmProFieldsController {
 
 	/**
+	 * Preview upload limits using the same localized instructions as the file renderer.
+	 *
+	 * @since 7.0.1
+	 *
+	 * @return void
+	 */
+	public static function preview_file_size() {
+		FrmAppHelper::permission_check( 'frm_edit_forms' );
+		check_ajax_referer( 'frm_ajax', 'nonce' );
+		$field_id = FrmAppHelper::get_post_param( 'field_id', 0, 'absint' );
+		$field    = FrmField::getOne( $field_id );
+		$settings = FrmAppHelper::get_post_param( 'settings', array(), 'sanitize_text_field' );
+
+		if ( ! is_object( $field ) || 'file' !== $field->type || ! is_array( $settings ) ) {
+			wp_send_json_error();
+			return;
+		}
+
+		$field = clone $field;
+
+		foreach ( array( 'min_size', 'size' ) as $key ) {
+			if ( isset( $settings[ $key ] ) && is_scalar( $settings[ $key ] ) &&
+				( '' === $settings[ $key ] || is_numeric( $settings[ $key ] ) && $settings[ $key ] >= 0 ) ) {
+				$field->field_options[ $key ] = $settings[ $key ];
+			}
+		}
+
+		$object = new FrmProFieldFile( $field );
+		wp_send_json_success( array( 'text' => $object->get_range_string( $object->get_file_size_range() ) ) );
+	}
+
+	/**
 	 * Store and re-use the pro field selection data for the add_pro_field_class function.
 	 *
 	 * @since 6.10
@@ -625,6 +657,7 @@ class FrmProFieldsController {
 			$value = $field['value'];
 		}
 
+		/** @var FrmProFieldProduct $field_obj */
 		$field_obj = FrmFieldFactory::get_field_object( $field['id'] );
 		return $field_obj->get_posted_price( $value );
 	}
@@ -929,7 +962,6 @@ class FrmProFieldsController {
 	 * @param array $display
 	 */
 	public static function options_form_top( $field, $display, $values ) {
-		$frmpro_settings         = FrmProAppHelper::get_settings();
 		$show_jquery_placeholder = FrmProAppHelper::use_jquery_datepicker() && 'date' === $field['type'];
 
 		/* translators: %1$s: Field type. %2$s: Field type. %3$s: Field type */
@@ -974,6 +1006,9 @@ class FrmProFieldsController {
 
 		if ( 'textarea' === $field['type'] ) {
 			include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/back-end/auto-grow.php';
+		}
+
+		if ( in_array( $field['type'], array( 'textarea', 'rte' ), true ) ) {
 			include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/back-end/content-limit.php';
 		}
 
@@ -1199,12 +1234,18 @@ class FrmProFieldsController {
 	 * Display the autocomplete option
 	 *
 	 * @since 5.4.1
+	 * @since 7.0 This uses the Lite setting when Lite is up to date.
 	 *
 	 * @param array $field
 	 *
 	 * @return void
 	 */
 	public static function show_autocomplete_option( $field ) {
+		if ( is_callable( 'FrmFieldsController::show_autocomplete_option' ) ) {
+			FrmFieldsController::show_autocomplete_option( $field );
+			return;
+		}
+
 		include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/back-end/autocomplete.php';
 	}
 
@@ -1216,8 +1257,6 @@ class FrmProFieldsController {
 	 * @param array $field
 	 */
 	public static function show_conditional_logic_option( $field ) {
-		$form_fields = false;
-
 		// Migrate submit button conditional logic to submit field.
 		if ( 'submit' === $field['type'] ) {
 			$form = FrmForm::getOne( $field['form_id'] );
@@ -1237,11 +1276,6 @@ class FrmProFieldsController {
 					}
 				}
 			}
-		}
-
-		if ( ! empty( $field['hide_field'] ) && is_array( $field['hide_field'] ) ) {
-			$form_id     = $field['parent_form_id'] ?? $field['form_id'];
-			$form_fields = FrmProConditionalLogicOptionData::get_all_fields_for_form( $form_id );
 		}
 
 		include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/back-end/logic.php';
@@ -1324,7 +1358,13 @@ class FrmProFieldsController {
 			$selector_args['source'] = $field_type ? $field_type : 'unknown';
 		}
 
-		FrmFieldsHelper::display_field_value_selector( FrmAppHelper::get_post_param( 'field_id', 0, 'absint' ), $selector_args );
+		// A condition can check something other than a field, so keep the value as it was sent.
+		$selector_args['logic_field'] = FrmAppHelper::get_post_param( 'field_id', '', 'sanitize_text_field' );
+		$comparison                   = htmlspecialchars_decode( FrmAppHelper::get_post_param( 'comparison', '', 'sanitize_text_field' ) );
+
+		if ( ! FrmProConditionalLogicController::echo_custom_value_selector( $comparison, $selector_args ) ) {
+			FrmFieldsHelper::display_field_value_selector( absint( $selector_args['logic_field'] ), $selector_args );
+		}
 
 		wp_die();
 	}
@@ -1603,6 +1643,10 @@ class FrmProFieldsController {
 		$post_data = FrmAppHelper::get_param( 'postData' );
 		$response  = array();
 
+		if ( ! is_array( $post_data ) ) {
+			$post_data = array();
+		}
+
 		foreach ( $post_data as $data ) {
 			if ( ! isset( $data['entry_id'] ) || ! isset( $data['current_field'] ) || ! isset( $data['hide_id'] ) ) {
 				continue;
@@ -1663,21 +1707,31 @@ class FrmProFieldsController {
 			$field_name = 'item_meta';
 			FrmProFieldsHelper::get_html_id_from_container( $field_name, $html_id, (array) $current, $hidden_field_id );
 
-			$on_current_page = $data['on_current_page'];
+			$on_current_page = $data['on_current_page'] ?? '';
 			$on_current_page = 'true' === $on_current_page;
 
 			if ( $on_current_page && FrmProFieldsHelper::is_field_visible_to_user( $current ) ) {
 				if ( FrmAppHelper::is_not_empty_value( $value ) && $value !== false ) {
 					$display_value = FrmProFieldsHelper::maybe_use_option_label( $value, $current_field, $data_field );
-					$result_str   .= apply_filters(
-						'frm_show_it',
-						'<p class="frm_show_it">' . $display_value . "</p>\n",
-						$value,
-						array(
-							'field'    => $data_field,
-							'value'    => $meta_value,
-							'entry_id' => $entry_id,
-						)
+
+					// Upload display HTML is generated from attachment IDs, rather than authored entry HTML.
+					if ( 'file' !== $data_field->type ) {
+						$source_entries = array_filter( array_map( array( 'FrmEntry', 'getOne' ), (array) $entry_id ) );
+						$display_value  = FrmProFieldsHelper::sanitize_entry_html( $display_value, $source_entries );
+					}
+
+					$result_str .= FrmAppHelper::kses(
+						apply_filters(
+							'frm_show_it',
+							'<p class="frm_show_it">' . $display_value . "</p>\n",
+							$value,
+							array(
+								'field'    => $data_field,
+								'value'    => $meta_value,
+								'entry_id' => $entry_id,
+							)
+						),
+						'all'
 					);
 				}
 
@@ -1765,10 +1819,6 @@ class FrmProFieldsController {
 			wp_die();
 		}
 
-		if ( ! is_array( $args['entry_id'] ) ) {
-			$entry_id = explode( ',', $args['entry_id'] );
-		}
-
 		$args['field_data'] = FrmField::getOne( $args['field_id'] );
 		$field              = self::initialize_dependent_dynamic_field( $args );
 
@@ -1829,7 +1879,7 @@ class FrmProFieldsController {
 		FrmProEntryMetaHelper::meta_through_join( $args['trigger_field_id'], $linked_field, $args['entry_id'], $args['field_data'], $metas );
 		$metas = wp_unslash( $metas );
 
-		if ( FrmProDynamicFieldsController::include_blank_option( $metas, $args['field_data'] ) ) {
+		if ( $metas && FrmProDynamicFieldsController::include_blank_option( $metas, $args['field_data'] ) ) {
 			$field['options'][''] = '';
 		}
 
@@ -1850,6 +1900,7 @@ class FrmProFieldsController {
 		$args['field_data']->field_options['form_select'] = 'filtered_' . $args['field_data']->field_options['form_select'];
 
 		FrmFieldsHelper::prepare_new_front_field( $field, $args['field_data'] );
+		$field['form_select'] = $linked_field->id;
 
 		// Sort the options
 		$pass_args        = array(
@@ -1886,6 +1937,10 @@ class FrmProFieldsController {
 		}
 
 		FrmFieldsHelper::prepare_new_front_field( $field, $args['field_data'] );
+
+		if ( ! is_array( $field['options'] ) ) {
+			wp_die();
+		}
 
 		$cat_ids = array_keys( $field['options'] );
 
@@ -2036,47 +2091,38 @@ class FrmProFieldsController {
 	}
 
 	/**
-	 * Check for old temp files and delete them
+	 * Check for old temp files and delete them.
+	 *
+	 * A file is deleted once its form has been idle past `frm_delete_temp_files_period`,
+	 * or once it is older than `frm_delete_temp_files_max_age`, whatever the activity.
 	 *
 	 * @since 2.02
 	 */
 	public static function delete_temp_files() {
-		remove_action( 'pre_get_posts', 'FrmProFileField::filter_media_library', 99 );
+		$now         = time();
+		$idle_cutoff = $now - FrmProUploadSession::idle_period();
+		$age_cutoff  = $now - FrmProUploadSession::max_age();
 
-		$cutoff_period            = apply_filters( 'frm_delete_temp_files_period', '-3 hours' );
-		$timestamp_cutoff         = gmdate( 'Y-m-d H:i:s', strtotime( $cutoff_period ) );
-		$attachment_ids_to_delete = get_posts(
-			array(
-				'fields'         => 'ids',
-				'post_type'      => 'attachment',
-				'posts_per_page' => 50,
-				'date_query'     => array(
-					'column' => 'post_date_gmt',
-					'before' => $timestamp_cutoff,
-				),
-				'meta_query'     => array(
-					array(
-						'key'     => '_frm_temporary',
-						'compare' => 'EXISTS',
-					),
-				),
-				'post_parent'    => 0,
-			)
-		);
-
-		foreach ( $attachment_ids_to_delete as $file_id ) {
-			// Double check in case other plugins have changed the query
-			if ( FrmProFileField::file_is_temporary( $file_id ) ) {
+		foreach ( FrmProUploadSession::expired_file_ids( $idle_cutoff, $age_cutoff ) as $file_id ) {
+			if ( FrmProUploadSession::is_expired( $file_id, $idle_cutoff, $age_cutoff ) ) {
 				wp_delete_attachment( $file_id, true );
 			}
 		}
 
-		add_action( 'pre_get_posts', 'FrmProFileField::filter_media_library', 99 );
+		FrmProUploadSession::delete_expired_sessions( $age_cutoff );
 	}
 
 	public static function ajax_upload() {
 		// Skip nonce for caching.
 		$response = FrmProFileField::ajax_upload();
+
+		if ( ! empty( $response['upload_captcha']['token'] ) ) {
+			// Headers keep the response body a list of media IDs.
+			header( 'X-Frm-Upload-Captcha: ' . $response['upload_captcha']['token'] );
+			header( 'X-Frm-Upload-Captcha-Ttl: ' . (int) $response['upload_captcha']['ttl'] );
+		} elseif ( ! empty( $response['upload_captcha_retry'] ) ) {
+			header( 'X-Frm-Upload-Captcha-Retry: 1' );
+		}
 
 		if ( ! empty( $response['errors'] ) ) {
 			status_header( 403 );
@@ -2125,7 +2171,9 @@ class FrmProFieldsController {
 			$field['hide_field_cond'][ $meta_name ] = '==';
 		}
 
-		$form_fields = self::get_live_fields( $form_id );
+		// A freshly added row has no selected trigger field yet, so the deferred-options
+		// path (see _logic_row.php) never needs the full field list here at all.
+		$form_fields = FrmProConditionalLogicController::should_defer_logic_options() ? array() : self::get_live_fields( $form_id );
 
 		include FrmProAppHelper::plugin_path() . '/classes/views/frmpro-fields/_logic_row.php';
 		wp_die();
@@ -2151,7 +2199,7 @@ class FrmProFieldsController {
 		$fields = array();
 
 		foreach ( $field_names as $field ) {
-			if ( ! empty( $field->type ) ) {
+			if ( ! empty( $field['fieldType'] ) ) {
 				$fields[ $field['fieldId'] ] = $field;
 			}
 		}
@@ -2199,6 +2247,21 @@ class FrmProFieldsController {
 
 		if ( ! $field_id ) {
 			wp_die();
+		}
+
+		$field = FrmField::getOne( $field_id );
+
+		if ( ! $field ) {
+			wp_die();
+		}
+
+		$destination_form_id = $form_id ? $form_id : (int) $field->form_id;
+
+		// A legacy field may sit where the current rules forbid it. Let it be reordered within its own section.
+		$unchanged = (int) $field->form_id === (int) $destination_form_id && (int) FrmField::get_option( $field, 'in_section' ) === (int) $section_id;
+
+		if ( ! $unchanged && is_callable( 'FrmFieldPlacementHelper::is_allowed' ) && ! FrmFieldPlacementHelper::is_allowed( $field->type, $destination_form_id, $section_id ) ) {
+			wp_die( esc_html__( 'This field type cannot be placed in this section or repeater.', 'formidable' ), '', array( 'response' => 400 ) );
 		}
 
 		$update_values = array();
@@ -2274,10 +2337,12 @@ class FrmProFieldsController {
 
 		array_unshift( $fields, $section_field );
 
+		$containers        = FrmProBuilderContainersHelper::get_containers();
+		$end_type          = $containers[ $section_field->type ]['end'] ?? 'end_divider';
 		$order_query       = array(
 			'field_order >' => $section_field->field_order,
 			'form_id'       => $form_id,
-			'type'          => 'end_divider',
+			'type'          => $end_type,
 		);
 		$end_section_order = FrmDb::get_var( 'frm_fields', $order_query, 'field_order', array( 'order_by' => 'field_order ASC' ) );
 		$field_order       = max( $section_field->field_order, $end_section_order );
@@ -2296,7 +2361,11 @@ class FrmProFieldsController {
 			$new_form_id = $form_id;
 		}
 
-		$grid_helper = class_exists( 'FrmFieldGridHelper' ) ? new FrmFieldGridHelper() : false;
+		if ( is_callable( 'FrmFieldGridHelper::get_instance' ) ) {
+			$grid_helper = FrmFieldGridHelper::get_instance();
+		} else {
+			$grid_helper = class_exists( 'FrmFieldGridHelper' ) ? new FrmFieldGridHelper() : false;
+		}
 
 		foreach ( $fields as $field ) {
 			// Keep the current form id or give it the id of the newly created form
@@ -2312,8 +2381,9 @@ class FrmProFieldsController {
 			$values['field_order'] = $field_order;
 			++$field_order;
 
+			// Copy the field with its source placement, as Lite's FrmField::duplicate() does. Older Lite has no placement rules.
 			$values     = apply_filters( 'frm_duplicated_field', $values );
-			$field_id   = FrmField::create( $values );
+			$field_id   = is_callable( 'FrmField::create_copy' ) ? FrmField::create_copy( $values ) : FrmField::create( $values );
 			$copy_field = $field;
 			do_action( 'frm_after_duplicate_field', compact( 'field_id', 'values', 'copy_field', 'form_id' ) );
 
@@ -2324,13 +2394,13 @@ class FrmProFieldsController {
 			$frm_duplicate_ids[ $field->id ]        = $field_id;
 			$frm_duplicate_ids[ $field->field_key ] = $field_id;
 
-			if ( 'end_divider' === $field->type ) {
+			if ( $end_type === $field->type ) {
 				$ended = true;
 			}
 
 			$duplicated_field_object = FrmField::getOne( $field_id );
 
-			if ( $grid_helper instanceof FrmFieldGridHelper ) {
+			if ( false !== $grid_helper ) {
 				$grid_helper->set_field( $duplicated_field_object );
 				$grid_helper->maybe_begin_field_wrapper();
 			}
@@ -2338,7 +2408,7 @@ class FrmProFieldsController {
 			$values['id'] = $this_form_id;
 			FrmFieldsController::load_single_field( $duplicated_field_object, $values );
 
-			if ( $grid_helper instanceof FrmFieldGridHelper ) {
+			if ( false !== $grid_helper ) {
 				$grid_helper->sync_list_size();
 			}
 
@@ -2501,9 +2571,18 @@ class FrmProFieldsController {
 	 * @since 4.04
 	 */
 	private static function product_strings_to_array() {
-		$opts = FrmAppHelper::get_param( 'opts', '', 'post', 'wp_kses_post' );
+		// Sanitize each line on its own. A "<" on one line and a ">" on a later line would otherwise read as one tag and drop the lines between them.
+		$opts = FrmAppHelper::get_param( 'opts', '', 'post' );
 		$opts = explode( "\n", rtrim( $opts, "\n" ) );
-		$opts = array_map( 'trim', $opts );
+
+		// FrmAppHelper::kses_post() also keeps the text after a stray "<" on WordPress 7.2. Older Lite versions do not have it.
+		$kses = method_exists( 'FrmAppHelper', 'kses_post' ) ? array( 'FrmAppHelper', 'kses_post' ) : 'wp_kses_post';
+		$opts = array_map(
+			static function ( $opt ) use ( $kses ) {
+				return trim( call_user_func( $kses, $opt ) );
+			},
+			$opts
+		);
 
 		foreach ( $opts as $opt_key => $opt ) {
 			if ( ! $opt ) {
@@ -2702,7 +2781,7 @@ class FrmProFieldsController {
 	 */
 	public static function add_show_password_html_to_backend_conf_input( $input_html, $args ) {
 		if ( 'password' === FrmField::get_field_type( $args['field'] ) ) {
-			return FrmProFieldsHelper::add_show_password_html( $input_html );
+			return FrmProFieldsHelper::add_show_password_html( $input_html, $args['field'] );
 		}
 		return $input_html;
 	}
@@ -2758,6 +2837,23 @@ class FrmProFieldsController {
 		}
 
 		return $is_field_type;
+	}
+
+	/**
+	 * @since 7.0
+	 *
+	 * @param array        $label_positions
+	 * @param array|object $field
+	 *
+	 * @return array
+	 */
+	public static function update_label_positions( $label_positions, $field ) {
+		if ( ! $field || FrmField::get_field_type( $field ) !== 'divider' ) {
+			return $label_positions;
+		}
+
+		unset( $label_positions['left'], $label_positions['right'], $label_positions['inline'] );
+		return $label_positions;
 	}
 
 	/**

@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</label>
 		<select name="frm_tax_entry_field_<?php echo absint( $field['id'] ); ?>" id="frm_tax_entry_field_<?php echo absint( $field['id'] ); ?>" class="frm_tax_form_select">
 			<option value=""><?php esc_html_e( '&mdash; Select &mdash;', 'formidable' ); ?></option>
-			<option value="form" <?php echo is_object( $selected_field ) ? 'selected="selected"' : ''; ?>>
+			<option value="form" <?php selected( is_object( $selected_field ) ); ?>>
 				<?php esc_html_e( 'Form Entries', 'formidable' ); ?>
 			</option>
 			<option value="taxonomy" <?php

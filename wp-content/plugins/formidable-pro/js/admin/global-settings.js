@@ -16,7 +16,7 @@
 		const datepickerLibrary      = event.target.value;
 		const jqueryRangeSupportNote = document.getElementById( 'frm_datepicker_jquery_range_support_note' );
 
-		if ( 'jquery' === datepickerLibrary || 'default' === datepickerLibrary ) {
+		if ( 'jquery' === datepickerLibrary ) {
 			jqueryRangeSupportNote.classList.remove( 'frm_hidden' );
 			return;
 		}

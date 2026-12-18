@@ -10,16 +10,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FrmProFieldValue extends FrmFieldValue {
 
 	/**
-	 * FrmProFieldValue constructor.
-	 *
-	 * @param stdClass $field
-	 * @param stdClass $entry
-	 */
-	public function __construct( $field, $entry ) {
-		parent::__construct( $field, $entry );
-	}
-
-	/**
 	 * Initialize the saved_value property
 	 *
 	 * @since 2.04

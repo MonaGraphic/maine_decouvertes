@@ -70,13 +70,19 @@ class FrmProStylesPreviewHelper {
 	 * @return void
 	 */
 	private function remove_tinymce_init_callback() {
-		add_filter(
-			'frm_rte_options',
-			function ( $options ) {
-				$options['tinymce']['init_instance_callback'] = '';
-				return $options;
-			}
-		);
+		add_filter( 'frm_rte_options', array( self::class, 'clear_tinymce_init_callback' ) );
+	}
+
+	/**
+	 * @since 7.2
+	 *
+	 * @param array $options Rich text editor options.
+	 *
+	 * @return array
+	 */
+	public static function clear_tinymce_init_callback( $options ) {
+		$options['tinymce']['init_instance_callback'] = '';
+		return $options;
 	}
 
 	/**

@@ -31,6 +31,8 @@ $frm_gc_access_page_id       = ! empty( $frm_gc_action->post_content['access_pag
 $frm_gc_access_page_name     = $frm_gc_action_ops->get_field_name( 'access_page_id' );
 $frm_gc_access_page_field_id = $frm_gc_action_ops->get_field_id( 'access_page_id' );
 $frm_gc_pages                = FrmProGatedContentAction::get_pages();
+// Lite versions before 7.2 do not have the title and ID label helper.
+$frm_gc_has_label_helper = is_callable( array( 'FrmAppHelper', 'get_post_dropdown_label' ) );
 ?>
 
 <?php // ── Section: Expiry ─────────────────────────────────────────── ?>
@@ -67,7 +69,7 @@ $frm_gc_pages                = FrmProGatedContentAction::get_pages();
 				<option value="0"><?php esc_html_e( '— None —', 'formidable-pro' ); ?></option>
 				<?php foreach ( $frm_gc_pages as $frm_gc_page ) : ?>
 					<option value="<?php echo esc_attr( $frm_gc_page->ID ); ?>" <?php selected( $frm_gc_access_page_id, $frm_gc_page->ID ); ?>>
-						<?php echo esc_html( $frm_gc_page->post_title ); ?>
+						<?php echo esc_html( $frm_gc_has_label_helper ? FrmAppHelper::get_post_dropdown_label( $frm_gc_page ) : $frm_gc_page->post_title ); ?>
 					</option>
 				<?php endforeach; ?>
 			</select>

@@ -3,6 +3,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( 'You are not allowed to call this page directly.' );
 }
 
+/**
+ * @var WP_Post  $style     The style post being edited, set by the styler that includes this view.
+ * @var FrmStyle $frm_style The style model, set by the styler that includes this view.
+ */
+
 // TODO: Remove the 'else' block when the majority of active LITE version installations are above 6.14.
 if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 
@@ -25,7 +30,7 @@ if ( class_exists( 'FrmStyleComponent' ) ) : ?>
 	</div>
 
 	<div class="frm5 frm_form_field">
-		<label class="frm-style-item-heading"><?php esc_html_e( 'Icons', 'formidable-pro' ); ?></label>
+		<label for="frm_repeat_icon_button" class="frm-style-item-heading"><?php esc_html_e( 'Icons', 'formidable-pro' ); ?></label>
 	</div>
 	<div class="frm7 frm_form_field"><?php FrmStylesHelper::bs_icon_select( $style, $frm_style, 'minus' ); ?></div>
 
